@@ -1,0 +1,339 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { serviceFormSchema, ServiceFormValues } from "@/lib/validations/schemas";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { FormField } from "@/components/shared/FormField";
+import { GovernmentService } from "@/types/service";
+import { AlertCircle } from "lucide-react";
+
+interface ServiceEditorModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  service?: GovernmentService | null;
+  onSave: (savedService: GovernmentService) => void;
+}
+
+export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
+  isOpen,
+  onClose,
+  service,
+  onSave,
+}) => {
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [eligibilityEnText, setEligibilityEnText] = useState("");
+  const [eligibilityTaText, setEligibilityTaText] = useState("");
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<ServiceFormValues>({
+    resolver: zodResolver(serviceFormSchema) as any,
+    defaultValues: {
+      title_en: "",
+      title_ta: "",
+      department_en: "Revenue and Disaster Management Department",
+      department_ta: "வருவாய் மற்றும் பேரிடர் மேலாண்மைத் துறை",
+      category_id: "services",
+      short_desc_en: "",
+      short_desc_ta: "",
+      detailed_desc_en: "",
+      detailed_desc_ta: "",
+      fee_amount: 60,
+      fee_en: "₹60 (Online / e-Sevai)",
+      fee_ta: "₹60 (ஆன்லைன் / இ-சேவை)",
+      processing_time_en: "15 Working Days",
+      processing_time_ta: "15 வேலை நாட்கள்",
+      official_url: "https://www.tnesevai.tn.gov.in",
+      source_reference: "Tamil Nadu Citizen Charter",
+      status: "pending_verification",
+    },
+  });
+
+  useEffect(() => {
+    setSubmitError(null);
+    if (service) {
+      setEligibilityEnText((service.eligibility_en || []).join("\n"));
+      setEligibilityTaText((service.eligibility_ta || []).join("\n"));
+      reset({
+        title_en: service.title_en,
+        title_ta: service.title_ta,
+        department_en: service.department_en,
+        department_ta: service.department_ta,
+        category_id: service.category_id,
+        short_desc_en: service.short_desc_en,
+        short_desc_ta: service.short_desc_ta,
+        detailed_desc_en: service.detailed_desc_en,
+        detailed_desc_ta: service.detailed_desc_ta,
+        fee_amount: service.fee_amount,
+        fee_en: service.fee_en,
+        fee_ta: service.fee_ta,
+        processing_time_en: service.processing_time_en,
+        processing_time_ta: service.processing_time_ta,
+        official_url: service.official_url,
+        source_reference: service.source_reference,
+        status: service.status,
+      });
+    } else {
+      setEligibilityEnText("Permanent resident of Tamil Nadu");
+      setEligibilityTaText("தமிழ்நாட்டில் நிரந்தரமாக வசிப்பவராக இருத்தல்");
+      reset({
+        title_en: "",
+        title_ta: "",
+        department_en: "Revenue and Disaster Management Department",
+        department_ta: "வருவாய் மற்றும் பேரிடர் மேலாண்மைத் துறை",
+        category_id: "services",
+        short_desc_en: "",
+        short_desc_ta: "",
+        detailed_desc_en: "",
+        detailed_desc_ta: "",
+        fee_amount: 60,
+        fee_en: "₹60",
+        fee_ta: "₹60",
+        processing_time_en: "15 Working Days",
+        processing_time_ta: "15 வேலை நாட்கள்",
+        official_url: "https://www.tnesevai.tn.gov.in",
+        source_reference: "Tamil Nadu Government Gazette",
+        status: "pending_verification",
+      });
+    }
+  }, [service, isOpen, reset]);
+
+  const onSubmit = async (data: ServiceFormValues) => {
+    setSubmitError(null);
+    try {
+      const url = service?.id ? `/api/admin/services/${service.id}` : "/api/admin/services";
+      const method = service?.id ? "PUT" : "POST";
+
+      const feeEn =
+        data.fee_en?.trim() && (!service || data.fee_amount === service.fee_amount || data.fee_en !== service.fee_en)
+          ? data.fee_en.trim()
+          : data.fee_amount === 0
+          ? "FREE"
+          : `₹${data.fee_amount}`;
+      const feeTa =
+        data.fee_ta?.trim() && (!service || data.fee_amount === service.fee_amount || data.fee_ta !== service.fee_ta)
+          ? data.fee_ta.trim()
+          : data.fee_amount === 0
+          ? "இலவசம்"
+          : `₹${data.fee_amount}`;
+
+      const parsedEligEn = eligibilityEnText
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 2);
+      const parsedEligTa = eligibilityTaText
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 2);
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...data,
+          fee_en: feeEn,
+          fee_ta: feeTa,
+          ...(parsedEligEn.length > 0 ? { eligibility_en: parsedEligEn } : {}),
+          ...(parsedEligTa.length > 0 ? { eligibility_ta: parsedEligTa } : {}),
+        }),
+      });
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.message || "Failed to persist service record");
+      }
+
+      onSave(json.data);
+      onClose();
+    } catch (err: any) {
+      setSubmitError(err?.message || "Could not save service. Please check inputs and permissions.");
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={service ? "Edit Government Service" : "Add Government Service"}
+      description="All records require source verification before public release."
+      maxWidth="2xl"
+    >
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {submitError && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold flex items-center gap-2"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{submitError}</span>
+          </div>
+        )}
+
+        {/* Bilingual Titles */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField label="Service Title (English)" required error={errors.title_en?.message}>
+            <Input {...register("title_en")} placeholder="e.g. Income Certificate" />
+          </FormField>
+
+          <FormField label="Service Title (Tamil)" required error={errors.title_ta?.message}>
+            <Input {...register("title_ta")} placeholder="எ.கா. வருமானச் சான்றிதழ்" />
+          </FormField>
+        </div>
+
+        {/* Departments & Category */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <FormField label="Department (English)" required error={errors.department_en?.message}>
+            <Input {...register("department_en")} />
+          </FormField>
+
+          <FormField label="Department (Tamil)" required error={errors.department_ta?.message}>
+            <Input {...register("department_ta")} />
+          </FormField>
+
+          <FormField label="Category" required error={errors.category_id?.message}>
+            <select
+              {...register("category_id")}
+              className="w-full h-11 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-secondary"
+            >
+              <option value="services">Certificates & Citizen Services</option>
+              <option value="schemes">Welfare Schemes</option>
+            </select>
+          </FormField>
+        </div>
+
+        {/* Short Summaries */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField label="Short Summary (English)" required error={errors.short_desc_en?.message}>
+            <textarea
+              {...register("short_desc_en")}
+              rows={2}
+              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+            />
+          </FormField>
+
+          <FormField label="Short Summary (Tamil)" required error={errors.short_desc_ta?.message}>
+            <textarea
+              {...register("short_desc_ta")}
+              rows={2}
+              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+            />
+          </FormField>
+        </div>
+
+        {/* Detailed Descriptions (EN + TA) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField label="Detailed Description (English)" required error={errors.detailed_desc_en?.message}>
+            <textarea
+              {...register("detailed_desc_en")}
+              rows={3}
+              placeholder="Detailed procedure & citizen scope (min 20 chars)"
+              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+            />
+          </FormField>
+
+          <FormField label="Detailed Description (Tamil)" required error={errors.detailed_desc_ta?.message}>
+            <textarea
+              {...register("detailed_desc_ta")}
+              rows={3}
+              placeholder="விரிவான தமிழ் விளக்கம் (குறைந்தது 10 எழுத்துகள்)"
+              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+            />
+          </FormField>
+        </div>
+
+        {/* Fees & Processing Time */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <FormField label="Statutory Fee (₹)" required error={errors.fee_amount?.message}>
+            <Input type="number" {...register("fee_amount")} />
+          </FormField>
+
+          <FormField label="Processing Time (EN)" required error={errors.processing_time_en?.message}>
+            <Input {...register("processing_time_en")} placeholder="15 Working Days" />
+          </FormField>
+
+          <FormField label="Processing Time (TA)" required error={errors.processing_time_ta?.message}>
+            <Input {...register("processing_time_ta")} placeholder="15 வேலை நாட்கள்" />
+          </FormField>
+        </div>
+
+        {/* Fee Labels & Eligibility Criteria */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField label="Fee Display Text (English)" error={errors.fee_en?.message}>
+            <Input {...register("fee_en")} placeholder="e.g. ₹60 (Online / e-Sevai)" />
+          </FormField>
+          <FormField label="Fee Display Text (Tamil)" error={errors.fee_ta?.message}>
+            <Input {...register("fee_ta")} placeholder="e.g. ₹60 (ஆன்லைன் / இ-சேவை)" />
+          </FormField>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField label="Eligibility Criteria (EN, one per line)">
+            <textarea
+              value={eligibilityEnText}
+              onChange={(e) => setEligibilityEnText(e.target.value)}
+              rows={3}
+              aria-label="Eligibility Criteria in English (one rule per line)"
+              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+            />
+          </FormField>
+          <FormField label="Eligibility Criteria (TA, one per line)">
+            <textarea
+              value={eligibilityTaText}
+              onChange={(e) => setEligibilityTaText(e.target.value)}
+              rows={3}
+              aria-label="Eligibility Criteria in Tamil (one rule per line)"
+              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+            />
+          </FormField>
+        </div>
+
+        {/* Official URL & Reference */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField label="Official Government URL" required error={errors.official_url?.message}>
+            <Input {...register("official_url")} placeholder="https://www.tnesevai.tn.gov.in" />
+          </FormField>
+
+          <FormField label="Gazette / Audit Reference" required error={errors.source_reference?.message}>
+            <Input {...register("source_reference")} placeholder="G.O. / Gazette Reference" />
+          </FormField>
+        </div>
+
+        {/* Status Dropdown */}
+        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-bold text-slate-800">Publishing Governance</div>
+            <div className="text-[11px] text-slate-600">Citizen visibility status</div>
+          </div>
+          <select
+            {...register("status")}
+            aria-label="Publishing status"
+            className="h-10 px-3 rounded-xl border border-slate-300 text-xs font-bold bg-white focus:outline-none focus:ring-2 focus:ring-secondary"
+          >
+            <option value="pending_verification">Pending Verification</option>
+            <option value="draft">Save as Draft</option>
+            <option value="verified">Verified (Queue for Publish)</option>
+            <option value="published">Published (Super Admin Only)</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="pt-4 flex items-center justify-end space-x-3 border-t border-slate-100">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="default" className="bg-primary hover:bg-primary-light font-bold" disabled={isSubmitting}>
+            {isSubmitting ? "Saving..." : service ? "Update Service" : "Create Service"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+};

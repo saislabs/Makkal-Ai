@@ -1,0 +1,59 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // -------------------------------------------------------------------------
+    // 1. DEFAULT DENY ALL
+    // -------------------------------------------------------------------------
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        ("role" in request.auth.token &&
+          request.auth.token.role in ["SUPER_ADMIN", "ADMIN", "EDITOR"]) ||
+        ("admin" in request.auth.token && request.auth.token.admin == true)
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. PUBLIC GOVERNMENT DOCUMENTS (READ-ONLY FOR CITIZENS, ADMIN WRITE)
+    // -------------------------------------------------------------------------
+    match /documents/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin() &&
+        (request.resource.size <= 5 * 1024 * 1024) && // 5MB limit
+        (request.resource.contentType.matches('application/pdf') ||
+         request.resource.contentType.matches('image/jpeg') ||
+         request.resource.contentType.matches('image/png') ||
+         request.resource.contentType.matches('image/webp'));
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. PORTAL IMAGES & ASSETS (STRICT RASTER TYPES — NO SVG SCRIPT EXECUTION)
+    // -------------------------------------------------------------------------
+    match /images/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin() &&
+        (request.resource.size <= 2 * 1024 * 1024) && // 2MB limit
+        request.resource.contentType != 'image/svg+xml' &&
+        (request.resource.contentType.matches('image/jpeg') ||
+         request.resource.contentType.matches('image/png') ||
+         request.resource.contentType.matches('image/webp'));
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. PRIVATE ADMIN IMPORTS & AUDIT ARCHIVES (SERVER-ONLY / PRIVATE)
+    // -------------------------------------------------------------------------
+    match /admin_imports/{fileName} {
+      // Strictly private: Cannot be accessed directly via Client SDK.
+      // Must be managed through server-side Route Handlers via Admin SDK.
+      allow read, write: if false;
+    }
+  }
+}

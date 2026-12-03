@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // -------------------------------------------------------------------------
+    // 1. DEFAULT DENY ALL
+    // -------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. AUTHENTICATION & RBAC HELPER FUNCTIONS
+    // -------------------------------------------------------------------------
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getAdminData() {
+      return get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid)) &&
+        getAdminData().isActive == true &&
+        getAdminData().role in ["SUPER_ADMIN", "ADMIN", "EDITOR"];
+    }
+
+    function isSuperAdmin() {
+      return isAdmin() && getAdminData().role == "SUPER_ADMIN";
+    }
+
+    function isVerifyingOfficer() {
+      return isAdmin() && (getAdminData().role == "SUPER_ADMIN" || getAdminData().role == "ADMIN");
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. PUBLIC READABLE CATALOG (STRICT STATUS CHECK)
+    // -------------------------------------------------------------------------
+    match /services/{serviceId} {
+      // Unverified or rejected services are NEVER readable by public
+      allow read: if (resource.data.status == "published") || isAdmin();
+      // Only Admins/Verifiers may set status to verified or published directly, or overwrite already published/verified docs
+      allow create: if isVerifyingOfficer() || (isAdmin() && request.resource.data.status in ["draft", "pending_verification"]);
+      allow update: if isVerifyingOfficer() || (isAdmin() && resource.data.status in ["draft", "pending_verification", "rejected"] && request.resource.data.status in ["draft", "pending_verification"]);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /schemes/{schemeId} {
+      allow read: if (resource.data.status == "published") || isAdmin();
+      allow create: if isVerifyingOfficer() || (isAdmin() && request.resource.data.status in ["draft", "pending_verification"]);
+      allow update: if isVerifyingOfficer() || (isAdmin() && resource.data.status in ["draft", "pending_verification", "rejected"] && request.resource.data.status in ["draft", "pending_verification"]);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /departments/{deptId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /documents/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /governmentSources/{sourceId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /knowledgeBase/{kbId} {
+      allow read: if (resource.data.verification_status == "published") || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /systemSettings/{settingId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. CITIZEN FEEDBACK (SERVER-MANAGED VIA RATE-LIMITED & PII-SCRUBBED API)
+    // -------------------------------------------------------------------------
+    match /feedback/{feedbackId} {
+      allow create: if false; // Routed strictly through /api/public/feedback Admin SDK
+      allow read, update, delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. ADMIN USERS (LEAST PRIVILEGE & PREVENT PRIVILEGE ESCALATION)
+    // -------------------------------------------------------------------------
+    match /adminUsers/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isSuperAdmin());
+      allow write: if isSuperAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. AUDIT LOGS (APPEND-ONLY VIA SERVER ADMIN SDK, NEVER CLIENT WRITABLE)
+    // -------------------------------------------------------------------------
+    match /auditLogs/{logId} {
+      allow read: if isSuperAdmin();
+      allow write: if false; // Strict Server Admin SDK writes only
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. AI CONVERSATIONS & PRIVACY (SERVER MANAGED VIA ROUTE HANDLERS)
+    // -------------------------------------------------------------------------
+    match /aiConversations/{convId} {
+      // Disallow direct public client read/write to protect citizen chat privacy.
+      // Managed securely by server route handlers via Firebase Admin SDK.
+      allow read, write: if false;
+      match /messages/{msgId} {
+        allow read, write: if false;
+      }
+    }
+
+    match /aiFeedback/{feedbackId} {
+      // Ephemeral zero-retention mode: block unauthenticated direct client writes
+      allow create: if false;
+      allow read: if isAdmin();
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. INTERNAL DISTRIBUTED SECURITY COLLECTIONS (ADMIN SDK ONLY)
+    // -------------------------------------------------------------------------
+    match /_securityRateLimits/{id} {
+      allow read, write: if false;
+    }
+
+    match /_securityNonces/{nonce} {
+      allow read, write: if false;
+    }
+
+    match /_securityRevokedTokens/{digest} {
+      allow read, write: if false;
+    }
+
+    match /_systemMeta/{docId} {
+      allow read, write: if false;
+    }
+
+    match /aiMetrics/{docId} {
+      allow read, write: if false;
+    }
+  }
+}

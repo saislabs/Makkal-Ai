@@ -1,0 +1,77 @@
+import crypto from "node:crypto";
+import { adminDb } from "@/lib/firebase/admin";
+import { ServiceCategory } from "@/types/service";
+import { CATEGORIES } from "@/data/mock";
+import { ServiceRepository } from "./serviceRepository";
+import {
+  isCollectionInitialized,
+  markCollectionInitialized,
+  stripUndefined,
+} from "./firestore-helpers";
+
+let inMemoryCategories = CATEGORIES.map((c) => ({ ...c, service_count: 0 }));
+
+export class CategoryRepository {
+  static async list(): Promise<ServiceCategory[]> {
+    let cats = inMemoryCategories;
+    if (adminDb) {
+      try {
+        const [snap, initialized] = await Promise.all([
+          adminDb.collection("categories").get(),
+          isCollectionInitialized("categories"),
+        ]);
+        if (!snap.empty || initialized) {
+          cats = snap.docs.map((d) => d.data() as ServiceCategory);
+        }
+      } catch (err) {
+        console.warn("[CategoryRepository] Firestore read warning:", err);
+      }
+    }
+
+    const { services } = await ServiceRepository.list({ onlyPublished: true, pageSize: 1000 });
+    return cats.map((cat) => {
+      const count =
+        cat.id === "services"
+          ? services.length
+          : services.filter((s) => s.category_id === cat.id).length;
+      return { ...cat, service_count: count };
+    });
+  }
+
+  static async getById(id: string): Promise<ServiceCategory | null> {
+    const all = await this.list();
+    return all.find((c) => c.id === id) || null;
+  }
+
+  static async create(data: Omit<ServiceCategory, "id">): Promise<ServiceCategory> {
+    const id = data.slug || "cat-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
+    const newCat: ServiceCategory = stripUndefined({ ...data, id });
+    if (adminDb) {
+      await adminDb.collection("categories").doc(id).set(newCat);
+      await markCollectionInitialized("categories");
+    }
+    inMemoryCategories.push(newCat);
+    return newCat;
+  }
+
+  static async update(id: string, data: Partial<ServiceCategory>): Promise<ServiceCategory | null> {
+    const existing = await this.getById(id);
+    if (!existing) return null;
+    const updated = stripUndefined({ ...existing, ...data, id });
+    if (adminDb) {
+      await adminDb.collection("categories").doc(id).set(updated, { merge: true });
+      await markCollectionInitialized("categories");
+    }
+    inMemoryCategories = inMemoryCategories.map((c) => (c.id === id ? updated : c));
+    return updated;
+  }
+
+  static async delete(id: string): Promise<boolean> {
+    if (adminDb) {
+      await adminDb.collection("categories").doc(id).delete();
+      await markCollectionInitialized("categories");
+    }
+    inMemoryCategories = inMemoryCategories.filter((c) => c.id !== id);
+    return true;
+  }
+}

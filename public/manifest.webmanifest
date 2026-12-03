@@ -1,0 +1,21 @@
+{
+  "name": "MAKKAL AI – Tamil Nadu Public Service AI Assistant",
+  "short_name": "MAKKAL AI",
+  "description": "Discover. Understand. Access. Tamil Nadu Public Service AI Assistant powered by SAISNOVA Technologies.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#07152D",
+  "icons": [
+    {
+      "src": "/assets/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
