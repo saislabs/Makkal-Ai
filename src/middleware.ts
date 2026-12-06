@@ -28,8 +28,8 @@ async function verifySessionTokenEdge(token: string): Promise<boolean> {
   const [encodedPayload, signature] = parts;
   if (!encodedPayload || !signature) return false;
 
-  const secret = process.env.SESSION_SECRET;
-  if (!secret || secret.trim().length < 16) {
+  const secret = process.env.SESSION_SECRET?.trim().replace(/^["']|["']$/g, "");
+  if (!secret || secret.length < 16) {
     // Fail closed if SESSION_SECRET is unconfigured
     return false;
   }

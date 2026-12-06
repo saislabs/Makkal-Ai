@@ -133,6 +133,7 @@ export class KnowledgeRepository {
   }
 
   static async create(data: Omit<KnowledgeRecord, "id">): Promise<KnowledgeRecord> {
+    assertFirestoreForProduction("KnowledgeRepository.create");
     const id = "kb-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
     const newRecord: KnowledgeRecord = stripUndefined({ ...data, id });
     if (adminDb) {

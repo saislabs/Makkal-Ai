@@ -14,12 +14,25 @@ import { verifyHumanChallenge } from "@/lib/security/challenge";
 import { verifyPassword, verifyEmailHmac } from "@/lib/security/password";
 import { verifyTotpCode } from "@/lib/security/totp";
 import { verifyAppCheckRequest } from "@/lib/security/app-check";
+import { adminDb, adminInitError, isStrictProductionRuntime } from "@/lib/firebase/admin";
 import { AuditRepository } from "@/lib/repositories/auditRepository";
+
+function cleanEnv(val?: string): string {
+  return typeof val === "string" ? val.trim().replace(/^["']|["']$/g, "") : "";
+}
 
 export async function POST(req: NextRequest) {
   // 1. CSRF Origin Verification
   if (!verifyCsrfOrigin(req)) {
     return apiError("Cross-origin request rejected", "CSRF_FORBIDDEN", 403);
+  }
+
+  if (isStrictProductionRuntime() && (!adminDb || adminInitError)) {
+    return apiError(
+      `Server Firebase configuration error: ${adminInitError || "Firebase Admin SDK is not initialized."}`,
+      "FIREBASE_ADMIN_UNCONFIGURED",
+      503
+    );
   }
 
   // 1.5 Optional/Enforced Firebase App Check verification
@@ -95,9 +108,9 @@ export async function POST(req: NextRequest) {
     }
 
     // 4. Cryptographic Admin Credential Verification (fail-closed; no hardcoded fallbacks)
-    const expectedEmailHmac = process.env.ADMIN_AUTH_EMAIL_HMAC;
-    const expectedPasswordHash = process.env.ADMIN_AUTH_PASSWORD_HASH;
-    const sessionSecret = process.env.SESSION_SECRET;
+    const expectedEmailHmac = cleanEnv(process.env.ADMIN_AUTH_EMAIL_HMAC);
+    const expectedPasswordHash = cleanEnv(process.env.ADMIN_AUTH_PASSWORD_HASH);
+    const sessionSecret = cleanEnv(process.env.SESSION_SECRET);
 
     if (!expectedEmailHmac || !expectedPasswordHash || !sessionSecret) {
       return apiError(
@@ -143,7 +156,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 5.5 Optional Multi-Factor Authentication (TOTP) when ADMIN_TOTP_SECRET is configured
-    const totpSecret = process.env.ADMIN_TOTP_SECRET?.trim();
+    const totpSecret = cleanEnv(process.env.ADMIN_TOTP_SECRET);
     if (totpSecret) {
       if (!totpCode) {
         return apiError(

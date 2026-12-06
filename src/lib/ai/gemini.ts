@@ -17,7 +17,9 @@ import {
   scrubModelOutput,
 } from "@/lib/ai/intent-matcher";
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
+const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || "")
+  .trim()
+  .replace(/^["']|["']$/g, "");
 
 /**
  * Detects if the prompt contains Tamil characters

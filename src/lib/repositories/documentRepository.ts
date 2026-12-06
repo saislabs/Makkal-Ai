@@ -56,6 +56,7 @@ export class DocumentRepository {
   }
 
   static async create(data: Omit<DocumentRecord, "id">): Promise<DocumentRecord> {
+    assertFirestoreForProduction("DocumentRepository.create");
     const id = "doc-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
     const newDoc: DocumentRecord = stripUndefined({ ...data, id });
     if (adminDb) {
@@ -79,6 +80,7 @@ export class DocumentRepository {
   }
 
   static async delete(id: string): Promise<boolean> {
+    assertFirestoreForProduction("DocumentRepository.delete");
     if (adminDb) {
       await adminDb.collection("documents").doc(id).delete();
       await markCollectionInitialized("documents");

@@ -392,6 +392,7 @@ export class ServiceRepository {
     batchId = "batch-" + Date.now(),
     adminId = "system"
   ): Promise<{ importedCount: number; services: GovernmentService[] }> {
+    assertFirestoreForProduction("ServiceRepository.importBatch");
     const createdList: GovernmentService[] = [];
     const timestamp = new Date().toISOString();
 

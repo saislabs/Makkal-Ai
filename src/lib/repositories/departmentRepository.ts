@@ -84,6 +84,7 @@ export class DepartmentRepository {
   }
 
   static async create(data: Omit<DepartmentRecord, "id">): Promise<DepartmentRecord> {
+    assertFirestoreForProduction("DepartmentRepository.create");
     const id = "dept-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
     const newDept: DepartmentRecord = stripUndefined({ ...data, id });
     if (adminDb) {
@@ -107,6 +108,7 @@ export class DepartmentRepository {
   }
 
   static async delete(id: string): Promise<boolean> {
+    assertFirestoreForProduction("DepartmentRepository.delete");
     if (adminDb) {
       await adminDb.collection("departments").doc(id).delete();
       await markCollectionInitialized("departments");

@@ -15,8 +15,10 @@ const globalForChallenge = globalThis as unknown as {
 };
 
 function getChallengeSecret(): string {
-  const envSecret = process.env.CHALLENGE_SECRET || process.env.SESSION_SECRET;
-  if (envSecret && envSecret.trim().length >= 16) {
+  const envSecret = (process.env.CHALLENGE_SECRET || process.env.SESSION_SECRET)
+    ?.trim()
+    .replace(/^["']|["']$/g, "");
+  if (envSecret && envSecret.length >= 16) {
     return envSecret;
   }
   if (process.env.NODE_ENV === "production") {

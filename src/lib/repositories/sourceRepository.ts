@@ -55,6 +55,7 @@ export class SourceRepository {
   }
 
   static async create(data: Omit<GovernmentSource, "id">): Promise<GovernmentSource> {
+    assertFirestoreForProduction("SourceRepository.create");
     const id = "src-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
     const newSource: GovernmentSource = stripUndefined({ ...data, id });
     if (adminDb) {
@@ -78,6 +79,7 @@ export class SourceRepository {
   }
 
   static async delete(id: string): Promise<boolean> {
+    assertFirestoreForProduction("SourceRepository.delete");
     if (adminDb) {
       await adminDb.collection("governmentSources").doc(id).delete();
       await markCollectionInitialized("governmentSources");

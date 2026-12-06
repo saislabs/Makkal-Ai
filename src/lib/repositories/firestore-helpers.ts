@@ -1,8 +1,12 @@
-import { adminDb, isStrictProductionRuntime } from "@/lib/firebase/admin";
+import { adminDb, adminInitError, isStrictProductionRuntime } from "@/lib/firebase/admin";
 
 export function assertFirestoreForProduction(context: string): void {
   if (!adminDb && isStrictProductionRuntime()) {
-    throw new Error(`FIRESTORE_UNAVAILABLE (${context}): Firestore Admin SDK is required in production.`);
+    throw new Error(
+      `FIRESTORE_UNAVAILABLE (${context}): ${
+        adminInitError || "Firestore Admin SDK is required in production."
+      }`
+    );
   }
 }
 

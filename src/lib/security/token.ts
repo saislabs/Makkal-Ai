@@ -23,8 +23,8 @@ function getRevokedStore(): Map<string, number> {
 }
 
 function getSessionSecret(): string {
-  const envSecret = process.env.SESSION_SECRET;
-  if (envSecret && envSecret.trim().length >= 16) {
+  const envSecret = process.env.SESSION_SECRET?.trim().replace(/^["']|["']$/g, "");
+  if (envSecret && envSecret.length >= 16) {
     return envSecret;
   }
 

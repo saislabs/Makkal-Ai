@@ -105,6 +105,7 @@ export class SchemeRepository {
     adminEmail = "system",
     adminId = "system"
   ): Promise<GovernmentScheme> {
+    assertFirestoreForProduction("SchemeRepository.create");
     const id = "sch-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
     const newScheme: GovernmentScheme = stripUndefined({ ...data, id });
 

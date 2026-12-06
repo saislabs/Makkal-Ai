@@ -47,6 +47,7 @@ export class CategoryRepository {
   }
 
   static async create(data: Omit<ServiceCategory, "id">): Promise<ServiceCategory> {
+    assertFirestoreForProduction("CategoryRepository.create");
     const id = data.slug || "cat-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
     const newCat: ServiceCategory = stripUndefined({ ...data, id });
     if (adminDb) {
@@ -70,6 +71,7 @@ export class CategoryRepository {
   }
 
   static async delete(id: string): Promise<boolean> {
+    assertFirestoreForProduction("CategoryRepository.delete");
     if (adminDb) {
       await adminDb.collection("categories").doc(id).delete();
       await markCollectionInitialized("categories");

@@ -30,6 +30,7 @@ interface FirebaseAdminInstance {
   storage: Storage | null;
   appCheck: AppCheck | null;
   isAvailable: boolean;
+  initializationError: string | null;
 }
 
 const UNAVAILABLE_ADMIN_INSTANCE: FirebaseAdminInstance = {
@@ -39,7 +40,12 @@ const UNAVAILABLE_ADMIN_INSTANCE: FirebaseAdminInstance = {
   storage: null,
   appCheck: null,
   isAvailable: false,
+  initializationError: null,
 };
+
+function cleanEnvValue(value?: string): string {
+  return typeof value === "string" ? value.trim().replace(/^["']|["']$/g, "") : "";
+}
 
 function parseServiceAccountKey(rawKey: string): Record<string, any> {
   try {
@@ -72,24 +78,18 @@ function initAdmin(): FirebaseAdminInstance {
       storage: getStorage(app),
       appCheck: getAppCheck(app),
       isAvailable: true,
+      initializationError: null,
     };
   }
 
-  const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
-    ?.trim()
-    .replace(/^["']|["']$/g, "");
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL
-    ?.trim()
-    .replace(/^["']|["']$/g, "");
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY
-    ?.trim()
-    .replace(/^["']|["']$/g, "")
-    .replace(/\\n/g, "\n");
+  const serviceAccountKey = cleanEnvValue(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
+  const clientEmail = cleanEnvValue(process.env.FIREBASE_CLIENT_EMAIL);
+  const privateKey = cleanEnvValue(process.env.FIREBASE_PRIVATE_KEY).replace(/\\n/g, "\n");
   const envProjectId =
-    process.env.FIREBASE_PROJECT_ID?.trim() ||
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||
-    process.env.GCLOUD_PROJECT?.trim() ||
-    process.env.GOOGLE_CLOUD_PROJECT?.trim();
+    cleanEnvValue(process.env.FIREBASE_PROJECT_ID) ||
+    cleanEnvValue(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) ||
+    cleanEnvValue(process.env.GCLOUD_PROJECT) ||
+    cleanEnvValue(process.env.GOOGLE_CLOUD_PROJECT);
 
   try {
     let credential: ReturnType<typeof cert> | null = null;
@@ -128,7 +128,7 @@ function initAdmin(): FirebaseAdminInstance {
         credential,
         projectId,
         storageBucket:
-          process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET?.trim() ||
+          cleanEnvValue(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET) ||
           `${projectId}.appspot.com`,
       });
 
@@ -139,18 +139,27 @@ function initAdmin(): FirebaseAdminInstance {
         storage: getStorage(app),
         appCheck: getAppCheck(app),
         isAvailable: true,
+        initializationError: null,
       };
     }
 
     if (isProductionRuntime()) {
-      throw new Error(
-        "Firebase Admin credentials are not configured. Set FIREBASE_SERVICE_ACCOUNT_KEY or FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY + FIREBASE_PROJECT_ID."
-      );
+      const message =
+        "Firebase Admin credentials are not configured. Set FIREBASE_SERVICE_ACCOUNT_KEY or FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY + FIREBASE_PROJECT_ID.";
+      console.error("[Firebase Admin] CRITICAL:", message);
+      return {
+        ...UNAVAILABLE_ADMIN_INSTANCE,
+        initializationError: message,
+      };
     }
   } catch (err: any) {
     const message = err?.message || String(err);
     if (isProductionRuntime()) {
-      throw new Error(`FIREBASE_ADMIN_CONFIGURATION_ERROR: ${message}`);
+      console.error("[Firebase Admin] CRITICAL:", message);
+      return {
+        ...UNAVAILABLE_ADMIN_INSTANCE,
+        initializationError: message,
+      };
     }
     console.warn(
       "[Firebase Admin] Initialization warning (using fallback stores):",
@@ -168,4 +177,5 @@ export const adminDb = adminServices.db;
 export const adminStorage = adminServices.storage;
 export const adminAppCheck = adminServices.appCheck;
 export const isFirebaseConfigured = adminServices.isAvailable;
+export const adminInitError = adminServices.initializationError;
 export { FieldValue };
