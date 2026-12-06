@@ -75,9 +75,16 @@ function initAdmin(): FirebaseAdminInstance {
     };
   }
 
-  const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY?.trim();
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
+    ?.trim()
+    .replace(/^["']|["']$/g, "");
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL
+    ?.trim()
+    .replace(/^["']|["']$/g, "");
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY
+    ?.trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/\\n/g, "\n");
   const envProjectId =
     process.env.FIREBASE_PROJECT_ID?.trim() ||
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||

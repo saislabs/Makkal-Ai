@@ -219,10 +219,15 @@ export default function AdminLoginPage() {
 
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <div className="flex-1 min-w-0 h-[54px] sm:h-[58px] px-1 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden shadow-sm select-none">
-                {isLoadingChallenge || !challengeImage ? (
+                {isLoadingChallenge ? (
                   <div className="flex items-center space-x-2 text-xs text-slate-400 font-medium">
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                     <span>Loading check...</span>
+                  </div>
+                ) : !challengeImage ? (
+                  <div className="flex items-center space-x-1.5 text-xs text-rose-600 font-medium px-2 text-center">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>Unavailable — click refresh</span>
                   </div>
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
