@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
 import { KnowledgeRepository } from "@/lib/repositories/knowledgeRepository";
+import { AuditRepository } from "@/lib/repositories/auditRepository";
 import { knowledgeUpdateSchema } from "@/lib/validations/schemas";
 import { apiSuccess, apiError, apiNotFound, apiServerError } from "@/lib/api-response";
-import { authorizeAdmin, guardAdminMutation } from "@/lib/security/admin-guard";
+import { authorizeAdmin, guardAdminMutation, validateDocId } from "@/lib/security/admin-guard";
 import { verifyCsrfOrigin } from "@/lib/security/csrf";
 import { sanitizeText } from "@/lib/security/sanitize";
 
@@ -10,7 +11,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   const guard = await guardAdminMutation(req, "EDITOR", knowledgeUpdateSchema);
   if (guard.error) return guard.error;
   const { admin, data } = guard;
-  const { id } = await params;
+  const { id: rawId } = await params;
+  const id = validateDocId(rawId);
+  if (!id) return apiError("Invalid knowledge record ID format", "BAD_REQUEST", 400);
 
   try {
     const existing = await KnowledgeRepository.getById(id);
@@ -46,6 +49,15 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       last_updated: new Date().toISOString().split("T")[0],
     });
     if (!updated) return apiNotFound("Knowledge record not found");
+    await AuditRepository.log({
+      adminId: admin.uid,
+      adminEmail: "[REDACTED]",
+      actionType: "UPDATE",
+      collectionName: "knowledgeBase",
+      documentId: id,
+      details: `Updated knowledge record: ${updated.query_pattern}`,
+      actionResult: "SUCCESS",
+    });
     return apiSuccess(updated, "Knowledge record updated successfully");
   } catch (err: any) {
     return apiServerError("Failed to update knowledge record", err?.message);
@@ -58,11 +70,22 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   }
   const auth = await authorizeAdmin("ADMIN");
   if (auth.error) return auth.error;
-  const { id } = await params;
+  const { id: rawId } = await params;
+  const id = validateDocId(rawId);
+  if (!id) return apiError("Invalid knowledge record ID format", "BAD_REQUEST", 400);
 
   try {
     const deleted = await KnowledgeRepository.delete(id);
     if (!deleted) return apiNotFound("Knowledge record not found");
+    await AuditRepository.log({
+      adminId: auth.admin.uid,
+      adminEmail: "[REDACTED]",
+      actionType: "DELETE",
+      collectionName: "knowledgeBase",
+      documentId: id,
+      details: `Deleted knowledge record ${id}`,
+      actionResult: "SUCCESS",
+    });
     return apiSuccess({ deletedId: id }, "Knowledge record deleted successfully");
   } catch (err: any) {
     return apiServerError("Failed to delete knowledge record", err?.message);

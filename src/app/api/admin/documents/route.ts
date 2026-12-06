@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { DocumentRepository } from "@/lib/repositories/documentRepository";
+import { AuditRepository } from "@/lib/repositories/auditRepository";
 import { documentFormSchema } from "@/lib/validations/schemas";
 import { apiSuccess, apiServerError } from "@/lib/api-response";
 import { authorizeAdmin, guardAdminMutation } from "@/lib/security/admin-guard";
@@ -20,7 +21,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const guard = await guardAdminMutation(req, "ADMIN", documentFormSchema);
   if (guard.error) return guard.error;
-  const { data } = guard;
+  const { admin, data } = guard;
 
   try {
     const created = await DocumentRepository.create({
@@ -29,6 +30,15 @@ export async function POST(req: NextRequest) {
       type: sanitizeText(data.type),
       formats: sanitizeText(data.formats || "PDF"),
       max_size_kb: data.max_size_kb ?? 2048,
+    });
+    await AuditRepository.log({
+      adminId: admin.uid,
+      adminEmail: "[REDACTED]",
+      actionType: "CREATE",
+      collectionName: "documents",
+      documentId: created.id,
+      details: `Created document: ${created.name_en}`,
+      actionResult: "SUCCESS",
     });
     return apiSuccess(created, "Document created successfully", undefined, 201);
   } catch (err: any) {

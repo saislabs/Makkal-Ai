@@ -10,6 +10,11 @@ import {
   apiValidationError,
 } from "@/lib/api-response";
 
+export function validateDocId(raw: string): string | null {
+  const trimmed = typeof raw === "string" ? raw.trim() : "";
+  return /^[a-zA-Z0-9_-]{2,120}$/.test(trimmed) ? trimmed : null;
+}
+
 export function parsePositiveInt(
   raw: string | null,
   fallback: number,

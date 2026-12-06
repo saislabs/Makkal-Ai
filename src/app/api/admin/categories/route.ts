@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { CategoryRepository } from "@/lib/repositories/categoryRepository";
+import { AuditRepository } from "@/lib/repositories/auditRepository";
 import { categoryFormSchema } from "@/lib/validations/schemas";
 import { apiSuccess, apiServerError } from "@/lib/api-response";
 import { authorizeAdmin, guardAdminMutation } from "@/lib/security/admin-guard";
@@ -20,7 +21,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const guard = await guardAdminMutation(req, "ADMIN", categoryFormSchema);
   if (guard.error) return guard.error;
-  const { data } = guard;
+  const { admin, data } = guard;
 
   try {
     const slug =
@@ -40,6 +41,15 @@ export async function POST(req: NextRequest) {
       bg_color: data.bg_color || "bg-blue-50/80 border-blue-200/60 text-blue-900",
       badge_color: data.badge_color || "bg-blue-600 text-white",
       service_count: 0,
+    });
+    await AuditRepository.log({
+      adminId: admin.uid,
+      adminEmail: "[REDACTED]",
+      actionType: "CREATE",
+      collectionName: "categories",
+      documentId: created.id,
+      details: `Created category: ${created.name_en}`,
+      actionResult: "SUCCESS",
     });
     return apiSuccess(created, "Category created successfully", undefined, 201);
   } catch (err: any) {

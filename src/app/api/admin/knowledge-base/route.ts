@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { KnowledgeRepository } from "@/lib/repositories/knowledgeRepository";
+import { AuditRepository } from "@/lib/repositories/auditRepository";
 import { knowledgeFormSchema } from "@/lib/validations/schemas";
 import { apiSuccess, apiServerError } from "@/lib/api-response";
 import { authorizeAdmin, guardAdminMutation } from "@/lib/security/admin-guard";
@@ -38,6 +39,16 @@ export async function POST(req: NextRequest) {
       official_url: data.official_url,
       verification_status: safeStatus,
       last_updated: new Date().toISOString().split("T")[0],
+    });
+
+    await AuditRepository.log({
+      adminId: admin.uid,
+      adminEmail: "[REDACTED]",
+      actionType: "CREATE",
+      collectionName: "knowledgeBase",
+      documentId: created.id,
+      details: `Created knowledge record: ${created.query_pattern}`,
+      actionResult: "SUCCESS",
     });
 
     return apiSuccess(created, "Knowledge record created successfully", undefined, 201);

@@ -167,6 +167,12 @@ export const adminLoginSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters").max(200),
   challengeToken: z.string().min(10, "Security challenge missing. Please refresh.").max(1000),
   challengeAnswer: z.string().trim().min(4, "Please enter the 6-character verification code").max(12),
+  totpCode: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter a valid 6-digit authenticator code")
+    .optional()
+    .or(z.literal("")),
 });
 
 export type AdminLoginFormValues = z.infer<typeof adminLoginSchema>;

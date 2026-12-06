@@ -4,6 +4,7 @@ import { adminStorage } from "@/lib/firebase/admin";
 import { apiSuccess, apiError, apiServerError } from "@/lib/api-response";
 import { verifyCsrfOrigin } from "@/lib/security/csrf";
 import { authorizeAdmin } from "@/lib/security/admin-guard";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { validateBinaryUploadMagicBytes } from "@/lib/excel/import-utils";
 import { AuditRepository } from "@/lib/repositories/auditRepository";
 
@@ -27,6 +28,15 @@ export async function POST(req: NextRequest) {
   const auth = await authorizeAdmin("EDITOR");
   if (auth.error) return auth.error;
   const admin = auth.admin;
+
+  const limit = await checkRateLimit(`admin_upload:${admin.uid}`, 30, 60 * 1000);
+  if (!limit.success) {
+    return apiError(
+      `Upload rate limit reached. Please wait ${limit.resetInSeconds} seconds.`,
+      "RATE_LIMIT_EXCEEDED",
+      429
+    );
+  }
 
   try {
     const formData = await req.formData();

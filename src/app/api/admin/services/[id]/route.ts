@@ -7,7 +7,7 @@ import {
   apiNotFound,
   apiServerError,
 } from "@/lib/api-response";
-import { authorizeAdmin, guardAdminMutation } from "@/lib/security/admin-guard";
+import { authorizeAdmin, guardAdminMutation, validateDocId } from "@/lib/security/admin-guard";
 import { verifyCsrfOrigin } from "@/lib/security/csrf";
 import { sanitizeText } from "@/lib/security/sanitize";
 
@@ -20,7 +20,9 @@ interface Context {
 export async function GET(req: NextRequest, { params }: Context) {
   const auth = await authorizeAdmin("EDITOR");
   if (auth.error) return auth.error;
-  const { id } = await params;
+  const { id: rawId } = await params;
+  const id = validateDocId(rawId);
+  if (!id) return apiError("Invalid service ID format", "BAD_REQUEST", 400);
 
   try {
     const service = await ServiceRepository.getById(id);
@@ -36,7 +38,9 @@ export async function PUT(req: NextRequest, { params }: Context) {
   const guard = await guardAdminMutation(req, "EDITOR", serviceUpdateSchema);
   if (guard.error) return guard.error;
   const { admin, data } = guard;
-  const { id } = await params;
+  const { id: rawId } = await params;
+  const id = validateDocId(rawId);
+  if (!id) return apiError("Invalid service ID format", "BAD_REQUEST", 400);
 
   try {
     const existing = await ServiceRepository.getById(id);
@@ -44,13 +48,21 @@ export async function PUT(req: NextRequest, { params }: Context) {
       return apiNotFound(`Service with ID ${id} not found`);
     }
 
-    // Prevent EDITOR from tampering directly with already-published/verified records or escalating status via PUT
+    // Prevent EDITOR from tampering directly with already-published/verified records
     if (
       admin.role === "EDITOR" &&
       (existing.status === "published" || existing.status === "verified")
     ) {
       return apiError(
         "Editors cannot modify already verified or published services directly.",
+        "FORBIDDEN",
+        403
+      );
+    }
+
+    if (admin.role !== "SUPER_ADMIN" && existing.status === "published") {
+      return apiError(
+        "Only authorized publishers can modify live published services directly.",
         "FORBIDDEN",
         403
       );
@@ -140,10 +152,12 @@ export async function DELETE(req: NextRequest, { params }: Context) {
     return apiError("Cross-origin request rejected", "CSRF_FORBIDDEN", 403);
   }
 
-  const auth = await authorizeAdmin("ADMIN");
+  const auth = await authorizeAdmin("SUPER_ADMIN");
   if (auth.error) return auth.error;
   const admin = auth.admin;
-  const { id } = await params;
+  const { id: rawId } = await params;
+  const id = validateDocId(rawId);
+  if (!id) return apiError("Invalid service ID format", "BAD_REQUEST", 400);
 
   try {
     const success = await ServiceRepository.delete(

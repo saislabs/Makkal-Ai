@@ -3,6 +3,8 @@ import { adminDb } from "@/lib/firebase/admin";
 import { GovernmentSource, GOVERNMENT_SOURCES } from "@/data/mock";
 import { ServiceRepository } from "./serviceRepository";
 import {
+  assertFirestoreForProduction,
+  handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
@@ -20,6 +22,7 @@ function getHostname(url: string): string {
 
 export class SourceRepository {
   static async list(): Promise<GovernmentSource[]> {
+    assertFirestoreForProduction("SourceRepository.list");
     let sources = inMemorySources;
     if (adminDb) {
       try {
@@ -31,7 +34,7 @@ export class SourceRepository {
           sources = snap.docs.map((d) => d.data() as GovernmentSource);
         }
       } catch (err) {
-        console.warn("[SourceRepository] Firestore read warning:", err);
+        handleFirestoreError("SourceRepository.list", err);
       }
     }
 

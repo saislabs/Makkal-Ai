@@ -4,6 +4,8 @@ import { ServiceCategory } from "@/types/service";
 import { CATEGORIES } from "@/data/mock";
 import { ServiceRepository } from "./serviceRepository";
 import {
+  assertFirestoreForProduction,
+  handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
@@ -13,6 +15,7 @@ let inMemoryCategories = CATEGORIES.map((c) => ({ ...c, service_count: 0 }));
 
 export class CategoryRepository {
   static async list(): Promise<ServiceCategory[]> {
+    assertFirestoreForProduction("CategoryRepository.list");
     let cats = inMemoryCategories;
     if (adminDb) {
       try {
@@ -24,7 +27,7 @@ export class CategoryRepository {
           cats = snap.docs.map((d) => d.data() as ServiceCategory);
         }
       } catch (err) {
-        console.warn("[CategoryRepository] Firestore read warning:", err);
+        handleFirestoreError("CategoryRepository.list", err);
       }
     }
 

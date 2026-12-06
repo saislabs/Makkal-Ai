@@ -79,7 +79,11 @@ export async function POST(req: NextRequest) {
 
     const created = await FeedbackRepository.create(sanitizedData);
     return apiSuccess(
-      created,
+      {
+        id: created.id,
+        status: created.status,
+        date: created.date,
+      },
       "Thank you! Your feedback has been submitted to the platform administration.",
       undefined,
       201

@@ -25,6 +25,7 @@ import { getClientAppCheckHeaders } from "@/lib/firebase/app-check-client";
 export default function AdminLoginPage() {
   const router = useRouter();
   const [authError, setAuthError] = useState("");
+  const [mfaRequired, setMfaRequired] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [challengeImage, setChallengeImage] = useState<string>("");
   const [isLoadingChallenge, setIsLoadingChallenge] = useState(true);
@@ -41,6 +42,7 @@ export default function AdminLoginPage() {
       password: "",
       challengeToken: "",
       challengeAnswer: "",
+      totpCode: "",
     },
   });
 
@@ -76,6 +78,9 @@ export default function AdminLoginPage() {
       });
       const result = await res.json();
       if (!result.success) {
+        if (result.error === "MFA_REQUIRED") {
+          setMfaRequired(true);
+        }
         setAuthError(result.message || "Invalid administrator credentials");
         // Always issue a fresh single-use verification challenge after any failed login attempt
         await fetchChallenge();
@@ -175,6 +180,25 @@ export default function AdminLoginPage() {
               </button>
             </div>
           </FormField>
+
+          {/* Optional Multi-Factor Authentication Code (shown when ADMIN_TOTP_SECRET is active) */}
+          {mfaRequired && (
+            <FormField label="Authenticator Code (MFA)" required error={errors.totpCode?.message}>
+              <div className="relative">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  {...register("totpCode")}
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="Authenticator Code"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="Enter 6-digit authenticator code"
+                  className="w-full h-11 pl-10 pr-4 rounded-xl border border-emerald-300 bg-emerald-50/40 text-sm font-mono font-bold tracking-[0.2em] text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                />
+              </div>
+            </FormField>
+          )}
 
           {/* Human Verification Security Challenge */}
           <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3 sm:p-3.5 space-y-2.5">

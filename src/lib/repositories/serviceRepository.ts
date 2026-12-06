@@ -4,6 +4,8 @@ import { GovernmentService, ServiceStatus } from "@/types/service";
 import { SERVICES_DATA } from "@/data/mock";
 import { AuditRepository } from "./auditRepository";
 import {
+  assertFirestoreForProduction,
+  handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
@@ -35,6 +37,8 @@ export class ServiceRepository {
     let all: GovernmentService[] = [];
     let readFromFirestore = false;
 
+    assertFirestoreForProduction("ServiceRepository.list");
+
     if (adminDb) {
       try {
         let query: FirebaseFirestore.Query = adminDb.collection("services");
@@ -60,7 +64,7 @@ export class ServiceRepository {
           }
         }
       } catch (err) {
-        console.warn("[ServiceRepository] Firestore read error, using fallback data:", err);
+        handleFirestoreError("ServiceRepository.list", err);
       }
     }
 
@@ -117,6 +121,7 @@ export class ServiceRepository {
   }
 
   static async getById(id: string): Promise<GovernmentService | null> {
+    assertFirestoreForProduction("ServiceRepository.getById");
     if (adminDb) {
       try {
         const doc = await adminDb.collection("services").doc(id).get();
@@ -127,13 +132,14 @@ export class ServiceRepository {
         ]);
         if (!probe.empty || initialized) return null;
       } catch (err) {
-        console.warn("[ServiceRepository] getById Firestore warning:", err);
+        handleFirestoreError("ServiceRepository.getById", err);
       }
     }
     return inMemoryServices.find((s) => s.id === id) || null;
   }
 
   static async getBySlug(slug: string): Promise<GovernmentService | null> {
+    assertFirestoreForProduction("ServiceRepository.getBySlug");
     if (adminDb) {
       try {
         const snap = await adminDb.collection("services").where("slug", "==", slug).limit(1).get();
@@ -144,7 +150,7 @@ export class ServiceRepository {
         ]);
         if (!probe.empty || initialized) return null;
       } catch (err) {
-        console.warn("[ServiceRepository] getBySlug Firestore warning:", err);
+        handleFirestoreError("ServiceRepository.getBySlug", err);
       }
     }
     return inMemoryServices.find((s) => s.slug === slug) || null;
@@ -155,6 +161,7 @@ export class ServiceRepository {
     adminEmail = "system",
     adminId = "system"
   ): Promise<GovernmentService> {
+    assertFirestoreForProduction("ServiceRepository.create");
     const id = "srv-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
     const newService: GovernmentService = stripUndefined({
       ...data,
@@ -442,6 +449,7 @@ export class ServiceRepository {
   static async findExistingDuplicates(
     titles: string[]
   ): Promise<{ duplicateTitles: string[] }> {
+    assertFirestoreForProduction("ServiceRepository.findExistingDuplicates");
     let docsForCheck: Array<{ title_en: string; title_ta: string }> = [];
     let readFromFirestore = false;
 
@@ -456,7 +464,7 @@ export class ServiceRepository {
           readFromFirestore = true;
         }
       } catch (err) {
-        console.warn("[ServiceRepository] Duplicate projection check warning:", err);
+        handleFirestoreError("ServiceRepository.findExistingDuplicates", err);
       }
     }
 

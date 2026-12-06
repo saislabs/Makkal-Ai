@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { SourceRepository } from "@/lib/repositories/sourceRepository";
 import { AuditRepository } from "@/lib/repositories/auditRepository";
 import { apiSuccess, apiError, apiNotFound, apiServerError } from "@/lib/api-response";
-import { authorizeAdmin } from "@/lib/security/admin-guard";
+import { authorizeAdmin, validateDocId } from "@/lib/security/admin-guard";
 import { verifyCsrfOrigin } from "@/lib/security/csrf";
 import { safeOutboundProbe } from "@/lib/security/ssrf";
 
@@ -20,7 +20,9 @@ export async function POST(req: NextRequest, { params }: Context) {
   const auth = await authorizeAdmin("ADMIN");
   if (auth.error) return auth.error;
   const admin = auth.admin;
-  const { id } = await params;
+  const { id: rawId } = await params;
+  const id = validateDocId(rawId);
+  if (!id) return apiError("Invalid source ID format", "BAD_REQUEST", 400);
 
   try {
     const source = await SourceRepository.getById(id);

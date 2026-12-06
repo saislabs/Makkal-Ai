@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { DepartmentRepository } from "@/lib/repositories/departmentRepository";
+import { AuditRepository } from "@/lib/repositories/auditRepository";
 import { departmentFormSchema } from "@/lib/validations/schemas";
 import { apiSuccess, apiServerError } from "@/lib/api-response";
 import { authorizeAdmin, guardAdminMutation } from "@/lib/security/admin-guard";
@@ -20,7 +21,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const guard = await guardAdminMutation(req, "ADMIN", departmentFormSchema);
   if (guard.error) return guard.error;
-  const { data } = guard;
+  const { admin, data } = guard;
 
   try {
     const created = await DepartmentRepository.create({
@@ -29,6 +30,15 @@ export async function POST(req: NextRequest) {
       ...(data.code ? { code: sanitizeText(data.code) } : {}),
       ...(data.website_url ? { website_url: data.website_url } : {}),
       services_count: 0,
+    });
+    await AuditRepository.log({
+      adminId: admin.uid,
+      adminEmail: "[REDACTED]",
+      actionType: "CREATE",
+      collectionName: "departments",
+      documentId: created.id,
+      details: `Created department: ${created.name_en}`,
+      actionResult: "SUCCESS",
     });
     return apiSuccess(created, "Department created successfully", undefined, 201);
   } catch (err: any) {

@@ -182,7 +182,11 @@ export function scrubPII(text: string): string {
   const phoneRegex = /\b[6-9]\d{9}\b/g;
   cleaned = cleaned.replace(phoneRegex, "[REDACTED_CONTACT]");
 
-  // 4. OTPs and sensitive tokens
+  // 4. Email addresses
+  const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+  cleaned = cleaned.replace(emailRegex, "[REDACTED_EMAIL]");
+
+  // 5. OTPs and sensitive tokens
   const otpRegex = /\b(otp|password|pin|secret)[\s:=]+([a-zA-Z0-9!@#$%^&*]{4,30})\b/gi;
   cleaned = cleaned.replace(otpRegex, "$1: [REDACTED]");
 

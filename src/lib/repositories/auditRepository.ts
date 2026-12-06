@@ -1,6 +1,10 @@
 import crypto from "node:crypto";
 import { adminDb } from "@/lib/firebase/admin";
-import { stripUndefined } from "./firestore-helpers";
+import {
+  assertFirestoreForProduction,
+  handleFirestoreError,
+  stripUndefined,
+} from "./firestore-helpers";
 
 export type AuditActionType =
   | "CREATE"
@@ -43,12 +47,14 @@ export class AuditRepository {
       timestamp: new Date().toISOString(),
     });
 
+    assertFirestoreForProduction("AuditRepository.log");
+
     if (adminDb) {
       try {
         await adminDb.collection("auditLogs").doc(fullEntry.id).set(fullEntry);
         return;
       } catch (err) {
-        console.warn("[AuditRepository] Firestore write warning, using fallback log:", err);
+        handleFirestoreError("AuditRepository.log", err);
       }
     }
 
@@ -56,14 +62,14 @@ export class AuditRepository {
   }
 
   static async list(limit = 50): Promise<AuditLogEntry[]> {
+    assertFirestoreForProduction("AuditRepository.list");
+
     if (adminDb) {
       try {
         const snap = await adminDb.collection("auditLogs").orderBy("timestamp", "desc").limit(limit).get();
-        if (!snap.empty) {
-          return snap.docs.map((doc) => doc.data() as AuditLogEntry);
-        }
-      } catch {
-        // Fallback to in-memory
+        return snap.docs.map((doc) => doc.data() as AuditLogEntry);
+      } catch (err) {
+        handleFirestoreError("AuditRepository.list", err);
       }
     }
 

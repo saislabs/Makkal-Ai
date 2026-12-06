@@ -4,7 +4,7 @@
  */
 
 import crypto from "node:crypto";
-import { adminDb } from "@/lib/firebase/admin";
+import { adminDb, isStrictProductionRuntime } from "@/lib/firebase/admin";
 
 const REVOKED_COLLECTION = "_securityRevokedTokens";
 
@@ -90,9 +90,20 @@ export async function revokeSessionToken(token: string, expiresAt?: number): Pro
         ttlAt: new Date(validUntil),
         revokedAt: now,
       });
-    } catch {
-      // Local store remains active for current instance even if Firestore write fails
+    } catch (err) {
+      if (isStrictProductionRuntime()) {
+        throw new Error(
+          `SECURITY_REVOCATION_ERROR: Unable to persist session revocation: ${
+            err instanceof Error ? err.message : String(err)
+          }`
+        );
+      }
+      // Local store remains active for non-production instance even if Firestore write fails
     }
+  } else if (isStrictProductionRuntime()) {
+    throw new Error(
+      "SECURITY_REVOCATION_ERROR: Firestore Admin SDK unavailable for session revocation."
+    );
   }
 }
 
@@ -116,8 +127,14 @@ export async function isSessionTokenRevoked(token: string): Promise<boolean> {
         }
       }
     } catch {
-      // Fall back to local revocation map if transient read fails
+      if (isStrictProductionRuntime()) {
+        // Fail closed in production so revoked sessions cannot slip through on Firestore errors
+        return true;
+      }
+      // Fall back to local revocation map in non-production if transient read fails
     }
+  } else if (isStrictProductionRuntime()) {
+    return true;
   }
 
   return false;

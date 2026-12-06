@@ -21,7 +21,15 @@ export async function POST(req: NextRequest) {
 
   if (sessionCookie) {
     const parsed = verifySessionToken(sessionCookie);
-    await revokeSessionToken(sessionCookie, parsed?.expiresAt);
+    try {
+      await revokeSessionToken(sessionCookie, parsed?.expiresAt);
+    } catch {
+      return apiError(
+        "Session revocation store unavailable. Please try again.",
+        "REVOCATION_UNAVAILABLE",
+        503
+      );
+    }
   }
 
   cookieStore.delete(SESSION_COOKIE_NAME);

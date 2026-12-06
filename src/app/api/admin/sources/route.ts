@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { SourceRepository } from "@/lib/repositories/sourceRepository";
+import { AuditRepository } from "@/lib/repositories/auditRepository";
 import { sourceFormSchema } from "@/lib/validations/schemas";
 import { apiSuccess, apiServerError } from "@/lib/api-response";
 import { authorizeAdmin, guardAdminMutation } from "@/lib/security/admin-guard";
@@ -20,7 +21,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const guard = await guardAdminMutation(req, "ADMIN", sourceFormSchema);
   if (guard.error) return guard.error;
-  const { data } = guard;
+  const { admin, data } = guard;
 
   try {
     const created = await SourceRepository.create({
@@ -30,6 +31,15 @@ export async function POST(req: NextRequest) {
       status: data.status ?? "active",
       last_scraped_or_verified: new Date().toISOString().split("T")[0],
       verified_services_count: 0,
+    });
+    await AuditRepository.log({
+      adminId: admin.uid,
+      adminEmail: "[REDACTED]",
+      actionType: "CREATE",
+      collectionName: "governmentSources",
+      documentId: created.id,
+      details: `Registered government source: ${created.name}`,
+      actionResult: "SUCCESS",
     });
     return apiSuccess(created, "Source registered successfully", undefined, 201);
   } catch (err: any) {

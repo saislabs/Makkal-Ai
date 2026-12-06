@@ -12,6 +12,7 @@ import { verifyCsrfOrigin } from "@/lib/security/csrf";
 import { signSessionToken } from "@/lib/security/token";
 import { verifyHumanChallenge } from "@/lib/security/challenge";
 import { verifyPassword, verifyEmailHmac } from "@/lib/security/password";
+import { verifyTotpCode } from "@/lib/security/totp";
 import { verifyAppCheckRequest } from "@/lib/security/app-check";
 import { AuditRepository } from "@/lib/repositories/auditRepository";
 
@@ -34,7 +35,12 @@ export async function POST(req: NextRequest) {
   const clientIp = getClientIp(req);
 
   try {
-    const body = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return apiError("Invalid JSON request body", "INVALID_JSON", 400);
+    }
     const result = adminLoginSchema.safeParse(body);
 
     if (!result.success) {
@@ -45,7 +51,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { email, password, challengeToken, challengeAnswer } = result.data;
+    const { email, password, challengeToken, challengeAnswer, totpCode } = result.data;
     const normalizedEmail = email.toLowerCase().trim();
 
     // 2. Brute-Force Rate Limiting & Account Lockout Check
@@ -136,6 +142,31 @@ export async function POST(req: NextRequest) {
       return apiUnauthorized("Invalid administrator credentials");
     }
 
+    // 5.5 Optional Multi-Factor Authentication (TOTP) when ADMIN_TOTP_SECRET is configured
+    const totpSecret = process.env.ADMIN_TOTP_SECRET?.trim();
+    if (totpSecret) {
+      if (!totpCode) {
+        return apiError(
+          "Multi-factor authentication required. Enter the 6-digit code from your authenticator app.",
+          "MFA_REQUIRED",
+          403
+        );
+      }
+      if (!verifyTotpCode(totpSecret, totpCode)) {
+        await recordLoginAttempt(clientIp, normalizedEmail, false);
+        await AuditRepository.log({
+          adminId: uid,
+          adminEmail: "[REDACTED]",
+          actionType: "LOGIN",
+          collectionName: "auth",
+          documentId: "mfa",
+          details: "Failed MFA TOTP verification attempt",
+          actionResult: "FAILURE",
+        });
+        return apiUnauthorized("Invalid authenticator verification code");
+      }
+    }
+
     // Reset rate limiter on successful authentication
     await recordLoginAttempt(clientIp, normalizedEmail, true);
 
@@ -150,14 +181,14 @@ export async function POST(req: NextRequest) {
       expiresAt: sessionExpiry,
     });
 
-    // 7. Set HttpOnly, Secure (on HTTPS), SameSite Cookie
+    // 7. Set HttpOnly, Secure (in production or on HTTPS), SameSite Cookie
     const isHttps =
       req.nextUrl.protocol === "https:" ||
       req.headers.get("x-forwarded-proto") === "https";
     const cookieStore = await cookies();
     cookieStore.set(SESSION_COOKIE_NAME, sessionToken, {
       httpOnly: true,
-      secure: isHttps,
+      secure: process.env.NODE_ENV === "production" || isHttps,
       sameSite: "lax",
       maxAge: 8 * 60 * 60, // 8 hours
       path: "/",

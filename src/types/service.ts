@@ -84,7 +84,7 @@ export interface GovernmentScheme {
   eligibility_ta: string[];
   required_documents: DocumentRequirement[];
   official_url: string;
-  status: "published" | "pending_verification" | "archived" | "draft";
+  status: ServiceStatus;
   verification_date: string;
   last_verified_date?: string;
   icon_name?: string;

@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { adminDb } from "@/lib/firebase/admin";
 import {
+  assertFirestoreForProduction,
+  handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
@@ -31,6 +33,7 @@ let inMemoryDocuments = [...DEFAULT_DOCUMENTS];
 
 export class DocumentRepository {
   static async list(): Promise<DocumentRecord[]> {
+    assertFirestoreForProduction("DocumentRepository.list");
     if (adminDb) {
       try {
         const [snap, initialized] = await Promise.all([
@@ -41,7 +44,7 @@ export class DocumentRepository {
           return snap.docs.map((d) => d.data() as DocumentRecord);
         }
       } catch (err) {
-        console.warn("[DocumentRepository] Firestore read warning:", err);
+        handleFirestoreError("DocumentRepository.list", err);
       }
     }
     return inMemoryDocuments;

@@ -5,7 +5,7 @@
  */
 
 import crypto from "node:crypto";
-import { adminDb } from "@/lib/firebase/admin";
+import { adminDb, isStrictProductionRuntime } from "@/lib/firebase/admin";
 
 interface RateLimitRecord {
   count: number;
@@ -359,8 +359,26 @@ export async function checkLoginRateLimit(
       if (denied) return denied;
       return results[0];
     } catch {
-      // Fallback to local evaluation below
+      if (isStrictProductionRuntime()) {
+        // Fail closed on login brute-force protection when distributed store is unavailable
+        return {
+          success: false,
+          remaining: 0,
+          resetInSeconds: 60,
+          isLocked: true,
+          lockedUntilSeconds: 60,
+        };
+      }
+      // Fallback to local evaluation below in non-production
     }
+  } else if (isStrictProductionRuntime()) {
+    return {
+      success: false,
+      remaining: 0,
+      resetInSeconds: 60,
+      isLocked: true,
+      lockedUntilSeconds: 60,
+    };
   }
 
   const localRecord = store.get(key);
@@ -476,10 +494,12 @@ export async function recordLoginAttempt(
  */
 export function getClientIp(req: Request): string {
   const headers = req.headers;
-  const vercelIp = headers.get("x-vercel-forwarded-for");
-  if (vercelIp) {
-    const parts = vercelIp.split(",").map((s) => s.trim()).filter(Boolean);
-    if (parts.length > 0) return parts[parts.length - 1];
+  if (process.env.VERCEL === "1") {
+    const vercelIp = headers.get("x-vercel-forwarded-for");
+    if (vercelIp) {
+      const parts = vercelIp.split(",").map((s) => s.trim()).filter(Boolean);
+      if (parts.length > 0) return parts[parts.length - 1];
+    }
   }
   const cfIp = headers.get("cf-connecting-ip");
   if (cfIp) {

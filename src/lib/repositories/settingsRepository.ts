@@ -1,5 +1,9 @@
 import { adminDb } from "@/lib/firebase/admin";
-import { stripUndefined } from "./firestore-helpers";
+import {
+  assertFirestoreForProduction,
+  handleFirestoreError,
+  stripUndefined,
+} from "./firestore-helpers";
 
 export interface SystemSettings {
   platform_name: string;
@@ -37,18 +41,22 @@ let inMemorySettings: SystemSettings = { ...DEFAULT_SETTINGS };
 
 export class SettingsRepository {
   static async get(): Promise<SystemSettings> {
+    assertFirestoreForProduction("SettingsRepository.get");
     if (adminDb) {
       try {
         const doc = await adminDb.collection("systemSettings").doc("general").get();
         if (doc.exists) {
           return doc.data() as SystemSettings;
         }
-      } catch {}
+      } catch (err) {
+        handleFirestoreError("SettingsRepository.get", err);
+      }
     }
     return inMemorySettings;
   }
 
   static async update(data: Partial<SystemSettings>): Promise<SystemSettings> {
+    assertFirestoreForProduction("SettingsRepository.update");
     const current = await this.get();
     const updated: SystemSettings = stripUndefined({
       ...current,

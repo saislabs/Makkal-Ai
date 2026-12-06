@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import { adminDb } from "@/lib/firebase/admin";
 import { SUGGESTED_QUESTIONS } from "@/data/mock";
 import {
+  assertFirestoreForProduction,
+  handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
@@ -63,6 +65,7 @@ let inMemoryKnowledge = [...INITIAL_KNOWLEDGE_RECORDS];
 
 export class KnowledgeRepository {
   static async list(): Promise<KnowledgeRecord[]> {
+    assertFirestoreForProduction("KnowledgeRepository.list");
     if (adminDb) {
       try {
         const [snap, initialized] = await Promise.all([
@@ -73,7 +76,7 @@ export class KnowledgeRepository {
           return snap.docs.map((d) => d.data() as KnowledgeRecord);
         }
       } catch (err) {
-        console.warn("[KnowledgeRepository] Firestore read warning:", err);
+        handleFirestoreError("KnowledgeRepository.list", err);
       }
     }
     return inMemoryKnowledge;
@@ -112,6 +115,7 @@ export class KnowledgeRepository {
   }
 
   static async getById(id: string): Promise<KnowledgeRecord | null> {
+    assertFirestoreForProduction("KnowledgeRepository.getById");
     if (adminDb) {
       try {
         const [doc, probe, initialized] = await Promise.all([
@@ -122,7 +126,7 @@ export class KnowledgeRepository {
         if (doc.exists) return doc.data() as KnowledgeRecord;
         if (!probe.empty || initialized) return null;
       } catch (err) {
-        console.warn("[KnowledgeRepository] getById warning:", err);
+        handleFirestoreError("KnowledgeRepository.getById", err);
       }
     }
     return inMemoryKnowledge.find((k) => k.id === id) || null;

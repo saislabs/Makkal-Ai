@@ -2,14 +2,16 @@ import { NextRequest } from "next/server";
 import { SchemeRepository } from "@/lib/repositories/schemeRepository";
 import { schemeUpdateSchema } from "@/lib/validations/schemas";
 import { apiSuccess, apiError, apiNotFound, apiServerError } from "@/lib/api-response";
-import { authorizeAdmin, guardAdminMutation } from "@/lib/security/admin-guard";
+import { authorizeAdmin, guardAdminMutation, validateDocId } from "@/lib/security/admin-guard";
 import { verifyCsrfOrigin } from "@/lib/security/csrf";
 import { sanitizeText } from "@/lib/security/sanitize";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await authorizeAdmin("EDITOR");
   if (auth.error) return auth.error;
-  const { id } = await params;
+  const { id: rawId } = await params;
+  const id = validateDocId(rawId);
+  if (!id) return apiError("Invalid scheme ID format", "BAD_REQUEST", 400);
 
   try {
     const scheme = await SchemeRepository.getById(id);
@@ -24,15 +26,20 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   const guard = await guardAdminMutation(req, "EDITOR", schemeUpdateSchema);
   if (guard.error) return guard.error;
   const { admin, data } = guard;
-  const { id } = await params;
+  const { id: rawId } = await params;
+  const id = validateDocId(rawId);
+  if (!id) return apiError("Invalid scheme ID format", "BAD_REQUEST", 400);
 
   try {
     const existing = await SchemeRepository.getById(id);
     if (!existing) return apiNotFound("Scheme not found");
 
-    if (admin.role === "EDITOR" && existing.status === "published") {
+    if (
+      admin.role === "EDITOR" &&
+      (existing.status === "published" || existing.status === "verified")
+    ) {
       return apiError(
-        "Editors cannot modify already published welfare schemes directly.",
+        "Editors cannot modify already verified or published welfare schemes directly.",
         "FORBIDDEN",
         403
       );
@@ -95,9 +102,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (!verifyCsrfOrigin(req)) {
     return apiError("Cross-origin request rejected", "CSRF_FORBIDDEN", 403);
   }
-  const auth = await authorizeAdmin("ADMIN");
+  const auth = await authorizeAdmin("SUPER_ADMIN");
   if (auth.error) return auth.error;
-  const { id } = await params;
+  const { id: rawId } = await params;
+  const id = validateDocId(rawId);
+  if (!id) return apiError("Invalid scheme ID format", "BAD_REQUEST", 400);
 
   try {
     const deleted = await SchemeRepository.delete(id, auth.admin.email, auth.admin.uid);

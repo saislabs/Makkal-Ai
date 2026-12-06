@@ -4,6 +4,8 @@ import { GovernmentScheme } from "@/types/service";
 import { SCHEMES_DATA } from "@/data/mock";
 import { AuditRepository } from "./auditRepository";
 import {
+  assertFirestoreForProduction,
+  handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
@@ -17,6 +19,7 @@ export class SchemeRepository {
     department?: string,
     onlyPublished = false
   ): Promise<GovernmentScheme[]> {
+    assertFirestoreForProduction("SchemeRepository.list");
     let all = [...inMemorySchemes];
 
     if (adminDb) {
@@ -29,7 +32,7 @@ export class SchemeRepository {
           all = snap.docs.map((d) => d.data() as GovernmentScheme);
         }
       } catch (err) {
-        console.warn("[SchemeRepository] Firestore read error:", err);
+        handleFirestoreError("SchemeRepository.list", err);
       }
     }
 
@@ -52,6 +55,7 @@ export class SchemeRepository {
   }
 
   static async getById(id: string): Promise<GovernmentScheme | null> {
+    assertFirestoreForProduction("SchemeRepository.getById");
     if (adminDb) {
       try {
         const [doc, probe, initialized] = await Promise.all([
@@ -62,13 +66,14 @@ export class SchemeRepository {
         if (doc.exists) return doc.data() as GovernmentScheme;
         if (!probe.empty || initialized) return null;
       } catch (err) {
-        console.warn("[SchemeRepository] getById warning:", err);
+        handleFirestoreError("SchemeRepository.getById", err);
       }
     }
     return inMemorySchemes.find((s) => s.id === id) || null;
   }
 
   static async getBySlug(slug: string, onlyPublished = false): Promise<GovernmentScheme | null> {
+    assertFirestoreForProduction("SchemeRepository.getBySlug");
     let found: GovernmentScheme | null = null;
     if (adminDb) {
       try {
@@ -83,7 +88,7 @@ export class SchemeRepository {
           return null;
         }
       } catch (err) {
-        console.warn("[SchemeRepository] getBySlug warning:", err);
+        handleFirestoreError("SchemeRepository.getBySlug", err);
       }
     }
     if (!found) {

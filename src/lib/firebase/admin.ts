@@ -50,11 +50,15 @@ function parseServiceAccountKey(rawKey: string): Record<string, any> {
   }
 }
 
-function isProductionRuntime(): boolean {
+export function isStrictProductionRuntime(): boolean {
   return (
     process.env.NODE_ENV === "production" &&
     process.env.NEXT_PHASE !== "phase-production-build"
   );
+}
+
+function isProductionRuntime(): boolean {
+  return isStrictProductionRuntime();
 }
 
 function initAdmin(): FirebaseAdminInstance {

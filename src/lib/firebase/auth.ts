@@ -3,7 +3,7 @@
  */
 
 import { cookies } from "next/headers";
-import { adminAuth, adminDb } from "./admin";
+import { adminAuth, adminDb, isStrictProductionRuntime } from "./admin";
 import { verifySessionTokenDistributed } from "@/lib/security/token";
 
 export type AdminRole = "SUPER_ADMIN" | "ADMIN" | "EDITOR";
@@ -89,12 +89,43 @@ export async function getAuthenticatedAdmin(): Promise<AdminUserRecord | null> {
   // 2. Cryptographic session token verification (HMAC-SHA256 + revocation + expiration)
   const verified = await verifySessionTokenDistributed(sessionCookie);
   if (verified && verified.email && verified.role) {
+    // Enforce live adminUsers status/role for non-bootstrap accounts (or when directory entry exists)
+    let liveRole = verified.role as AdminRole;
+    let liveDisplayName = verified.displayName || "Admin Officer";
+    let liveDepartment = verified.department;
+
+    if (adminDb && verified.uid) {
+      try {
+        const userDoc = await adminDb.collection("adminUsers").doc(verified.uid).get();
+        if (userDoc.exists) {
+          const data = userDoc.data() as AdminUserRecord;
+          if (data.isActive === false) {
+            return null;
+          }
+          if (data.role === "SUPER_ADMIN" || data.role === "ADMIN" || data.role === "EDITOR") {
+            liveRole = data.role;
+          } else {
+            return null;
+          }
+          if (data.displayName) liveDisplayName = data.displayName;
+          if (data.department) liveDepartment = data.department;
+        } else if (verified.uid !== "super-admin-01") {
+          // Non-bootstrap accounts must remain registered in adminUsers
+          return null;
+        }
+      } catch {
+        if (isStrictProductionRuntime()) {
+          return null;
+        }
+      }
+    }
+
     return {
       uid: verified.uid || "admin-uid",
       email: verified.email,
-      displayName: verified.displayName || "Admin Officer",
-      role: verified.role as AdminRole,
-      department: verified.department,
+      displayName: liveDisplayName,
+      role: liveRole,
+      department: liveDepartment,
       isActive: true,
       createdAt: new Date(verified.issuedAt || Date.now()).toISOString(),
     };

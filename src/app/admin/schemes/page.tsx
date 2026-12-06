@@ -20,7 +20,7 @@ import {
   ChevronRight,
   Award,
 } from "lucide-react";
-import type { GovernmentScheme } from "@/types/service";
+import type { GovernmentScheme, ServiceStatus } from "@/types/service";
 
 interface SchemeFormState {
   title_en: string;
@@ -37,7 +37,7 @@ interface SchemeFormState {
   short_desc_ta: string;
   official_url: string;
   source_reference: string;
-  status: "published" | "pending_verification" | "draft" | "archived";
+  status: ServiceStatus;
 }
 
 const INITIAL_FORM: SchemeFormState = {

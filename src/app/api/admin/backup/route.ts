@@ -13,6 +13,7 @@ import { SettingsRepository } from "@/lib/repositories/settingsRepository";
 import { AuditRepository } from "@/lib/repositories/auditRepository";
 import { authorizeAdmin, guardAdminMutation } from "@/lib/security/admin-guard";
 import { sanitizeText, sanitizeUrl } from "@/lib/security/sanitize";
+import { settingsFormSchema } from "@/lib/validations/schemas";
 import { apiError, apiServerError, apiSuccess } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,14 @@ const ALLOWED_RESTORE_COLLECTIONS = new Set([
   "systemSettings",
 ]);
 
+const URL_FIELDS = new Set([
+  "official_url",
+  "website_url",
+  "action_url",
+  "source_url",
+  "official_portal_url",
+]);
+
 function computeSnapshotChecksum(collections: unknown): string {
   return crypto
     .createHash("sha256")
@@ -35,27 +44,40 @@ function computeSnapshotChecksum(collections: unknown): string {
     .digest("hex");
 }
 
-function sanitizeBackupRecord(raw: Record<string, unknown>): Record<string, unknown> {
-  const clean: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(raw)) {
-    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
-    if (
-      (k === "official_url" || k === "website_url" || k === "action_url" || k === "source_url") &&
-      typeof v === "string" &&
-      v.trim() !== ""
-    ) {
-      const safe = sanitizeUrl(v);
-      if (!safe) {
-        throw new Error(`Invalid URI scheme in field '${k}' during backup validation`);
-      }
-      clean[k] = safe;
-    } else if (typeof v === "string") {
-      clean[k] = sanitizeText(v);
-    } else {
-      clean[k] = v;
-    }
+function sanitizeBackupValue(value: unknown, keyName = "", depth = 0): unknown {
+  if (depth > 10) {
+    throw new Error("Backup snapshot nesting depth exceeded safe limit");
   }
-  return clean;
+  if (value === null || value === undefined) return value;
+  if (typeof value === "string") {
+    if (URL_FIELDS.has(keyName) && value.trim() !== "") {
+      const safe = sanitizeUrl(value);
+      if (!safe) {
+        throw new Error(`Invalid URI scheme in field '${keyName}' during backup validation`);
+      }
+      return safe;
+    }
+    return sanitizeText(value);
+  }
+  if (typeof value === "number" || typeof value === "boolean") {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeBackupValue(item, "", depth + 1));
+  }
+  if (typeof value === "object") {
+    const cleanObj: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+      cleanObj[k] = sanitizeBackupValue(v, k, depth + 1);
+    }
+    return cleanObj;
+  }
+  throw new Error(`Unsupported value type in field '${keyName || "unknown"}'`);
+}
+
+function sanitizeBackupRecord(raw: Record<string, unknown>): Record<string, unknown> {
+  return sanitizeBackupValue(raw, "", 0) as Record<string, unknown>;
 }
 
 const backupRestoreSchema = z
@@ -64,7 +86,9 @@ const backupRestoreSchema = z
     snapshot: z
       .object({
         version: z.literal(1),
-        checksumSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+        checksumSha256: z
+          .string()
+          .regex(/^[a-f0-9]{64}$/i, "Valid 64-character SHA-256 checksum is required"),
         collections: z
           .object({
             services: z.array(z.record(z.string(), z.unknown())).max(5000).optional(),
@@ -85,6 +109,14 @@ const backupRestoreSchema = z
 export async function GET() {
   const auth = await authorizeAdmin("SUPER_ADMIN");
   if (auth.error) return auth.error;
+
+  if (!adminDb) {
+    return apiError(
+      "Firestore Admin SDK is required to generate a verified catalog backup.",
+      "FIRESTORE_UNCONFIGURED",
+      503
+    );
+  }
 
   try {
     const [servicesRes, schemes, categories, departments, documents, knowledgeBase, governmentSources, systemSettings] =
@@ -113,7 +145,7 @@ export async function GET() {
     const snapshot = {
       version: 1 as const,
       exportedAt: new Date().toISOString(),
-      source: adminDb ? "firestore" : "in-memory-fallback",
+      source: "firestore" as const,
       checksumSha256: computeSnapshotChecksum(collections),
       counts: {
         services: servicesRes.services.length,
@@ -137,7 +169,20 @@ export async function GET() {
       actionResult: "SUCCESS",
     });
 
-    return apiSuccess(snapshot, "System catalog backup snapshot generated");
+    return new Response(
+      JSON.stringify({
+        success: true,
+        data: snapshot,
+        message: "System catalog backup snapshot generated",
+      }),
+      {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+        },
+      }
+    );
   } catch (err: any) {
     return apiServerError("Failed to generate backup snapshot", err?.message);
   }
@@ -150,15 +195,13 @@ export async function POST(req: NextRequest) {
 
   try {
     const cols = data.snapshot.collections;
-    if (data.snapshot.checksumSha256) {
-      const expected = computeSnapshotChecksum(cols);
-      if (expected !== data.snapshot.checksumSha256.toLowerCase()) {
-        return apiError(
-          "Backup snapshot checksum verification failed (possible corruption or tampering).",
-          "CHECKSUM_MISMATCH",
-          422
-        );
-      }
+    const expected = computeSnapshotChecksum(cols);
+    if (expected !== data.snapshot.checksumSha256.toLowerCase()) {
+      return apiError(
+        "Backup snapshot checksum verification failed (possible corruption or tampering).",
+        "CHECKSUM_MISMATCH",
+        422
+      );
     }
 
     const counts: Record<string, number> = {};
@@ -167,7 +210,17 @@ export async function POST(req: NextRequest) {
     for (const [name, docs] of Object.entries(cols)) {
       if (!ALLOWED_RESTORE_COLLECTIONS.has(name)) continue;
       if (name === "systemSettings" && docs && !Array.isArray(docs) && typeof docs === "object") {
-        sanitizedCols.systemSettings = [sanitizeBackupRecord({ ...(docs as Record<string, unknown>), id: "general" })];
+        const cleanSettings = sanitizeBackupRecord(docs as Record<string, unknown>);
+        const parsedSettings = settingsFormSchema.safeParse(cleanSettings);
+        if (!parsedSettings.success) {
+          return apiError(
+            "Invalid systemSettings inside backup snapshot",
+            "VALIDATION_ERROR",
+            422,
+            parsedSettings.error.flatten()
+          );
+        }
+        sanitizedCols.systemSettings = [cleanSettings];
         counts.systemSettings = 1;
         continue;
       }
@@ -188,49 +241,63 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    if (!adminDb) {
+      return apiError(
+        "Firestore Admin SDK is required to validate and commit a catalog restore.",
+        "FIRESTORE_UNCONFIGURED",
+        503
+      );
+    }
+
     if (data.dryRun) {
       return apiSuccess(
         {
           dryRun: true,
-          checksumVerified: Boolean(data.snapshot.checksumSha256),
+          checksumVerified: true,
           validatedCollections: counts,
         },
         "Backup snapshot validated cleanly (dryRun=true, zero writes committed)"
       );
     }
 
-    if (!adminDb) {
-      return apiError(
-        "Firestore Admin SDK is required to commit a full catalog restore.",
-        "FIRESTORE_UNCONFIGURED",
-        503
-      );
-    }
-
     let restoredDocs = 0;
     const metaUpdates: Record<string, boolean> = {};
-    for (const [colName, docs] of Object.entries(sanitizedCols)) {
-      if (!docs || docs.length === 0) continue;
-      for (let i = 0; i < docs.length; i += 400) {
-        const batch = adminDb.batch();
-        const chunk = docs.slice(i, i + 400);
-        for (const item of chunk) {
-          const ref = adminDb.collection(colName).doc(String(item.id));
-          batch.set(ref, item, { merge: true });
-          restoredDocs += 1;
+    try {
+      for (const [colName, docs] of Object.entries(sanitizedCols)) {
+        if (!docs || docs.length === 0) continue;
+        for (let i = 0; i < docs.length; i += 400) {
+          const batch = adminDb.batch();
+          const chunk = docs.slice(i, i + 400);
+          for (const item of chunk) {
+            const docId = colName === "systemSettings" ? "general" : String(item.id);
+            const ref = adminDb.collection(colName).doc(docId);
+            batch.set(ref, item);
+            restoredDocs += 1;
+          }
+          await batch.commit();
         }
-        await batch.commit();
+        if (colName !== "systemSettings") {
+          metaUpdates[colName] = true;
+        }
       }
-      if (colName !== "systemSettings") {
-        metaUpdates[colName] = true;
-      }
-    }
 
-    if (Object.keys(metaUpdates).length > 0) {
-      await adminDb
-        .collection("_systemMeta")
-        .doc("collections")
-        .set({ ...metaUpdates, updatedAt: new Date().toISOString() }, { merge: true });
+      if (Object.keys(metaUpdates).length > 0) {
+        await adminDb
+          .collection("_systemMeta")
+          .doc("collections")
+          .set({ ...metaUpdates, updatedAt: new Date().toISOString() }, { merge: true });
+      }
+    } catch (restoreErr) {
+      await AuditRepository.log({
+        adminId: admin.uid,
+        adminEmail: "[REDACTED]",
+        actionType: "UPDATE",
+        collectionName: "backup",
+        documentId: "snapshot-restore",
+        details: `Restore interrupted after ${restoredDocs} records`,
+        actionResult: "FAILURE",
+      }).catch(() => {});
+      throw restoreErr;
     }
 
     await AuditRepository.log({
@@ -248,7 +315,12 @@ export async function POST(req: NextRequest) {
       `Successfully restored ${restoredDocs} records from backup snapshot`
     );
   } catch (err: any) {
-    if (err instanceof Error && err.message.includes("Invalid URI scheme")) {
+    if (
+      err instanceof Error &&
+      (err.message.includes("Invalid URI scheme") ||
+        err.message.includes("nesting depth") ||
+        err.message.includes("Unsupported value type"))
+    ) {
       return apiError(err.message, "VALIDATION_ERROR", 422);
     }
     return apiServerError("Failed to restore backup snapshot", err?.message);

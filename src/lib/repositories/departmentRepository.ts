@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import { adminDb } from "@/lib/firebase/admin";
 import { ServiceRepository } from "./serviceRepository";
 import {
+  assertFirestoreForProduction,
+  handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
@@ -42,6 +44,7 @@ function normalizeDeptName(name: string): string {
 
 export class DepartmentRepository {
   static async list(): Promise<DepartmentRecord[]> {
+    assertFirestoreForProduction("DepartmentRepository.list");
     let depts = inMemoryDepartments;
     if (adminDb) {
       try {
@@ -53,7 +56,7 @@ export class DepartmentRepository {
           depts = snap.docs.map((d) => d.data() as DepartmentRecord);
         }
       } catch (err) {
-        console.warn("[DepartmentRepository] Firestore read warning:", err);
+        handleFirestoreError("DepartmentRepository.list", err);
       }
     }
 

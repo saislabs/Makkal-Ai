@@ -2,11 +2,12 @@ import { NextRequest } from "next/server";
 import { ServiceRepository } from "@/lib/repositories/serviceRepository";
 import { publishStatusSchema } from "@/lib/validations/schemas";
 import {
+  apiError,
   apiSuccess,
   apiNotFound,
   apiServerError,
 } from "@/lib/api-response";
-import { guardAdminMutation } from "@/lib/security/admin-guard";
+import { guardAdminMutation, validateDocId } from "@/lib/security/admin-guard";
 
 interface Context {
   params: Promise<{
@@ -19,7 +20,9 @@ export async function PATCH(req: NextRequest, { params }: Context) {
   const guard = await guardAdminMutation(req, "SUPER_ADMIN", publishStatusSchema);
   if (guard.error) return guard.error;
   const { admin, data } = guard;
-  const { id } = await params;
+  const { id: rawId } = await params;
+  const id = validateDocId(rawId);
+  if (!id) return apiError("Invalid service ID format", "BAD_REQUEST", 400);
 
   try {
     const updated = await ServiceRepository.setPublishStatus(

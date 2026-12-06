@@ -1,14 +1,34 @@
-import { adminDb } from "@/lib/firebase/admin";
+import { adminDb, isStrictProductionRuntime } from "@/lib/firebase/admin";
+
+export function assertFirestoreForProduction(context: string): void {
+  if (!adminDb && isStrictProductionRuntime()) {
+    throw new Error(`FIRESTORE_UNAVAILABLE (${context}): Firestore Admin SDK is required in production.`);
+  }
+}
+
+export function handleFirestoreError(context: string, err: unknown): void {
+  if (isStrictProductionRuntime()) {
+    throw new Error(
+      `FIRESTORE_OPERATION_FAILED (${context}): ${
+        err instanceof Error ? err.message : String(err)
+      }`
+    );
+  }
+  console.warn(`[${context}] Firestore warning, using fallback:`, err);
+}
 
 export async function isCollectionInitialized(key: string): Promise<boolean> {
-  if (!adminDb) return false;
+  if (!adminDb) {
+    assertFirestoreForProduction(`isCollectionInitialized:${key}`);
+    return false;
+  }
   try {
     const doc = await adminDb.collection("_systemMeta").doc("collections").get();
     if (doc.exists) {
       return Boolean(doc.data()?.[key]);
     }
-  } catch {
-    // Ignore transient meta lookup error
+  } catch (err) {
+    handleFirestoreError(`isCollectionInitialized:${key}`, err);
   }
   return false;
 }
