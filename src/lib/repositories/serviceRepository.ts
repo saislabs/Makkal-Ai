@@ -13,6 +13,19 @@ import {
 
 let inMemoryServices: GovernmentService[] = [...SERVICES_DATA];
 
+export interface ImportBatchRecord {
+  batchId: string;
+  fileName: string;
+  importedCount: number;
+  initialStatus: "draft" | "pending_verification";
+  importedBy: string;
+  status: "completed" | "partial_failure" | "failed";
+  createdAt: string;
+  errorMessage?: string;
+}
+
+let inMemoryImportBatches: ImportBatchRecord[] = [];
+
 export interface ServiceFilterOptions {
   page?: number;
   pageSize?: number;
@@ -390,11 +403,17 @@ export class ServiceRepository {
     servicesToImport: Omit<GovernmentService, "id">[],
     adminEmail = "system",
     batchId = "batch-" + Date.now(),
-    adminId = "system"
+    adminId = "system",
+    options: {
+      fileName?: string;
+      initialStatus?: "draft" | "pending_verification";
+    } = {}
   ): Promise<{ importedCount: number; services: GovernmentService[] }> {
     assertFirestoreForProduction("ServiceRepository.importBatch");
     const createdList: GovernmentService[] = [];
     const timestamp = new Date().toISOString();
+    const safeInitialStatus =
+      options.initialStatus === "draft" ? "draft" : "pending_verification";
 
     for (let i = 0; i < servicesToImport.length; i++) {
       const item = servicesToImport[i];
@@ -405,31 +424,73 @@ export class ServiceRepository {
         (i + 1) +
         "-" +
         Math.random().toString(36).substring(2, 6);
+      const itemStatus =
+        item.status === "draft" ? "draft" : safeInitialStatus;
       const fullService: GovernmentService = {
         ...item,
         id,
-        status: "pending_verification",
+        status: itemStatus,
         imported_at: timestamp,
         batch_id: batchId,
       };
       createdList.push(fullService);
     }
 
+    const batchMeta: ImportBatchRecord = {
+      batchId,
+      fileName: options.fileName || "bulk_import.xlsx",
+      importedCount: createdList.length,
+      initialStatus: safeInitialStatus,
+      importedBy: adminId,
+      status: "completed",
+      createdAt: timestamp,
+    };
+
     if (adminDb) {
-      const chunkSize = 400;
-      for (let i = 0; i < createdList.length; i += chunkSize) {
-        const chunk = createdList.slice(i, i + chunkSize);
-        const batch = adminDb.batch();
-        for (const s of chunk) {
-          const ref = adminDb.collection("services").doc(s.id);
-          batch.set(ref, stripUndefined(s));
+      let committed = 0;
+      try {
+        const chunkSize = 400;
+        for (let i = 0; i < createdList.length; i += chunkSize) {
+          const chunk = createdList.slice(i, i + chunkSize);
+          const batch = adminDb.batch();
+          for (const s of chunk) {
+            const ref = adminDb.collection("services").doc(s.id);
+            batch.set(ref, stripUndefined(s));
+          }
+          await batch.commit();
+          committed += chunk.length;
         }
-        await batch.commit();
+        await markCollectionInitialized("services");
+        await adminDb.collection("importBatches").doc(batchId).set(stripUndefined(batchMeta));
+      } catch (err: any) {
+        const errMsg = err?.message || String(err);
+        await adminDb
+          .collection("importBatches")
+          .doc(batchId)
+          .set(
+            stripUndefined({
+              ...batchMeta,
+              importedCount: committed,
+              status: committed > 0 ? "partial_failure" : "failed",
+              errorMessage: errMsg.slice(0, 300),
+            })
+          )
+          .catch(() => {});
+        await AuditRepository.log({
+          adminId,
+          adminEmail,
+          actionType: "CREATE",
+          collectionName: "services",
+          documentId: batchId,
+          details: `Bulk import batch ${batchId} failed after ${committed}/${createdList.length} records`,
+          actionResult: "FAILURE",
+        }).catch(() => {});
+        throw err;
       }
-      await markCollectionInitialized("services");
     }
 
     inMemoryServices = [...createdList, ...inMemoryServices];
+    inMemoryImportBatches.unshift(batchMeta);
 
     await AuditRepository.log({
       adminId,
@@ -437,7 +498,7 @@ export class ServiceRepository {
       actionType: "CREATE",
       collectionName: "services",
       documentId: batchId,
-      details: `Bulk imported ${createdList.length} services (Batch ID: ${batchId}) with PENDING_VERIFICATION status`,
+      details: `Bulk imported ${createdList.length} services (Batch ID: ${batchId}) with ${safeInitialStatus.toUpperCase()} status`,
       actionResult: "SUCCESS",
     });
 
@@ -447,20 +508,42 @@ export class ServiceRepository {
     };
   }
 
+  static async listImportBatches(limit = 25): Promise<ImportBatchRecord[]> {
+    assertFirestoreForProduction("ServiceRepository.listImportBatches");
+    if (adminDb) {
+      try {
+        const snap = await adminDb
+          .collection("importBatches")
+          .orderBy("createdAt", "desc")
+          .limit(limit)
+          .get();
+        return snap.docs.map((d) => d.data() as ImportBatchRecord);
+      } catch (err) {
+        handleFirestoreError("ServiceRepository.listImportBatches", err);
+      }
+    }
+    return inMemoryImportBatches.slice(0, limit);
+  }
+
   static async findExistingDuplicates(
-    titles: string[]
-  ): Promise<{ duplicateTitles: string[] }> {
+    titles: string[],
+    serviceIds: string[] = []
+  ): Promise<{ duplicateTitles: string[]; duplicateServiceIds: string[] }> {
     assertFirestoreForProduction("ServiceRepository.findExistingDuplicates");
-    let docsForCheck: Array<{ title_en: string; title_ta: string }> = [];
+    let docsForCheck: Array<{ title_en: string; title_ta: string; service_id: string }> = [];
     let readFromFirestore = false;
 
     if (adminDb) {
       try {
-        const snap = await adminDb.collection("services").select("title_en", "title_ta").get();
+        const snap = await adminDb
+          .collection("services")
+          .select("title_en", "title_ta", "service_id", "id")
+          .get();
         if (!snap.empty || (await isCollectionInitialized("services"))) {
           docsForCheck = snap.docs.map((d) => ({
             title_en: String(d.data()?.title_en || ""),
             title_ta: String(d.data()?.title_ta || ""),
+            service_id: String(d.data()?.service_id || d.data()?.id || ""),
           }));
           readFromFirestore = true;
         }
@@ -470,18 +553,28 @@ export class ServiceRepository {
     }
 
     if (!readFromFirestore) {
-      docsForCheck = inMemoryServices.map((s) => ({ title_en: s.title_en, title_ta: s.title_ta }));
+      docsForCheck = inMemoryServices.map((s) => ({
+        title_en: s.title_en,
+        title_ta: s.title_ta,
+        service_id: s.service_id || s.id,
+      }));
     }
 
     const existingEn = new Set(docsForCheck.map((s) => s.title_en.trim().toLowerCase()).filter(Boolean));
     const existingTa = new Set(docsForCheck.map((s) => s.title_ta.trim().toLowerCase()).filter(Boolean));
+    const existingIds = new Set(docsForCheck.map((s) => s.service_id.trim().toLowerCase()).filter(Boolean));
 
     const duplicateTitles = titles.filter((t) => {
       const lower = t.trim().toLowerCase();
       return lower && (existingEn.has(lower) || existingTa.has(lower));
     });
 
-    return { duplicateTitles };
+    const duplicateServiceIds = serviceIds.filter((sid) => {
+      const lower = sid.trim().toLowerCase();
+      return lower && existingIds.has(lower);
+    });
+
+    return { duplicateTitles, duplicateServiceIds };
   }
 
   static async delete(

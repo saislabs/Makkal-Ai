@@ -40,6 +40,8 @@ function ServicesContent() {
 
   const [services, setServices] = useState<GovernmentService[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string>(initialStatus);
+  const [tableSearchQuery, setTableSearchQuery] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -288,13 +290,88 @@ function ServicesContent() {
     selectedStatus === "all" ? true : s.status === selectedStatus
   );
 
+  const filteredForExport = React.useMemo(() => {
+    const q = tableSearchQuery.trim().toLowerCase();
+    if (!q) return filteredByStatus;
+    return filteredByStatus.filter(
+      (item) =>
+        item.title_en.toLowerCase().includes(q) ||
+        item.title_ta.toLowerCase().includes(q) ||
+        item.department_en.toLowerCase().includes(q) ||
+        (item.service_id || "").toLowerCase().includes(q)
+    );
+  }, [filteredByStatus, tableSearchQuery]);
+
+  const toggleSelectId = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const allFilteredSelected =
+    filteredForExport.length > 0 &&
+    filteredForExport.every((s) => selectedIds.includes(s.id));
+
+  const toggleSelectAllFiltered = () => {
+    if (allFilteredSelected) {
+      const visibleSet = new Set(filteredForExport.map((s) => s.id));
+      setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
+    } else {
+      const merged = new Set(selectedIds);
+      for (const s of filteredForExport) merged.add(s.id);
+      setSelectedIds(Array.from(merged));
+    }
+  };
+
+  const buildExportUrl = (
+    format: "xlsx" | "csv",
+    scope: "all" | "filtered" | "selected" | "verified"
+  ) => {
+    const params = new URLSearchParams({ format, resource: "services" });
+    if (scope === "verified") {
+      params.set("onlyVerified", "true");
+    } else if (scope === "selected" && selectedIds.length > 0) {
+      params.set("ids", selectedIds.join(","));
+    } else if (scope === "filtered") {
+      if (selectedStatus !== "all") params.set("status", selectedStatus);
+      if (tableSearchQuery.trim()) params.set("search", tableSearchQuery.trim());
+    }
+    return `/api/admin/export?${params.toString()}`;
+  };
+
   const columns = [
+    {
+      header: (
+        <input
+          type="checkbox"
+          checked={allFilteredSelected}
+          onChange={toggleSelectAllFiltered}
+          aria-label="Select all visible services for export"
+          className="w-4 h-4 rounded border-slate-300 text-secondary focus:ring-secondary cursor-pointer"
+        />
+      ),
+      className: "w-10",
+      cell: (srv: GovernmentService) => (
+        <input
+          type="checkbox"
+          checked={selectedIds.includes(srv.id)}
+          onChange={() => toggleSelectId(srv.id)}
+          aria-label={`Select ${srv.title_en}`}
+          className="w-4 h-4 rounded border-slate-300 text-secondary focus:ring-secondary cursor-pointer"
+        />
+      ),
+    },
     {
       header: "Service Name",
       cell: (srv: GovernmentService) => (
         <div className="max-w-[260px]">
           <div className="font-bold text-slate-900 text-sm truncate flex items-center space-x-1.5">
-            <span>{srv.title_en}</span>
+            {srv.service_id && (
+              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-bold shrink-0">
+                {srv.service_id}
+              </span>
+            )}
+            <span className="truncate">{srv.title_en}</span>
             {srv.status === "pending_verification" && (
               <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" title="Needs Verification" />
             )}
@@ -404,6 +481,34 @@ function ServicesContent() {
       className: "text-right",
       cell: (srv: GovernmentService) => (
         <div className="flex items-center justify-end space-x-1">
+          {/* Submit Draft for Verification */}
+          {srv.status === "draft" && (
+            <button
+              type="button"
+              onClick={() => handleTogglePublish(srv.id)}
+              className="p-1.5 rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 font-bold flex items-center space-x-1 text-[11px] transition-colors"
+              title="Submit Draft for Verification"
+              aria-label={`Submit ${srv.title_en} for verification`}
+            >
+              <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden xl:inline">Submit</span>
+            </button>
+          )}
+
+          {/* Quick Approve & Publish button for verified services */}
+          {srv.status === "verified" && (
+            <button
+              type="button"
+              onClick={() => handleTogglePublish(srv.id)}
+              className="p-1.5 rounded-lg text-emerald-800 bg-emerald-100 hover:bg-emerald-200 font-bold flex items-center space-x-1 text-[11px] transition-colors"
+              title="Approve and Publish to Live Portal"
+              aria-label={`Approve and publish ${srv.title_en}`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden xl:inline">Publish</span>
+            </button>
+          )}
+
           {/* Quick Verify button for pending services */}
           {srv.status === "pending_verification" && (
             <button
@@ -629,8 +734,34 @@ function ServicesContent() {
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <a
-                href="/api/admin/export?format=csv&resource=services"
-                className="inline-flex items-center space-x-1.5 px-3.5 h-10 rounded-xl border border-slate-300 bg-white hover:border-secondary text-slate-700 hover:text-secondary text-xs font-bold transition-colors"
+                href={buildExportUrl("xlsx", selectedIds.length > 0 ? "selected" : selectedStatus !== "all" || tableSearchQuery.trim() ? "filtered" : "all")}
+                className="inline-flex items-center space-x-1.5 px-3.5 h-10 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-colors"
+                title="Download 26-column Excel workbook matching current selection or filter"
+              >
+                <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
+                <span>
+                  Export Excel
+                  {selectedIds.length > 0
+                    ? ` (${selectedIds.length} Selected)`
+                    : selectedStatus !== "all" || tableSearchQuery.trim()
+                    ? ` (Filtered: ${filteredForExport.length})`
+                    : " (All)"}
+                </span>
+              </a>
+
+              <a
+                href={buildExportUrl("xlsx", "verified")}
+                className="inline-flex items-center space-x-1.5 px-3 h-10 rounded-xl border border-slate-300 bg-white hover:border-emerald-500 text-slate-700 hover:text-emerald-700 text-xs font-bold transition-colors"
+                title="Export only Admin-Verified & Published services (26 columns)"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                <span>Verified (.xlsx)</span>
+              </a>
+
+              <a
+                href={buildExportUrl("csv", selectedIds.length > 0 ? "selected" : selectedStatus !== "all" || tableSearchQuery.trim() ? "filtered" : "all")}
+                className="inline-flex items-center space-x-1.5 px-3 h-10 rounded-xl border border-slate-300 bg-white hover:border-secondary text-slate-700 hover:text-secondary text-xs font-bold transition-colors"
+                title="Download 26-column UTF-8 CSV (formula-injection protected)"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
                 <span>Export CSV</span>
@@ -643,7 +774,7 @@ function ServicesContent() {
                   className="border-slate-300 hover:border-primary text-slate-700 hover:text-primary font-bold flex items-center space-x-1.5 h-10 rounded-xl"
                 >
                   <FileSpreadsheet className="w-4 h-4 text-emerald-600" aria-hidden="true" />
-                  <span>Bulk Import (Excel)</span>
+                  <span>Upload Excel / CSV</span>
                 </Button>
               </Link>
 
@@ -659,6 +790,35 @@ function ServicesContent() {
             </div>
           </div>
 
+          {selectedIds.length > 0 && (
+            <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-emerald-900">
+                {selectedIds.length} service(s) selected for targeted 26-column export
+              </span>
+              <div className="flex items-center gap-2">
+                <a
+                  href={buildExportUrl("xlsx", "selected")}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold hover:bg-emerald-800 transition-colors"
+                >
+                  Download Selected (.xlsx)
+                </a>
+                <a
+                  href={buildExportUrl("csv", "selected")}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold hover:bg-emerald-100 transition-colors"
+                >
+                  Download Selected (.csv)
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds([])}
+                  className="px-2 py-1 text-slate-600 hover:text-slate-900 font-semibold"
+                >
+                  Clear Selection
+                </button>
+              </div>
+            </div>
+          )}
+
           {isLoading ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-10 flex flex-col items-center justify-center">
               <BrandLoader size="md" label="MAKKAL AI" sublabel="Loading government service catalog..." />
@@ -667,11 +827,13 @@ function ServicesContent() {
             <DataTable
               data={filteredByStatus}
               columns={columns}
-              searchPlaceholder="Search services by English/Tamil title, department..."
+              searchPlaceholder="Search services by ID, English/Tamil title, department..."
+              onSearchChange={setTableSearchQuery}
               searchFilter={(item, query) =>
                 item.title_en.toLowerCase().includes(query) ||
                 item.title_ta.toLowerCase().includes(query) ||
-                item.department_en.toLowerCase().includes(query)
+                item.department_en.toLowerCase().includes(query) ||
+                (item.service_id || "").toLowerCase().includes(query)
               }
               pageSize={8}
             />

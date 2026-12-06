@@ -15,6 +15,8 @@ import {
   Clock,
   Star,
   MessageSquare,
+  FileSpreadsheet,
+  Download,
 } from "lucide-react";
 
 export default function AdminDashboardPage() {
@@ -96,7 +98,20 @@ export default function AdminDashboardPage() {
                   : `Monitoring ${counts.publishedServices} published services (${counts.totalServices} total), ${counts.totalSchemes} state schemes, and ${counts.totalSources} verified portals.`}
               </p>
             </div>
-            <div className="flex items-center space-x-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <a
+                href="/api/admin/export?format=xlsx&resource=services"
+                className="inline-flex items-center space-x-1.5 px-3.5 h-10 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-colors"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>Export Excel</span>
+              </a>
+              <Link href="/admin/services/import">
+                <Button variant="outline" size="sm" className="border-slate-300 hover:border-primary text-slate-700 hover:text-primary font-bold flex items-center space-x-1.5 h-10 rounded-xl">
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+                  <span>Upload Excel</span>
+                </Button>
+              </Link>
               <Link href="/admin/services">
                 <Button variant="default" size="sm" className="bg-primary hover:bg-primary-light font-bold flex items-center space-x-1.5 h-10 rounded-xl">
                   <FileText className="w-4 h-4" />

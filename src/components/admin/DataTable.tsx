@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 interface Column<T> {
-  header: string;
+  header: string | React.ReactNode;
   accessorKey?: keyof T;
   cell?: (item: T) => React.ReactNode;
   className?: string;
@@ -19,6 +19,7 @@ interface DataTableProps<T> {
   pageSize?: number;
   emptyText?: string;
   headerAction?: React.ReactNode;
+  onSearchChange?: (query: string) => void;
 }
 
 export function DataTable<T extends { id: string | number }>({
@@ -29,6 +30,7 @@ export function DataTable<T extends { id: string | number }>({
   pageSize = 6,
   emptyText = "No records found.",
   headerAction,
+  onSearchChange,
 }: DataTableProps<T>) {
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -57,6 +59,7 @@ export function DataTable<T extends { id: string | number }>({
             onChange={(e) => {
               setSearch(e.target.value);
               setCurrentPage(1);
+              onSearchChange?.(e.target.value);
             }}
             placeholder={searchPlaceholder}
             className="w-full h-10 pl-9 pr-4 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-secondary"

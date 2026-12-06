@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { sanitizeUrl, hasFormulaPrefix } from "@/lib/security/sanitize";
+import {
+  validateApplicationMode,
+  validateOptionalOrSentinelUrl,
+} from "@/lib/excel/schema-26";
 
 const safeHttpUrl = (msg: string) =>
   z
@@ -108,8 +112,88 @@ export const bulkImportPayloadSchema = z
       .regex(/^[a-zA-Z0-9_-]{3,80}$/, "Batch ID must contain only letters, numbers, '-' or '_' (3-80 chars)")
       .optional(),
     fileName: z.string().trim().min(1).max(200).optional(),
+    initialStatus: z.enum(["draft", "pending_verification"]).default("pending_verification"),
   })
   .strict();
+
+export const canonical26ImportRowSchema = z.object({
+  timestamp: z.string().trim().max(80).optional().default(""),
+  service_id: safeText(2, 80, "Q1. Service ID is required").refine(
+    (v) => /^[a-zA-Z0-9._/-]{2,80}$/.test(v) && !hasFormulaPrefix(v),
+    "Service ID must contain valid alphanumeric, '-', '_', or '.' characters"
+  ),
+  service_type: safeText(2, 120, "Q2. Service Type is required").refine(
+    (v) => !hasFormulaPrefix(v),
+    "Spreadsheet formula prefix is not permitted"
+  ),
+  title_en: safeText(2, 240, "Q3. Service Title (English) is required").refine(
+    (v) => !hasFormulaPrefix(v),
+    "Spreadsheet formula prefix is not permitted"
+  ),
+  title_ta: safeText(2, 280, "Q4. Service Title (Tamil) is required").refine(
+    (v) => !hasFormulaPrefix(v),
+    "Spreadsheet formula prefix is not permitted"
+  ),
+  short_desc_en: z.string().trim().max(2500).optional().default(""),
+  short_desc_ta: z.string().trim().max(3000).optional().default(""),
+  category: safeText(1, 120, "Q7. Category is required").refine(
+    (v) => !hasFormulaPrefix(v),
+    "Spreadsheet formula prefix is not permitted"
+  ),
+  department: safeText(2, 240, "Q8. Department Name is required").refine(
+    (v) => !hasFormulaPrefix(v),
+    "Spreadsheet formula prefix is not permitted"
+  ),
+  eligibility_en: z.string().trim().max(4000).optional().default(""),
+  eligibility_ta: z.string().trim().max(4500).optional().default(""),
+  required_documents_en: z.string().trim().max(4000).optional().default(""),
+  required_documents_ta: z.string().trim().max(4500).optional().default(""),
+  application_steps_en: z.string().trim().max(6000).optional().default(""),
+  application_steps_ta: z.string().trim().max(7000).optional().default(""),
+  application_mode: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .default("")
+    .refine((v) => validateApplicationMode(v).valid, {
+      message: "Invalid Q15. Application Mode (use Online, Offline, Both, e-Sevai, or Not specified in official sources.)",
+    }),
+  official_url: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .default("")
+    .refine((v) => validateOptionalOrSentinelUrl(v).valid, {
+      message: "Invalid Q16. Official Application URL (must start with http:// or https://, or be empty/Not applicable.)",
+    }),
+  source_url: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .default("")
+    .refine((v) => validateOptionalOrSentinelUrl(v).valid, {
+      message: "Invalid Q17. Official Source URL (must start with http:// or https://, or be empty/Not specified in official sources.)",
+    }),
+  fee: z.union([z.number().min(0), z.string().max(160)]).optional().default(""),
+  processing_time: z.string().trim().max(200).optional().default(""),
+  helpline_number: z.string().trim().max(120).optional().default(""),
+  district_availability: z.string().trim().max(300).optional().default(""),
+  benefits: z.string().trim().max(2000).optional().default(""),
+  age_criteria: z.string().trim().max(200).optional().default(""),
+  income_criteria: z.string().trim().max(200).optional().default(""),
+  official_document_url: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .default("")
+    .refine((v) => validateOptionalOrSentinelUrl(v).valid, {
+      message: "Invalid Q25. Official Government Document / GO / PDF URL (must start with http:// or https://, or be empty/Not available.)",
+    }),
+});
 
 export type ServiceFormValues = z.infer<typeof serviceFormSchema>;
 

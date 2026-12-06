@@ -2,11 +2,12 @@ import { Unzip, UnzipInflate, UnzipPassThrough } from "fflate";
 import { readSheet } from "read-excel-file/node";
 import writeXlsxFile, { type SheetData } from "write-excel-file/node";
 import { hasFormulaPrefix, sanitizeText, sanitizeUrl } from "@/lib/security/sanitize";
+import { isOle2Magic, isSpreadsheetMlXml, parseXlsMatrix } from "./xls-parser";
 
 export const MAX_IMPORT_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 export const MAX_IMPORT_ROWS = 500;
 export const MAX_DECOMPRESSED_OOXML_BYTES = 25 * 1024 * 1024; // Zip-bomb protection
-export const ALLOWED_IMPORT_EXTENSIONS = [".xlsx", ".csv"] as const;
+export const ALLOWED_IMPORT_EXTENSIONS = [".xlsx", ".xls", ".csv"] as const;
 
 export function validateSpreadsheetMagicBytes(
   buffer: Buffer,
@@ -29,6 +30,16 @@ export function validateSpreadsheetMagicBytes(
     return { valid: true };
   }
 
+  if (ext === ".xls") {
+    if (!isOle2Magic(buffer) && !isSpreadsheetMlXml(buffer)) {
+      return {
+        valid: false,
+        reason: "Invalid XLS file signature (expected Excel 97-2003 binary or SpreadsheetML XML).",
+      };
+    }
+    return { valid: true };
+  }
+
   if (ext === ".csv") {
     // Reject binary executables / ZIPs / NUL bytes disguised as .csv
     const isUtf16LeBom = buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe;
@@ -43,7 +54,7 @@ export function validateSpreadsheetMagicBytes(
 
   return {
     valid: false,
-    reason: `Unsupported file extension '${ext}'. Only .xlsx and .csv files are permitted.`,
+    reason: `Unsupported file extension '${ext}'. Only .xlsx, .xls, and .csv files are permitted.`,
   };
 }
 
@@ -137,7 +148,7 @@ function formatCellValue(value: unknown): string | number {
 export async function readSpreadsheetRows(
   buffer: Buffer,
   ext: string
-): Promise<{ rows: Record<string, string | number>[]; hasMacros: boolean }> {
+): Promise<{ rows: Record<string, string | number>[]; headers: string[]; hasMacros: boolean }> {
   if (ext === ".csv") {
     let text: string;
     if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
@@ -154,7 +165,10 @@ export async function readSpreadsheetRows(
     }
 
     const matrix = parseCsvMatrix(text);
-    if (matrix.length < 2) return { rows: [], hasMacros: false };
+    if (matrix.length < 2) {
+      const hdrs = matrix[0] ? matrix[0].map((h, idx) => h.trim() || `Column_${idx + 1}`) : [];
+      return { rows: [], headers: hdrs, hasMacros: false };
+    }
 
     const headers = matrix[0].map((h, idx) => h.trim() || `Column_${idx + 1}`);
     const records: Record<string, string | number>[] = [];
@@ -169,7 +183,35 @@ export async function readSpreadsheetRows(
       records.push(obj);
     }
 
-    return { rows: records, hasMacros: false };
+    return { rows: records, headers, hasMacros: false };
+  }
+
+  if (ext === ".xls") {
+    const parsedXls = parseXlsMatrix(buffer);
+    if (parsedXls.hasMacros) {
+      return { rows: [], headers: [], hasMacros: true };
+    }
+    const matrix = parsedXls.matrix;
+    if (!matrix || matrix.length < 2) {
+      const hdrs = matrix?.[0]
+        ? matrix[0].map((c, idx) => String(c ?? "").trim() || `Column_${idx + 1}`)
+        : [];
+      return { rows: [], headers: hdrs, hasMacros: false };
+    }
+    const headers = matrix[0].map((c, idx) => String(c ?? "").trim() || `Column_${idx + 1}`);
+    const records: Record<string, string | number>[] = [];
+    for (let r = 1; r < matrix.length; r++) {
+      const rowArr = matrix[r];
+      if (!rowArr || !rowArr.some((c) => c !== null && c !== undefined && String(c).trim() !== "")) {
+        continue;
+      }
+      const obj: Record<string, string | number> = {};
+      headers.forEach((header, idx) => {
+        obj[header] = formatCellValue(rowArr[idx]);
+      });
+      records.push(obj);
+    }
+    return { rows: records, headers, hasMacros: false };
   }
 
   // 1. Validate OOXML ZIP EOCD & Central Directory header BEFORE streaming decompression
@@ -199,7 +241,7 @@ export async function readSpreadsheetRows(
     const commentLen = buffer.readUInt16LE(ptr + 32);
     const entryName = buffer.subarray(ptr + 46, ptr + 46 + nameLen).toString("utf8").toLowerCase();
     if (entryName.includes("vbaproject") || (entryName.startsWith("xl/") && entryName.endsWith(".bin"))) {
-      return { rows: [], hasMacros: true };
+      return { rows: [], headers: [], hasMacros: true };
     }
     if (entryUncompressed === 0xffffffff) {
       throw new Error("OOXML uncompressed size exceeds safe Zip64 limit.");
@@ -258,14 +300,20 @@ export async function readSpreadsheetRows(
     const isFinal = offset + SLICE_SIZE >= u8.byteLength;
     unzipper.push(u8.subarray(offset, Math.min(offset + SLICE_SIZE, u8.byteLength)), isFinal);
     if (streamError) throw streamError;
-    if (foundMacro) return { rows: [], hasMacros: true };
+    if (foundMacro) return { rows: [], headers: [], hasMacros: true };
   }
   if (streamError) throw streamError;
-  if (foundMacro) return { rows: [], hasMacros: true };
+  if (foundMacro) return { rows: [], headers: [], hasMacros: true };
 
   const sheetData = await readSheet(buffer);
   if (!sheetData || sheetData.length < 2) {
-    return { rows: [], hasMacros: false };
+    const hdrs = sheetData?.[0]
+      ? sheetData[0].map((cell, idx) => {
+          const text = formatCellValue(cell);
+          return typeof text === "number" ? String(text) : text || `Column_${idx + 1}`;
+        })
+      : [];
+    return { rows: [], headers: hdrs, hasMacros: false };
   }
 
   const headers = sheetData[0].map((cell, idx) => {
@@ -286,7 +334,7 @@ export async function readSpreadsheetRows(
     records.push(obj);
   }
 
-  return { rows: records, hasMacros: false };
+  return { rows: records, headers, hasMacros: false };
 }
 
 export async function buildXlsxBuffer(

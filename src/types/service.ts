@@ -27,6 +27,8 @@ export type ServiceStatus =
 
 export interface GovernmentService {
   id: string;
+  service_id?: string;
+  service_type?: string;
   slug: string;
   title_en: string;
   title_ta: string;
@@ -43,12 +45,19 @@ export interface GovernmentService {
   eligibility_ta: string[];
   required_documents: DocumentRequirement[];
   steps: ApplicationStep[];
+  application_mode?: string;
   fee_amount: number;
   fee_en: string;
   fee_ta: string;
   processing_time_en: string;
   processing_time_ta: string;
+  helpline_number?: string;
+  district_availability?: string;
+  benefits?: string;
+  age_criteria?: string;
+  income_criteria?: string;
   official_url: string;
+  official_document_url?: string;
   portal_name_en: string;
   portal_name_ta: string;
   verification_date: string;
@@ -58,6 +67,7 @@ export interface GovernmentService {
   verified_at?: string;
   source_reference: string;
   source_url?: string;
+  source_timestamp?: string;
   status: ServiceStatus;
   is_popular: boolean;
   icon_name: string;
