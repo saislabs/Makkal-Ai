@@ -50,11 +50,15 @@ export default function AdminLoginPage() {
     setIsLoadingChallenge(true);
     try {
       const res = await fetch("/api/auth/challenge", { cache: "no-store" });
-      const json = await res.json();
-      if (json.success && json.data) {
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success && json.data) {
         setValue("challengeToken", json.data.challengeToken, { shouldValidate: false });
         setValue("challengeAnswer", "", { shouldValidate: false });
         setChallengeImage(json.data.imageDataUrl);
+      } else {
+        setAuthError(
+          json?.message || "Unable to load security verification challenge. Please refresh."
+        );
       }
     } catch {
       setAuthError("Unable to load security verification challenge. Please refresh.");
