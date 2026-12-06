@@ -32,7 +32,7 @@ interface FirebaseAdminInstance {
   isAvailable: boolean;
 }
 
-let adminInstance: FirebaseAdminInstance = {
+const UNAVAILABLE_ADMIN_INSTANCE: FirebaseAdminInstance = {
   app: null,
   auth: null,
   db: null,
@@ -40,6 +40,22 @@ let adminInstance: FirebaseAdminInstance = {
   appCheck: null,
   isAvailable: false,
 };
+
+function parseServiceAccountKey(rawKey: string): Record<string, any> {
+  try {
+    return JSON.parse(rawKey);
+  } catch {
+    const decoded = Buffer.from(rawKey, "base64").toString("utf8");
+    return JSON.parse(decoded);
+  }
+}
+
+function isProductionRuntime(): boolean {
+  return (
+    process.env.NODE_ENV === "production" &&
+    process.env.NEXT_PHASE !== "phase-production-build"
+  );
+}
 
 function initAdmin(): FirebaseAdminInstance {
   const existingApps = getApps();
@@ -55,35 +71,54 @@ function initAdmin(): FirebaseAdminInstance {
     };
   }
 
-  const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+  const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY?.trim();
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
-  const projectId = process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "makkal-ai-12651";
+  const envProjectId =
+    process.env.FIREBASE_PROJECT_ID?.trim() ||
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||
+    process.env.GCLOUD_PROJECT?.trim() ||
+    process.env.GOOGLE_CLOUD_PROJECT?.trim();
 
   try {
-    let credential: any = null;
+    let credential: ReturnType<typeof cert> | null = null;
+    let parsedServiceAccount: Record<string, any> | null = null;
 
     if (serviceAccountKey) {
-      try {
-        const parsed = JSON.parse(serviceAccountKey);
-        credential = cert(parsed);
-      } catch {
-        const decoded = Buffer.from(serviceAccountKey, "base64").toString("utf8");
-        credential = cert(JSON.parse(decoded));
-      }
+      parsedServiceAccount = parseServiceAccountKey(serviceAccountKey);
+      credential = cert(parsedServiceAccount);
     } else if (clientEmail && privateKey) {
+      if (!envProjectId) {
+        throw new Error(
+          "FIREBASE_PROJECT_ID or NEXT_PUBLIC_FIREBASE_PROJECT_ID must be set when using FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY."
+        );
+      }
       credential = cert({
-        projectId,
+        projectId: envProjectId,
         clientEmail,
         privateKey,
       });
     }
 
+    const projectId =
+      envProjectId ||
+      (typeof parsedServiceAccount?.project_id === "string"
+        ? parsedServiceAccount.project_id.trim()
+        : "");
+
     if (credential) {
+      if (!projectId) {
+        throw new Error(
+          "Firebase Project ID could not be resolved. Set FIREBASE_PROJECT_ID, NEXT_PUBLIC_FIREBASE_PROJECT_ID, or include project_id in FIREBASE_SERVICE_ACCOUNT_KEY."
+        );
+      }
+
       const app = initializeApp({
         credential,
         projectId,
-        storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || `${projectId}.appspot.com`,
+        storageBucket:
+          process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET?.trim() ||
+          `${projectId}.appspot.com`,
       });
 
       return {
@@ -95,18 +130,24 @@ function initAdmin(): FirebaseAdminInstance {
         isAvailable: true,
       };
     }
+
+    if (isProductionRuntime()) {
+      throw new Error(
+        "Firebase Admin credentials are not configured. Set FIREBASE_SERVICE_ACCOUNT_KEY or FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY + FIREBASE_PROJECT_ID."
+      );
+    }
   } catch (err: any) {
-    console.warn("[Firebase Admin] Initialization warning (using fallback stores):", err?.message);
+    const message = err?.message || String(err);
+    if (isProductionRuntime()) {
+      throw new Error(`FIREBASE_ADMIN_CONFIGURATION_ERROR: ${message}`);
+    }
+    console.warn(
+      "[Firebase Admin] Initialization warning (using fallback stores):",
+      message
+    );
   }
 
-  return {
-    app: null,
-    auth: null,
-    db: null,
-    storage: null,
-    appCheck: null,
-    isAvailable: false,
-  };
+  return UNAVAILABLE_ADMIN_INSTANCE;
 }
 
 export const adminServices = initAdmin();
