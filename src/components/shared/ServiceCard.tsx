@@ -15,6 +15,9 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
   language = "ta",
   className,
 }) => {
+  const isComingSoon =
+    service.status === "pending_verification" || service.status === "verified";
+
   const getIcon = (name: string) => {
     const iconClass = "w-6 h-6";
     switch (name) {
@@ -46,16 +49,26 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
   return (
     <Link
       href={`/services/${service.slug}`}
-      className={`group bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between ${className || ""}`}
+      className={`group bg-white rounded-2xl p-6 border ${
+        isComingSoon
+          ? "border-amber-200/90 hover:border-amber-300"
+          : "border-slate-200/90"
+      } shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between ${className || ""}`}
     >
       <div>
         <div className="flex items-start justify-between mb-4">
           <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center p-2 group-hover:scale-105 transition-transform">
             {getIcon(service.icon_name)}
           </div>
-          <Badge variant="verified" className="text-[10px]">
-            {language === "ta" ? "சரிபார்க்கப்பட்டது" : "Verified"}
-          </Badge>
+          {isComingSoon ? (
+            <Badge variant="warning" className="text-[10px] border border-amber-300/80">
+              {language === "ta" ? "விரைவில் (Coming Soon)" : "Coming Soon"}
+            </Badge>
+          ) : (
+            <Badge variant="verified" className="text-[10px]">
+              {language === "ta" ? "சரிபார்க்கப்பட்டது" : "Verified"}
+            </Badge>
+          )}
         </div>
 
         <div className="text-[11px] font-bold text-secondary uppercase tracking-wider mb-1 line-clamp-1">
@@ -75,13 +88,27 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
       </div>
 
       <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-medium">
-        <span className="flex items-center space-x-1 text-slate-600">
-          <Clock className="w-3.5 h-3.5 text-slate-400" />
-          <span>{language === "ta" ? service.processing_time_ta : service.processing_time_en}</span>
-        </span>
-        <span className="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md text-xs">
-          {service.fee_amount === 0 ? (language === "ta" ? "இலவசம்" : "Free") : `₹${service.fee_amount}`}
-        </span>
+        {isComingSoon ? (
+          <>
+            <span className="flex items-center space-x-1 text-amber-800">
+              <Clock className="w-3.5 h-3.5 text-amber-600" />
+              <span>{language === "ta" ? "சரிபார்ப்பில் உள்ளது" : "Pending Verification"}</span>
+            </span>
+            <span className="font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-md text-xs">
+              {language === "ta" ? "விரைவில்" : "Coming Soon"}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="flex items-center space-x-1 text-slate-600">
+              <Clock className="w-3.5 h-3.5 text-slate-400" />
+              <span>{language === "ta" ? service.processing_time_ta : service.processing_time_en}</span>
+            </span>
+            <span className="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md text-xs">
+              {service.fee_amount === 0 ? (language === "ta" ? "இலவசம்" : "Free") : `₹${service.fee_amount}`}
+            </span>
+          </>
+        )}
       </div>
     </Link>
   );

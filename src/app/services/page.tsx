@@ -40,7 +40,7 @@ function ServicesContent() {
 
   React.useEffect(() => {
     let active = true;
-    fetch("/api/public/services?pageSize=100", { cache: "no-store" })
+    fetch("/api/public/services?pageSize=100&includeUpcoming=true", { cache: "no-store" })
       .then((res) => res.json())
       .then((res) => {
         if (active && res?.success && Array.isArray(res.data)) {
@@ -59,10 +59,16 @@ function ServicesContent() {
     { id: "schemes", label_en: "Welfare & Scholarships", label_ta: "நலத்திட்டங்கள் & உதவித்தொகை" },
   ];
 
+  const isPubliclyListedStatus = (status?: string) =>
+    !status ||
+    status === "published" ||
+    status === "pending_verification" ||
+    status === "verified";
+
   const departments = useMemo(() => {
     const deptMap = new Map<string, { label_en: string; label_ta: string }>();
     for (const service of servicesList) {
-      if (service.status && service.status !== "published") continue;
+      if (!isPubliclyListedStatus(service.status)) continue;
       if (service.department_en && !deptMap.has(service.department_en)) {
         deptMap.set(service.department_en, {
           label_en: service.department_en,
@@ -78,7 +84,10 @@ function ServicesContent() {
 
   const filteredServices = useMemo(() => {
     return servicesList.filter((service) => {
-      if (service.status && service.status !== "published") return false;
+      if (!isPubliclyListedStatus(service.status)) return false;
+
+      const isComingSoon =
+        service.status === "pending_verification" || service.status === "verified";
 
       const q = searchTerm.toLowerCase();
       const matchesSearch =
@@ -98,8 +107,9 @@ function ServicesContent() {
 
       const matchesFee =
         feeFilter === "all" ||
-        (feeFilter === "free" && service.fee_amount === 0) ||
-        (feeFilter === "paid" && service.fee_amount > 0);
+        (!isComingSoon &&
+          ((feeFilter === "free" && service.fee_amount === 0) ||
+            (feeFilter === "paid" && service.fee_amount > 0)));
 
       const matchesSectionFilter =
         !sectionFilter ||

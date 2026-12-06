@@ -16,6 +16,7 @@ import {
   validateApplicationMode,
   validateOptionalOrSentinelUrl,
 } from "@/lib/excel/schema-26";
+import { makeConciseStepTitle, splitProcedureSteps } from "@/lib/services/step-utils";
 
 function slugify(text: string): string {
   return text
@@ -216,8 +217,8 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      const stepEnStrings = splitMultilineOrSemicolon(r.application_steps_en);
-      const stepTaStrings = splitMultilineOrSemicolon(r.application_steps_ta);
+      const stepEnStrings = splitProcedureSteps(r.application_steps_en);
+      const stepTaStrings = splitProcedureSteps(r.application_steps_ta);
       const maxSteps = Math.max(stepEnStrings.length, stepTaStrings.length);
       const steps: ApplicationStep[] = [];
       const isOnlineMode =
@@ -229,14 +230,16 @@ export async function POST(req: NextRequest) {
       for (let sIdx = 0; sIdx < maxSteps; sIdx++) {
         const enStep = stepEnStrings[sIdx] || stepTaStrings[sIdx] || "";
         const taStep = stepTaStrings[sIdx] || stepEnStrings[sIdx] || "";
+        const isOfflineStep = /\b(?:offline|vao|taluk|camp|in-person|counter)\b/i.test(enStep);
+        const stepOnline = isOnlineMode && !isOfflineStep;
         steps.push({
           step: sIdx + 1,
-          title_en: enStep.slice(0, 70),
-          title_ta: taStep.slice(0, 80),
+          title_en: makeConciseStepTitle(enStep, 72),
+          title_ta: makeConciseStepTitle(taStep, 84),
           desc_en: enStep,
           desc_ta: taStep,
-          is_online: isOnlineMode,
-          ...(safeStepUrl ? { action_url: safeStepUrl } : {}),
+          is_online: stepOnline,
+          ...(sIdx === 0 && stepOnline && safeStepUrl ? { action_url: safeStepUrl } : {}),
         });
       }
 

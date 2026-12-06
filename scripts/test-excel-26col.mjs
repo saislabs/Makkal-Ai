@@ -32,7 +32,9 @@ import { parseXlsMatrix } from "../src/lib/excel/xls-parser.ts";
 import { bulkImportPayloadSchema, canonical26ImportRowSchema } from "../src/lib/validations/schemas.ts";
 import { ServiceRepository } from "../src/lib/repositories/serviceRepository.ts";
 import { formatCsvField, sanitizeText } from "../src/lib/security/sanitize.ts";
+import { normalizeApplicationSteps, splitProcedureSteps } from "../src/lib/services/step-utils.ts";
 import { GET as publicServicesGET } from "../src/app/api/public/services/route.ts";
+import { GET as publicServiceDetailGET } from "../src/app/api/public/services/[slug]/route.ts";
 import { POST as previewPOST } from "../src/app/api/admin/services/import/preview/route.ts";
 import { GET as importHistoryGET, POST as importPOST } from "../src/app/api/admin/services/import/route.ts";
 import { GET as templateGET } from "../src/app/api/admin/services/import/template/route.ts";
@@ -563,7 +565,7 @@ await test("10 & 11. Full workflow (Draft/Pending -> Verified -> Published), 26-
   assert.strictEqual(batchResult.importedCount, 1);
   const importedId = batchResult.services[0].id;
 
-  // Verify unpublished record is NOT returned by public GET /api/public/services
+  // Verify unpublished record is NOT returned by default public GET /api/public/services
   const publicResBefore = await publicServicesGET(
     new NextRequest("http://localhost:3000/api/public/services?pageSize=100")
   );
@@ -571,8 +573,54 @@ await test("10 & 11. Full workflow (Draft/Pending -> Verified -> Published), 26-
   assert.strictEqual(
     publicJsonBefore.data.some((s) => s.id === importedId),
     false,
-    "Pending record must NOT be visible on public API"
+    "Pending record must NOT be visible on default public API"
   );
+
+  // Verify includeUpcoming=true returns pending_verification as sanitized Coming Soon teaser ONLY
+  const upcomingRes = await publicServicesGET(
+    new NextRequest("http://localhost:3000/api/public/services?pageSize=100&includeUpcoming=true")
+  );
+  const upcomingJson = await upcomingRes.json();
+  const teaser = upcomingJson.data.find((s) => s.id === importedId);
+  assert.ok(teaser, "Pending record must appear as Coming Soon teaser when includeUpcoming=true");
+  assert.strictEqual(teaser.status, "pending_verification");
+  assert.strictEqual(teaser.fee_en, "Coming Soon");
+  assert.strictEqual(teaser.official_url, "");
+  assert.deepStrictEqual(teaser.steps, []);
+
+  // Verify clicking Coming Soon detail endpoint returns 403 SERVICE_PENDING_VERIFICATION before verification
+  const pendingDetailRes = await publicServiceDetailGET(
+    new NextRequest(`http://localhost:3000/api/public/services/${teaser.slug}`),
+    { params: Promise.resolve({ slug: teaser.slug }) }
+  );
+  assert.strictEqual(pendingDetailRes.status, 403);
+  const pendingDetailJson = await pendingDetailRes.json();
+  assert.strictEqual(pendingDetailJson.error, "SERVICE_PENDING_VERIFICATION");
+
+  // Verify arrow-delimited procedures split cleanly into multi-step procedures
+  const arrowSteps = splitProcedureSteps(
+    "Visit Tamil Nadu e-Sevai portal → Citizen Login → Select the relevant Revenue Department service → Follow portal instructions → Submit documents → Save acknowledgement."
+  );
+  assert.strictEqual(arrowSteps.length, 6);
+  const expanded = normalizeApplicationSteps(
+    [
+      {
+        step: 1,
+        title_en: "Visit Tamil Nadu e-Sevai portal → Citizen Login → Select the relevant",
+        title_ta: "இ-சேவை → உள்நுழைவு → சமர்ப்பிக்கவும்",
+        desc_en:
+          "Visit Tamil Nadu e-Sevai portal → Citizen Login → Select the relevant Revenue Department service → Follow portal instructions → Submit documents → Save acknowledgement.",
+        desc_ta: "இ-சேவை → உள்நுழைவு → சமர்ப்பிக்கவும்",
+        is_online: true,
+        action_url: "https://www.tnesevai.tn.gov.in",
+      },
+    ],
+    "https://www.tnesevai.tn.gov.in"
+  );
+  assert.strictEqual(expanded.length, 6);
+  assert.strictEqual(expanded[0].step, 1);
+  assert.strictEqual(expanded[5].step, 6);
+  assert.strictEqual(expanded[5].desc_en, "Save acknowledgement.");
 
   // Duplicate check now finds TN-REV-001 (preserving matched input string case-insensitively)
   const dupsAfterImport = await ServiceRepository.findExistingDuplicates([], ["TN-REV-001", "tn-rev-001"]);

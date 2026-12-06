@@ -14,15 +14,18 @@ import { SourceCitation } from "@/components/shared/SourceCitation";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { BrandLoader } from "@/components/shared/BrandLoader";
+import { normalizeApplicationSteps } from "@/lib/services/step-utils";
 import type { GovernmentService } from "@/types/service";
 import {
   CheckCircle2,
   Clock,
   ExternalLink,
   ShieldCheck,
+  ShieldAlert,
   Building2,
   Sparkles,
   ArrowRight,
+  ArrowLeft,
   ListOrdered,
   FileCheck2,
   HelpCircle,
@@ -35,6 +38,12 @@ export default function ServiceDetailPage() {
 
   const initialService = SERVICES_DATA.find((s) => s.slug === slug);
   const [currentService, setCurrentService] = useState<GovernmentService | undefined>(initialService);
+  const [pendingError, setPendingError] = useState<{
+    title_en?: string;
+    title_ta?: string;
+    department_en?: string;
+    department_ta?: string;
+  } | null>(null);
   const [relatedFromApi, setRelatedFromApi] = useState<GovernmentService[] | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(!initialService);
 
@@ -44,16 +53,24 @@ export default function ServiceDetailPage() {
       return;
     }
     let cancelled = false;
+    setPendingError(null);
     setIsLoading((prev) => prev || !SERVICES_DATA.find((s) => s.slug === slug));
-    fetch(`/api/public/services/${encodeURIComponent(slug)}`)
+    fetch(`/api/public/services/${encodeURIComponent(slug)}`, { cache: "no-store" })
       .then(async (res) => {
         if (cancelled) return;
-        if (res.status === 404) {
+        const json = await res.json().catch(() => null);
+        if (res.status === 403 && json?.error === "SERVICE_PENDING_VERIFICATION") {
           setCurrentService(undefined);
+          setPendingError(json.details || { title_en: slug });
           return;
         }
-        const json = await res.json().catch(() => null);
-        if (json?.success && json.data?.service) {
+        if (res.status === 404) {
+          setCurrentService(undefined);
+          setPendingError(null);
+          return;
+        }
+        if (res.ok && json?.success && json.data?.service) {
+          setPendingError(null);
           setCurrentService(json.data.service);
           if (Array.isArray(json.data.related)) {
             setRelatedFromApi(json.data.related);
@@ -70,14 +87,75 @@ export default function ServiceDetailPage() {
   }, [slug]);
 
   const service = currentService;
+  const displaySteps = React.useMemo(
+    () => normalizeApplicationSteps(service?.steps, service?.official_url),
+    [service?.steps, service?.official_url]
+  );
   const [activeTab, setActiveTab] = useState<"overview" | "eligibility" | "documents" | "steps">("overview");
 
-  if (isLoading && !service) {
+  if (isLoading && !service && !pendingError) {
     return (
       <div className="flex flex-col min-h-screen bg-[#FAFAFC]">
         <Header />
         <main id="main-content" className="flex-1 flex items-center justify-center p-6">
           <BrandLoader size="lg" label="MAKKAL AI" sublabel={language === "ta" ? "சேவை விவரங்கள் ஏற்றப்படுகின்றன..." : "Loading service guide..."} />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (pendingError) {
+    const blockedTitle =
+      language === "ta"
+        ? pendingError.title_ta || pendingError.title_en
+        : pendingError.title_en || pendingError.title_ta;
+    return (
+      <div className="flex flex-col min-h-screen bg-[#FAFAFC]">
+        <Header />
+        <main id="main-content" className="flex-1 flex items-center justify-center p-6">
+          <div
+            role="alert"
+            className="w-full max-w-lg bg-white rounded-3xl border border-rose-200 shadow-lg p-6 sm:p-8 text-center space-y-4"
+          >
+            <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-7 h-7" aria-hidden="true" />
+            </div>
+
+            <div className="inline-flex items-center px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-extrabold uppercase tracking-wider">
+              {language === "ta"
+                ? "சரிபார்ப்பு நிலுவையில் · விரைவில் (Coming Soon)"
+                : "403 · Verification Pending (Coming Soon)"}
+            </div>
+
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              {language === "ta"
+                ? "இந்த சேவை இன்னும் சரிபார்க்கப்படவில்லை"
+                : "Service Awaiting Official Verification"}
+            </h1>
+
+            {blockedTitle && (
+              <div className="text-sm font-bold text-slate-800 bg-slate-50 rounded-xl px-4 py-2.5 border border-slate-200">
+                {blockedTitle}
+              </div>
+            )}
+
+            <p className="text-sm text-slate-600 leading-relaxed">
+              {language === "ta"
+                ? "இந்த அரசு சேவை தற்போது நிர்வாக சரிபார்ப்பு நிலையில் உள்ளது. சரிபார்ப்பு மற்றும் ஒப்புதல் முடிந்த பின்பே முழு பக்கத்தையும் திறக்க முடியும்."
+                : "This government service record is currently under official administrative review. Full procedure details cannot be opened until verification is approved."}
+            </p>
+
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+              <Link href="/services" className={buttonVariants({ variant: "default" }) + " inline-flex items-center space-x-2"}>
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                <span>{language === "ta" ? "அனைத்து சேவைகளுக்கும் திரும்புக" : "Back to Services"}</span>
+              </Link>
+              <Link href="/assistant" className={buttonVariants({ variant: "outline" })}>
+                <span>{language === "ta" ? "AI உதவியாளரிடம் கேளுங்கள்" : "Ask MAKKAL AI"}</span>
+              </Link>
+            </div>
+          </div>
         </main>
         <Footer />
       </div>
@@ -184,8 +262,8 @@ export default function ServiceDetailPage() {
                     </span>
                     <span className="font-extrabold text-secondary text-sm">
                       {(() => {
-                        const hasOnline = service.steps.some((st) => st.is_online);
-                        const hasOffline = service.steps.some((st) => !st.is_online);
+                        const hasOnline = displaySteps.some((st) => st.is_online);
+                        const hasOffline = displaySteps.some((st) => !st.is_online);
                         if (hasOnline && hasOffline) {
                           return language === "ta" ? "ஆன்லைன் & இ-சேவை மையம்" : "Online & e-Sevai / Field";
                         }
@@ -255,12 +333,12 @@ export default function ServiceDetailPage() {
                       </span>
                     </h2>
                     <span className="text-xs text-slate-500">
-                      {service.steps.length} {language === "ta" ? "படிகள்" : "Steps"}
+                      {displaySteps.length} {language === "ta" ? "படிகள்" : "Steps"}
                     </span>
                   </div>
 
                   <div className="space-y-6 relative before:absolute before:inset-0 before:left-5 before:w-0.5 before:bg-slate-200">
-                    {service.steps.map((st) => (
+                    {displaySteps.map((st) => (
                       <div key={st.step} className="relative flex items-start space-x-4 group">
                         <div className="w-10 h-10 rounded-full bg-primary text-white font-bold flex items-center justify-center shrink-0 z-10 shadow-sm border-2 border-white">
                           {st.step}
