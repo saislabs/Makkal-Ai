@@ -46,8 +46,11 @@ export default function AdminLoginPage() {
     },
   });
 
-  const fetchChallenge = useCallback(async () => {
+  const fetchChallenge = useCallback(async (clearError = false) => {
     setIsLoadingChallenge(true);
+    if (clearError) {
+      setAuthError("");
+    }
     try {
       const res = await fetch("/api/auth/challenge", { cache: "no-store" });
       const json = await res.json().catch(() => null);
@@ -56,11 +59,13 @@ export default function AdminLoginPage() {
         setValue("challengeAnswer", "", { shouldValidate: false });
         setChallengeImage(json.data.imageDataUrl);
       } else {
+        setChallengeImage("");
         setAuthError(
           json?.message || "Unable to load security verification challenge. Please refresh."
         );
       }
     } catch {
+      setChallengeImage("");
       setAuthError("Unable to load security verification challenge. Please refresh.");
     } finally {
       setIsLoadingChallenge(false);
@@ -68,7 +73,7 @@ export default function AdminLoginPage() {
   }, [setValue]);
 
   useEffect(() => {
-    fetchChallenge();
+    fetchChallenge(false);
   }, [fetchChallenge]);
 
   const onSubmit = async (data: AdminLoginFormValues) => {
@@ -242,7 +247,7 @@ export default function AdminLoginPage() {
 
               <button
                 type="button"
-                onClick={fetchChallenge}
+                onClick={() => fetchChallenge(true)}
                 disabled={isLoadingChallenge}
                 title="Generate new verification code"
                 aria-label="Refresh human verification code"
