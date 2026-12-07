@@ -11,7 +11,6 @@ import { buttonVariants } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useLanguage } from "@/context/LanguageContext";
 import { GovernmentScheme } from "@/types/service";
-import { SCHEMES_DATA } from "@/data/mock";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -28,28 +27,40 @@ export default function SchemeDetailPage() {
   const slug = params.slug as string;
   const { language } = useLanguage();
 
-  const initialMatch = SCHEMES_DATA.find((s) => s.slug === slug) || null;
-  const [scheme, setScheme] = useState<GovernmentScheme | null>(initialMatch);
-  const [isLoading, setIsLoading] = useState(!initialMatch);
+  const [scheme, setScheme] = useState<GovernmentScheme | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (!slug) return;
-    const localFallback = SCHEMES_DATA.find((s) => s.slug === slug) || null;
-    fetch(`/api/public/schemes/${encodeURIComponent(slug)}`)
+    if (!slug) {
+      setIsLoading(false);
+      return;
+    }
+    let active = true;
+    setIsLoading(true);
+    setScheme(null);
+    fetch(`/api/public/schemes/${encodeURIComponent(slug)}`, { cache: "no-store" })
       .then(async (res) => {
-        if (res.status === 404) {
+        if (!active) return;
+        if (!res.ok) {
           setScheme(null);
           return;
         }
         const json = await res.json().catch(() => null);
         if (json?.success && json.data) {
           setScheme(json.data);
-        } else if (!localFallback) {
+        } else {
           setScheme(null);
         }
       })
-      .catch(() => {})
-      .finally(() => setIsLoading(false));
+      .catch(() => {
+        if (active) setScheme(null);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   if (isLoading) {

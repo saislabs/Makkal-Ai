@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Header } from "@/components/public/Header";
 import { Footer } from "@/components/public/Footer";
 import { useLanguage } from "@/context/LanguageContext";
-import { SERVICES_DATA } from "@/data/mock";
+import type { GovernmentService } from "@/types/service";
 import { ServiceCard } from "@/components/shared/ServiceCard";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { BrandLoader } from "@/components/shared/BrandLoader";
@@ -27,7 +27,9 @@ function ServicesContent() {
   const [feeFilter, setFeeFilter] = useState<string>("all");
   const [sectionFilter, setSectionFilter] = useState<string>(initialFilter);
   const [currentPage, setCurrentPage] = useState(1);
-  const [servicesList, setServicesList] = useState(SERVICES_DATA);
+  const [servicesList, setServicesList] = useState<GovernmentService[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const itemsPerPage = 6;
 
   React.useEffect(() => {
@@ -38,20 +40,34 @@ function ServicesContent() {
     setCurrentPage(1);
   }, [searchParams]);
 
-  React.useEffect(() => {
+  const loadServices = React.useCallback(() => {
     let active = true;
+    setIsLoading(true);
+    setLoadError("");
     fetch("/api/public/services?pageSize=100&includeUpcoming=true", { cache: "no-store" })
       .then((res) => res.json())
       .then((res) => {
-        if (active && res?.success && Array.isArray(res.data)) {
+        if (!active) return;
+        if (res?.success && Array.isArray(res.data)) {
           setServicesList(res.data);
+        } else {
+          setLoadError(res?.message || "Unable to load services.");
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setLoadError("Unable to load services right now.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
     return () => {
       active = false;
     };
   }, []);
+
+  React.useEffect(() => {
+    return loadServices();
+  }, [loadServices]);
 
   const categories = [
     { id: "all", label_en: "All Categories", label_ta: "அனைத்து பிரிவுகளும்" },
@@ -258,7 +274,26 @@ function ServicesContent() {
           </div>
 
           {/* Services List / Cards */}
-          {filteredServices.length === 0 ? (
+          {isLoading ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-12 flex flex-col items-center justify-center">
+              <BrandLoader
+                size="md"
+                label="MAKKAL AI"
+                sublabel={
+                  language === "ta"
+                    ? "சரிபார்க்கப்பட்ட அரசு சேவைகள் ஏற்றப்படுகின்றன..."
+                    : "Loading verified government services..."
+                }
+              />
+            </div>
+          ) : loadError && servicesList.length === 0 ? (
+            <EmptyState
+              title={language === "ta" ? "சேவைகளை ஏற்ற முடியவில்லை" : "Unable to Load Services"}
+              description={loadError}
+              actionText={language === "ta" ? "மீண்டும் முயற்சிக்கவும்" : "Retry"}
+              onAction={loadServices}
+            />
+          ) : filteredServices.length === 0 ? (
             <EmptyState
               title={language === "ta" ? "சேவைகள் எதுவும் காணப்படவில்லை" : "No Services Found"}
               description={

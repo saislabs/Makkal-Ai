@@ -7,7 +7,6 @@ import { useParams } from "next/navigation";
 import { Header } from "@/components/public/Header";
 import { Footer } from "@/components/public/Footer";
 import { useLanguage } from "@/context/LanguageContext";
-import { SERVICES_DATA } from "@/data/mock";
 import { ServiceCard } from "@/components/shared/ServiceCard";
 import { VerificationBadge } from "@/components/shared/VerificationBadge";
 import { SourceCitation } from "@/components/shared/SourceCitation";
@@ -36,8 +35,7 @@ export default function ServiceDetailPage() {
   const params = useParams();
   const slug = params?.slug as string;
 
-  const initialService = SERVICES_DATA.find((s) => s.slug === slug);
-  const [currentService, setCurrentService] = useState<GovernmentService | undefined>(initialService);
+  const [currentService, setCurrentService] = useState<GovernmentService | undefined>(undefined);
   const [pendingError, setPendingError] = useState<{
     title_en?: string;
     title_ta?: string;
@@ -45,7 +43,7 @@ export default function ServiceDetailPage() {
     department_ta?: string;
   } | null>(null);
   const [relatedFromApi, setRelatedFromApi] = useState<GovernmentService[] | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(!initialService);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   React.useEffect(() => {
     if (!slug) {
@@ -54,7 +52,8 @@ export default function ServiceDetailPage() {
     }
     let cancelled = false;
     setPendingError(null);
-    setIsLoading((prev) => prev || !SERVICES_DATA.find((s) => s.slug === slug));
+    setCurrentService(undefined);
+    setIsLoading(true);
     fetch(`/api/public/services/${encodeURIComponent(slug)}`, { cache: "no-store" })
       .then(async (res) => {
         if (cancelled) return;
@@ -184,13 +183,7 @@ export default function ServiceDetailPage() {
     );
   }
 
-  // Get related services from API or local verified fallback
-  const relatedServices =
-    relatedFromApi && relatedFromApi.length > 0
-      ? relatedFromApi.slice(0, 3)
-      : SERVICES_DATA.filter(
-          (s) => s.id !== service.id && (s.category_id === service.category_id || s.department_en === service.department_en)
-        ).slice(0, 3);
+  const relatedServices = (relatedFromApi || []).slice(0, 3);
 
   return (
     <div className="flex flex-col min-h-screen bg-[#FAFAFC]">

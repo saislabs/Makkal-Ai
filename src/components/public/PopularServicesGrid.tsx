@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
-import { SERVICES_DATA } from "@/lib/data/services";
 import type { GovernmentService } from "@/types/service";
 import {
   FileText,
@@ -34,9 +33,8 @@ const TARGET_SLUGS = [
 
 export const PopularServicesGrid: React.FC = () => {
   const { language, t } = useLanguage();
-  const [liveServices, setLiveServices] = useState<GovernmentService[]>(() =>
-    SERVICES_DATA.filter((s) => s.status === "published")
-  );
+  const [liveServices, setLiveServices] = useState<GovernmentService[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -47,7 +45,10 @@ export const PopularServicesGrid: React.FC = () => {
           setLiveServices(json.data.filter((s: GovernmentService) => s.status === "published"));
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -150,7 +151,21 @@ export const PopularServicesGrid: React.FC = () => {
 
         {/* Published Services Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {popularServices.map((service) => {
+          {isLoading
+            ? Array.from({ length: 8 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  aria-hidden="true"
+                  className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center space-x-3.5 animate-pulse"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-slate-100 shrink-0" />
+                  <div className="flex-1 space-y-2 min-w-0">
+                    <div className="h-3.5 bg-slate-200 rounded w-3/4" />
+                    <div className="h-3 bg-slate-100 rounded w-1/2" />
+                  </div>
+                </div>
+              ))
+            : popularServices.map((service) => {
             const visual = getServiceVisual(service.slug, service.icon_name);
             return (
               <Link

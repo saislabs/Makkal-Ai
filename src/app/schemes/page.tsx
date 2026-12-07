@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import { Header } from "@/components/public/Header";
 import { Footer } from "@/components/public/Footer";
 import { useLanguage } from "@/context/LanguageContext";
-import { SCHEMES_DATA } from "@/data/mock";
+import type { GovernmentScheme } from "@/types/service";
 import { SchemeCard } from "@/components/shared/SchemeCard";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { BrandLoader } from "@/components/shared/BrandLoader";
 import { Search } from "lucide-react";
 
 export default function SchemesPage() {
@@ -16,22 +17,38 @@ export default function SchemesPage() {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDept, setSelectedDept] = useState("all");
-  const [schemesList, setSchemesList] = useState(SCHEMES_DATA);
+  const [schemesList, setSchemesList] = useState<GovernmentScheme[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  React.useEffect(() => {
+  const loadSchemes = React.useCallback(() => {
     let active = true;
+    setIsLoading(true);
+    setLoadError("");
     fetch("/api/public/schemes", { cache: "no-store" })
       .then((res) => res.json())
       .then((res) => {
-        if (active && res?.success && Array.isArray(res.data)) {
+        if (!active) return;
+        if (res?.success && Array.isArray(res.data)) {
           setSchemesList(res.data);
+        } else {
+          setLoadError(res?.message || "Unable to load welfare schemes.");
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setLoadError("Unable to load welfare schemes right now.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
     return () => {
       active = false;
     };
   }, []);
+
+  React.useEffect(() => {
+    return loadSchemes();
+  }, [loadSchemes]);
 
   const departments = useMemo(() => {
     const map = new Map<string, { label_en: string; label_ta: string }>();
@@ -134,7 +151,26 @@ export default function SchemesPage() {
           </div>
 
           {/* Schemes Grid */}
-          {filteredSchemes.length === 0 ? (
+          {isLoading ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-12 flex flex-col items-center justify-center">
+              <BrandLoader
+                size="md"
+                label="MAKKAL AI"
+                sublabel={
+                  language === "ta"
+                    ? "சரிபார்க்கப்பட்ட நலத்திட்டங்கள் ஏற்றப்படுகின்றன..."
+                    : "Loading verified welfare schemes..."
+                }
+              />
+            </div>
+          ) : loadError && schemesList.length === 0 ? (
+            <EmptyState
+              title={language === "ta" ? "திட்டங்களை ஏற்ற முடியவில்லை" : "Unable to Load Schemes"}
+              description={loadError}
+              actionText={language === "ta" ? "மீண்டும் முயற்சிக்கவும்" : "Retry"}
+              onAction={loadSchemes}
+            />
+          ) : filteredSchemes.length === 0 ? (
             <EmptyState
               title={language === "ta" ? "திட்டங்கள் எதுவும் காணப்படவில்லை" : "No Schemes Found"}
               description={
