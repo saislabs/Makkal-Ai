@@ -31,14 +31,25 @@ const TARGET_SLUGS = [
   "women-child-welfare",
 ];
 
-export const PopularServicesGrid: React.FC = () => {
+interface PopularServicesGridProps {
+  initialServices?: GovernmentService[];
+}
+
+export const PopularServicesGrid: React.FC<PopularServicesGridProps> = ({ initialServices }) => {
   const { language, t } = useLanguage();
-  const [liveServices, setLiveServices] = useState<GovernmentService[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const hasInitialData = Array.isArray(initialServices);
+  const [liveServices, setLiveServices] = useState<GovernmentService[]>(
+    hasInitialData ? initialServices : []
+  );
+  const [isLoading, setIsLoading] = useState(!hasInitialData);
 
   useEffect(() => {
+    if (hasInitialData) {
+      setIsLoading(false);
+      return undefined;
+    }
     let active = true;
-    fetch("/api/public/services?pageSize=50", { cache: "no-store" })
+    fetch("/api/public/services?pageSize=50")
       .then((res) => res.json())
       .then((json) => {
         if (active && json?.success && Array.isArray(json.data)) {
@@ -52,7 +63,7 @@ export const PopularServicesGrid: React.FC = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [hasInitialData]);
 
   const popularServices = useMemo(() => {
     const prioritized = TARGET_SLUGS.map((slug) =>

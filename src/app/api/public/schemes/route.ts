@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
-import { SchemeRepository } from "@/lib/repositories/schemeRepository";
 import { apiSuccess, apiServerError } from "@/lib/api-response";
+import { getPublicSchemesCatalog } from "@/lib/services/public-catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +10,10 @@ export async function GET(req: NextRequest) {
     const search = searchParams.get("search") || undefined;
     const department = searchParams.get("department") || undefined;
 
-    const schemes = await SchemeRepository.list(search, department, true);
-    return apiSuccess(schemes, "Published welfare schemes retrieved successfully");
+    const schemes = await getPublicSchemesCatalog({ search, department });
+    const response = apiSuccess(schemes, "Published welfare schemes retrieved successfully");
+    response.headers.set("Cache-Control", "public, s-maxage=15, stale-while-revalidate=60");
+    return response;
   } catch (err: any) {
     return apiServerError("Failed to retrieve schemes", err?.message);
   }

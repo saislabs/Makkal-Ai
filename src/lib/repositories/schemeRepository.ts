@@ -13,28 +13,59 @@ import {
 
 let inMemorySchemes: GovernmentScheme[] = [...SCHEMES_DATA];
 
+const SCHEME_CACHE_TTL_MS = 15_000;
+let firestoreSchemesCache: { docs: GovernmentScheme[]; expiresAt: number } | null = null;
+let firestoreSchemesInflight: Promise<GovernmentScheme[] | null> | null = null;
+
 export class SchemeRepository {
+  static invalidateCache(): void {
+    firestoreSchemesCache = null;
+    firestoreSchemesInflight = null;
+  }
+
+  private static async loadAllFirestoreSchemes(): Promise<GovernmentScheme[] | null> {
+    if (!adminDb) return null;
+    const now = Date.now();
+    if (firestoreSchemesCache && firestoreSchemesCache.expiresAt > now) {
+      return firestoreSchemesCache.docs;
+    }
+    if (firestoreSchemesInflight) {
+      return firestoreSchemesInflight;
+    }
+
+    firestoreSchemesInflight = (async () => {
+      try {
+        const snap = await adminDb!.collection("schemes").get();
+        if (!snap.empty) {
+          const docs = snap.docs.map((d) => d.data() as GovernmentScheme);
+          firestoreSchemesCache = { docs, expiresAt: Date.now() + SCHEME_CACHE_TTL_MS };
+          return docs;
+        }
+        const initialized = await isCollectionInitialized("schemes");
+        if (initialized) {
+          firestoreSchemesCache = { docs: [], expiresAt: Date.now() + SCHEME_CACHE_TTL_MS };
+          return [];
+        }
+        return null;
+      } catch (err) {
+        handleFirestoreError("SchemeRepository.loadAllFirestoreSchemes", err);
+        return null;
+      } finally {
+        firestoreSchemesInflight = null;
+      }
+    })();
+
+    return firestoreSchemesInflight;
+  }
+
   static async list(
     search?: string,
     department?: string,
     onlyPublished = false
   ): Promise<GovernmentScheme[]> {
     assertFirestoreForProduction("SchemeRepository.list");
-    let all = [...inMemorySchemes];
-
-    if (adminDb) {
-      try {
-        const [snap, initialized] = await Promise.all([
-          adminDb.collection("schemes").get(),
-          isCollectionInitialized("schemes"),
-        ]);
-        if (!snap.empty || initialized) {
-          all = snap.docs.map((d) => d.data() as GovernmentScheme);
-        }
-      } catch (err) {
-        handleFirestoreError("SchemeRepository.list", err);
-      }
-    }
+    const cachedFirestore = await this.loadAllFirestoreSchemes();
+    const all = cachedFirestore !== null ? [...cachedFirestore] : [...inMemorySchemes];
 
     return all.filter((s) => {
       if (onlyPublished && s.status !== "published") return false;
@@ -56,44 +87,20 @@ export class SchemeRepository {
 
   static async getById(id: string): Promise<GovernmentScheme | null> {
     assertFirestoreForProduction("SchemeRepository.getById");
-    if (adminDb) {
-      try {
-        const [doc, probe, initialized] = await Promise.all([
-          adminDb.collection("schemes").doc(id).get(),
-          adminDb.collection("schemes").limit(1).get(),
-          isCollectionInitialized("schemes"),
-        ]);
-        if (doc.exists) return doc.data() as GovernmentScheme;
-        if (!probe.empty || initialized) return null;
-      } catch (err) {
-        handleFirestoreError("SchemeRepository.getById", err);
-      }
+    const cachedFirestore = await this.loadAllFirestoreSchemes();
+    if (cachedFirestore !== null) {
+      return cachedFirestore.find((s) => s.id === id) || null;
     }
     return inMemorySchemes.find((s) => s.id === id) || null;
   }
 
   static async getBySlug(slug: string, onlyPublished = false): Promise<GovernmentScheme | null> {
     assertFirestoreForProduction("SchemeRepository.getBySlug");
-    let found: GovernmentScheme | null = null;
-    if (adminDb) {
-      try {
-        const [snap, probe, initialized] = await Promise.all([
-          adminDb.collection("schemes").where("slug", "==", slug).limit(1).get(),
-          adminDb.collection("schemes").limit(1).get(),
-          isCollectionInitialized("schemes"),
-        ]);
-        if (!snap.empty) {
-          found = snap.docs[0].data() as GovernmentScheme;
-        } else if (!probe.empty || initialized) {
-          return null;
-        }
-      } catch (err) {
-        handleFirestoreError("SchemeRepository.getBySlug", err);
-      }
-    }
-    if (!found) {
-      found = inMemorySchemes.find((s) => s.slug === slug) || null;
-    }
+    const cachedFirestore = await this.loadAllFirestoreSchemes();
+    const found =
+      cachedFirestore !== null
+        ? cachedFirestore.find((s) => s.slug === slug) || null
+        : inMemorySchemes.find((s) => s.slug === slug) || null;
     if (found && onlyPublished && found.status !== "published") {
       return null;
     }
@@ -113,6 +120,7 @@ export class SchemeRepository {
       await adminDb.collection("schemes").doc(id).set(newScheme);
       await markCollectionInitialized("schemes");
     }
+    this.invalidateCache();
     inMemorySchemes.unshift(newScheme);
 
     await AuditRepository.log({
@@ -143,6 +151,7 @@ export class SchemeRepository {
       await adminDb.collection("schemes").doc(id).set(updated, { merge: true });
       await markCollectionInitialized("schemes");
     }
+    this.invalidateCache();
     inMemorySchemes = inMemorySchemes.map((s) => (s.id === id ? updated : s));
 
     await AuditRepository.log({
@@ -172,6 +181,7 @@ export class SchemeRepository {
       await adminDb.collection("schemes").doc(id).delete();
       await markCollectionInitialized("schemes");
     }
+    this.invalidateCache();
     inMemorySchemes = inMemorySchemes.filter((s) => s.id !== id);
 
     await AuditRepository.log({

@@ -81,6 +81,13 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) {
+    const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+    const authenticated = sessionCookie
+      ? await verifySessionTokenEdge(sessionCookie)
+      : false;
+    if (authenticated) {
+      return NextResponse.redirect(new URL("/admin/dashboard", request.url));
+    }
     return NextResponse.next();
   }
 

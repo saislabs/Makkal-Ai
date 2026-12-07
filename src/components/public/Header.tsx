@@ -6,14 +6,28 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import { buttonVariants } from "@/components/ui/Button";
-import { Menu, X, Lock, Sparkles } from "lucide-react";
+import { Menu, X, Lock, Sparkles, ShieldCheck } from "lucide-react";
 
 export const Header: React.FC = () => {
   const { language, setLanguage, t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
   const pathname = usePathname();
 
   const menuBtnRef = React.useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const syncAuthFlag = () => {
+      try {
+        setIsAdminLoggedIn(localStorage.getItem("makkal_ai_admin_auth") === "true");
+      } catch {
+        setIsAdminLoggedIn(false);
+      }
+    };
+    syncAuthFlag();
+    window.addEventListener("storage", syncAuthFlag);
+    return () => window.removeEventListener("storage", syncAuthFlag);
+  }, [pathname]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -148,16 +162,21 @@ export const Header: React.FC = () => {
             </div>
 
             <Link
-              href="/admin/login"
+              href={isAdminLoggedIn ? "/admin/dashboard" : "/admin/login"}
               className={buttonVariants({
                 variant: "outline",
                 size: "sm",
-                className:
-                  "border-slate-300 text-slate-700 hover:text-[#07152D] hover:border-[#07152D] flex items-center space-x-1 font-medium shadow-sm whitespace-nowrap px-2.5 h-8 text-xs shrink-0",
+                className: isAdminLoggedIn
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-400 flex items-center space-x-1 font-semibold shadow-sm whitespace-nowrap px-2.5 h-8 text-xs shrink-0"
+                  : "border-slate-300 text-slate-700 hover:text-[#07152D] hover:border-[#07152D] flex items-center space-x-1 font-medium shadow-sm whitespace-nowrap px-2.5 h-8 text-xs shrink-0",
               })}
             >
-              <Lock className="w-3 h-3 text-slate-600 shrink-0" aria-hidden="true" />
-              <span>{t("login")}</span>
+              {isAdminLoggedIn ? (
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+              ) : (
+                <Lock className="w-3 h-3 text-slate-600 shrink-0" aria-hidden="true" />
+              )}
+              <span>{isAdminLoggedIn ? t("adminDashboard") : t("login")}</span>
             </Link>
           </div>
 
@@ -237,15 +256,19 @@ export const Header: React.FC = () => {
 
             <div className="pt-4 border-t border-slate-100 mt-2">
               <Link
-                href="/admin/login"
+                href={isAdminLoggedIn ? "/admin/dashboard" : "/admin/login"}
                 onClick={() => setMobileMenuOpen(false)}
                 className={buttonVariants({
                   variant: "outline",
                   className: "w-full flex items-center justify-center space-x-2",
                 })}
               >
-                <Lock className="w-4 h-4" aria-hidden="true" />
-                <span>{t("login")}</span>
+                {isAdminLoggedIn ? (
+                  <ShieldCheck className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+                ) : (
+                  <Lock className="w-4 h-4" aria-hidden="true" />
+                )}
+                <span>{isAdminLoggedIn ? t("adminDashboard") : t("login")}</span>
               </Link>
             </div>
           </nav>

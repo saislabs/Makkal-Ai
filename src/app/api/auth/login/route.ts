@@ -183,8 +183,9 @@ export async function POST(req: NextRequest) {
     // Reset rate limiter on successful authentication
     await recordLoginAttempt(clientIp, normalizedEmail, true);
 
-    // 6. Generate Cryptographically Signed HMAC Session Token (8 hours validity)
-    const sessionExpiry = Date.now() + 8 * 60 * 60 * 1000;
+    // 6. Generate Cryptographically Signed HMAC Session Token (persistent 365-day window until explicit logout)
+    const PERSISTENT_SESSION_SECONDS = 365 * 24 * 60 * 60;
+    const sessionExpiry = Date.now() + PERSISTENT_SESSION_SECONDS * 1000;
     const sessionToken = signSessionToken({
       uid,
       email: normalizedEmail,
@@ -203,7 +204,7 @@ export async function POST(req: NextRequest) {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production" || isHttps,
       sameSite: "lax",
-      maxAge: 8 * 60 * 60, // 8 hours
+      maxAge: PERSISTENT_SESSION_SECONDS,
       path: "/",
     });
 

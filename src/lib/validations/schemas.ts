@@ -262,10 +262,10 @@ export const adminLoginSchema = z.object({
 export type AdminLoginFormValues = z.infer<typeof adminLoginSchema>;
 
 export const feedbackSchema = z.object({
-  citizen_name: safeText(2, 120, "Name must be at least 2 characters"),
-  contact: safeText(5, 120, "Please enter a valid phone number or email"),
-  service_topic: safeText(2, 160, "Topic is required"),
-  feedback_text: safeText(10, 2000, "Feedback must be at least 10 characters"),
+  citizen_name: safeText(1, 120, "Please enter your name"),
+  contact: safeText(1, 120, "Please enter your email or phone number"),
+  service_topic: safeText(1, 160, "Topic is required"),
+  feedback_text: safeText(1, 2000, "Please enter your feedback"),
   rating: z.coerce.number().int().min(1).max(5),
 });
 

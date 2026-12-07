@@ -34,11 +34,27 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     e.preventDefault();
     setErrorMsg(null);
 
-    if (message.trim().length < 10) {
+    if (!name.trim()) {
+      setErrorMsg(
+        language === "ta" ? "தயவுசெய்து உங்கள் பெயரை உள்ளிடவும்." : "Please enter your name."
+      );
+      return;
+    }
+
+    if (!contact.trim()) {
       setErrorMsg(
         language === "ta"
-          ? "கருத்து குறைந்தது 10 எழுத்துகள் இருக்க வேண்டும்."
-          : "Please write at least 10 characters of feedback."
+          ? "தயவுசெய்து மின்னஞ்சல் அல்லது தொலைபேசி எண்ணை உள்ளிடவும்."
+          : "Please enter your email or phone number."
+      );
+      return;
+    }
+
+    if (!message.trim()) {
+      setErrorMsg(
+        language === "ta"
+          ? "தயவுசெய்து உங்கள் கருத்து அல்லது பரிந்துரையை உள்ளிடவும்."
+          : "Please enter your feedback or suggestion."
       );
       return;
     }
@@ -60,8 +76,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.success) {
+        const fieldErrs = json?.details?.fieldErrors as Record<string, string[]> | undefined;
+        const firstFieldMsg = fieldErrs
+          ? Object.values(fieldErrs).flat().find(Boolean)
+          : undefined;
         throw new Error(
-          json.message ||
+          firstFieldMsg ||
+            json.message ||
             (language === "ta"
               ? "கருத்தை பதிவு செய்ய முடியவில்லை. விவரங்களைச் சரிபார்க்கவும்."
               : "Could not submit feedback. Please check your entries.")
@@ -157,7 +178,6 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={language === "ta" ? "பெயர் உள்ளிடவும்" : "Enter your name"}
-                minLength={2}
                 required
               />
             </div>
@@ -169,8 +189,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 id="fb-contact"
                 value={contact}
                 onChange={(e) => setContact(e.target.value)}
-                placeholder={language === "ta" ? "தொடர்பு விவரம்" : "Contact details (min 5 chars)"}
-                minLength={5}
+                placeholder={language === "ta" ? "மின்னஞ்சல் அல்லது தொலைபேசி எண்" : "Enter email or phone"}
                 required
               />
             </div>
@@ -204,11 +223,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={3}
-              minLength={10}
               placeholder={
                 language === "ta"
-                  ? "எந்த தகவல் உங்களுக்கு பயனுள்ளதாக இருந்தது? எதனை மேம்படுத்தலாம்? (குறைந்தது 10 எழுத்துகள்)"
-                  : "How was your experience finding information? (min 10 characters)"
+                  ? "எந்த தகவல் உங்களுக்கு பயனுள்ளதாக இருந்தது? உங்கள் கருத்துக்களைப் பகிரவும்."
+                  : "How was your experience finding information?"
               }
               className="w-full rounded-xl border border-slate-300 p-3 text-sm text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-secondary"
               required

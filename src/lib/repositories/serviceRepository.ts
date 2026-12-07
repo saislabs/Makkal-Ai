@@ -13,6 +13,10 @@ import {
 
 let inMemoryServices: GovernmentService[] = [...SERVICES_DATA];
 
+const CATALOG_CACHE_TTL_MS = 15_000;
+let firestoreServicesCache: { docs: GovernmentService[]; expiresAt: number } | null = null;
+let firestoreServicesInflight: Promise<GovernmentService[] | null> | null = null;
+
 export interface ImportBatchRecord {
   batchId: string;
   fileName: string;
@@ -38,6 +42,46 @@ export interface ServiceFilterOptions {
 }
 
 export class ServiceRepository {
+  static invalidateCache(): void {
+    firestoreServicesCache = null;
+    firestoreServicesInflight = null;
+  }
+
+  private static async loadAllFirestoreServices(): Promise<GovernmentService[] | null> {
+    if (!adminDb) return null;
+    const now = Date.now();
+    if (firestoreServicesCache && firestoreServicesCache.expiresAt > now) {
+      return firestoreServicesCache.docs;
+    }
+    if (firestoreServicesInflight) {
+      return firestoreServicesInflight;
+    }
+
+    firestoreServicesInflight = (async () => {
+      try {
+        const snapshot = await adminDb!.collection("services").get();
+        if (!snapshot.empty) {
+          const docs = snapshot.docs.map((doc) => doc.data() as GovernmentService);
+          firestoreServicesCache = { docs, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
+          return docs;
+        }
+        const initialized = await isCollectionInitialized("services");
+        if (initialized) {
+          firestoreServicesCache = { docs: [], expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
+          return [];
+        }
+        return null;
+      } catch (err) {
+        handleFirestoreError("ServiceRepository.loadAllFirestoreServices", err);
+        return null;
+      } finally {
+        firestoreServicesInflight = null;
+      }
+    })();
+
+    return firestoreServicesInflight;
+  }
+
   static async list(options: ServiceFilterOptions = {}): Promise<{
     services: GovernmentService[];
     total: number;
@@ -48,42 +92,11 @@ export class ServiceRepository {
     const page = Math.max(1, options.page || 1);
     const pageSize = Math.min(1000, Math.max(1, options.pageSize || 10));
     let all: GovernmentService[] = [];
-    let readFromFirestore = false;
 
     assertFirestoreForProduction("ServiceRepository.list");
 
-    if (adminDb) {
-      try {
-        let query: FirebaseFirestore.Query = adminDb.collection("services");
-        if (options.onlyPublished) {
-          query = query.where("status", "==", "published");
-        } else if (options.status && options.status !== "all") {
-          query = query.where("status", "==", options.status);
-        }
-
-        const snapshot = await query.get();
-        if (!snapshot.empty) {
-          all = snapshot.docs.map((doc) => doc.data() as GovernmentService);
-          readFromFirestore = true;
-        } else {
-          // Verify whether collection itself is unseeded vs filter genuinely matched 0 docs or admin deleted all docs
-          const [probe, initialized] = await Promise.all([
-            adminDb.collection("services").limit(1).get(),
-            isCollectionInitialized("services"),
-          ]);
-          if (!probe.empty || initialized) {
-            all = [];
-            readFromFirestore = true;
-          }
-        }
-      } catch (err) {
-        handleFirestoreError("ServiceRepository.list", err);
-      }
-    }
-
-    if (!readFromFirestore) {
-      all = [...inMemoryServices];
-    }
+    const cachedFirestore = await this.loadAllFirestoreServices();
+    all = cachedFirestore !== null ? [...cachedFirestore] : [...inMemoryServices];
 
     const filtered = all.filter((s) => {
       if (options.onlyPublished && s.status !== "published") return false;
@@ -135,36 +148,18 @@ export class ServiceRepository {
 
   static async getById(id: string): Promise<GovernmentService | null> {
     assertFirestoreForProduction("ServiceRepository.getById");
-    if (adminDb) {
-      try {
-        const doc = await adminDb.collection("services").doc(id).get();
-        if (doc.exists) return doc.data() as GovernmentService;
-        const [probe, initialized] = await Promise.all([
-          adminDb.collection("services").limit(1).get(),
-          isCollectionInitialized("services"),
-        ]);
-        if (!probe.empty || initialized) return null;
-      } catch (err) {
-        handleFirestoreError("ServiceRepository.getById", err);
-      }
+    const cachedFirestore = await this.loadAllFirestoreServices();
+    if (cachedFirestore !== null) {
+      return cachedFirestore.find((s) => s.id === id) || null;
     }
     return inMemoryServices.find((s) => s.id === id) || null;
   }
 
   static async getBySlug(slug: string): Promise<GovernmentService | null> {
     assertFirestoreForProduction("ServiceRepository.getBySlug");
-    if (adminDb) {
-      try {
-        const snap = await adminDb.collection("services").where("slug", "==", slug).limit(1).get();
-        if (!snap.empty) return snap.docs[0].data() as GovernmentService;
-        const [probe, initialized] = await Promise.all([
-          adminDb.collection("services").limit(1).get(),
-          isCollectionInitialized("services"),
-        ]);
-        if (!probe.empty || initialized) return null;
-      } catch (err) {
-        handleFirestoreError("ServiceRepository.getBySlug", err);
-      }
+    const cachedFirestore = await this.loadAllFirestoreServices();
+    if (cachedFirestore !== null) {
+      return cachedFirestore.find((s) => s.slug === slug) || null;
     }
     return inMemoryServices.find((s) => s.slug === slug) || null;
   }
@@ -186,6 +181,7 @@ export class ServiceRepository {
       await markCollectionInitialized("services");
     }
 
+    this.invalidateCache();
     inMemoryServices.unshift(newService);
 
     await AuditRepository.log({
@@ -223,6 +219,7 @@ export class ServiceRepository {
       await markCollectionInitialized("services");
     }
 
+    this.invalidateCache();
     inMemoryServices = inMemoryServices.map((s) => (s.id === id ? updated : s));
 
     if (!skipAudit) {
@@ -489,6 +486,7 @@ export class ServiceRepository {
       }
     }
 
+    this.invalidateCache();
     inMemoryServices = [...createdList, ...inMemoryServices];
     inMemoryImportBatches.unshift(batchMeta);
 
@@ -590,6 +588,7 @@ export class ServiceRepository {
       await markCollectionInitialized("services");
     }
 
+    this.invalidateCache();
     inMemoryServices = inMemoryServices.filter((s) => s.id !== id);
 
     await AuditRepository.log({

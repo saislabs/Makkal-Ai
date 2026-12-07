@@ -41,7 +41,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
     let active = true;
     const loadCounts = () => {
       fetch("/api/admin/analytics", { cache: "no-store" })
-        .then((res) => (res.ok ? res.json() : null))
+        .then((res) => {
+          if (res.status === 401) {
+            localStorage.removeItem("makkal_ai_admin_auth");
+            localStorage.removeItem("makkal_ai_admin_user");
+            fetch("/api/auth/logout", { method: "POST" })
+              .catch(() => {})
+              .finally(() => {
+                router.replace("/admin/login");
+                router.refresh();
+              });
+            return null;
+          }
+          return res.ok ? res.json() : null;
+        })
         .then((json) => {
           if (active && json?.success && json.data?.counts) {
             setCounts(json.data.counts);
@@ -55,7 +68,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
       active = false;
       window.removeEventListener("makkal:catalog-updated", loadCounts);
     };
-  }, []);
+  }, [router]);
 
   const menuItems = [
     { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -100,7 +113,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
     } catch {}
     localStorage.removeItem("makkal_ai_admin_auth");
     localStorage.removeItem("makkal_ai_admin_user");
-    router.push("/admin/login");
+    router.replace("/admin/login");
+    router.refresh();
   };
 
   const isActive = (href: string) => {

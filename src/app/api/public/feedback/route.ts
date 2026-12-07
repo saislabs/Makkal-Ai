@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
 
     if (!validated.success) {
       return apiError(
-        "Invalid feedback submission",
+        validated.error.issues[0]?.message || "Invalid feedback submission",
         "VALIDATION_ERROR",
         422,
         validated.error.flatten()

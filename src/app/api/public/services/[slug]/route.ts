@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
-import { ServiceRepository } from "@/lib/repositories/serviceRepository";
 import { apiSuccess, apiError, apiNotFound, apiServerError } from "@/lib/api-response";
-import { normalizeApplicationSteps } from "@/lib/services/step-utils";
+import { getPublicServiceBySlugOrId } from "@/lib/services/public-catalog";
 
 interface Context {
   params: Promise<{
@@ -12,49 +11,30 @@ interface Context {
 export async function GET(req: NextRequest, { params }: Context) {
   try {
     const { slug } = await params;
-    let service = await ServiceRepository.getBySlug(slug);
+    const result = await getPublicServiceBySlugOrId(slug);
 
-    if (!service) {
-      service = await ServiceRepository.getById(slug);
-    }
-
-    if (!service || service.status === "draft" || service.status === "rejected" || service.status === "archived") {
+    if (result.state === "not_found") {
       return apiNotFound(`Government service '${slug}' not found`);
     }
 
-    if (service.status !== "published") {
+    if (result.state === "pending") {
       return apiError(
         "This service is currently pending official verification and is not yet open for public access.",
         "SERVICE_PENDING_VERIFICATION",
         403,
-        {
-          status: service.status,
-          title_en: service.title_en,
-          title_ta: service.title_ta,
-          department_en: service.department_en,
-          department_ta: service.department_ta,
-        }
+        result.details
       );
     }
 
-    // Retrieve related services in the same category
-    const relatedList = await ServiceRepository.list({
-      category: service.category_id,
-      onlyPublished: true,
-      pageSize: 4,
-    });
-    const related = relatedList.services.filter((s) => s.id !== service!.id).slice(0, 3);
-
-    return apiSuccess(
+    const response = apiSuccess(
       {
-        service: {
-          ...service,
-          steps: normalizeApplicationSteps(service.steps, service.official_url),
-        },
-        related,
+        service: result.service,
+        related: result.related,
       },
       "Service details retrieved successfully"
     );
+    response.headers.set("Cache-Control", "public, s-maxage=15, stale-while-revalidate=60");
+    return response;
   } catch (err: any) {
     return apiServerError("Failed to retrieve service details", err?.message);
   }
