@@ -7,7 +7,7 @@ import { TrustSection } from "@/components/public/TrustSection";
 import { Footer } from "@/components/public/Footer";
 import { getPublicServicesCatalog } from "@/lib/services/public-catalog";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function HomePage() {
   let initialServices;

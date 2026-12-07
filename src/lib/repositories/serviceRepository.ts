@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { adminDb } from "@/lib/firebase/admin";
 import { GovernmentService, ServiceStatus } from "@/types/service";
 import { SERVICES_DATA } from "@/data/mock";
@@ -45,6 +46,14 @@ export class ServiceRepository {
   static invalidateCache(): void {
     firestoreServicesCache = null;
     firestoreServicesInflight = null;
+    try {
+      revalidatePath("/");
+      revalidatePath("/services");
+      revalidatePath("/services/[slug]", "page");
+      revalidatePath("/sitemap.xml");
+    } catch {
+      // Outside Next.js request context (e.g. CLI test suites)
+    }
   }
 
   private static async loadAllFirestoreServices(): Promise<GovernmentService[] | null> {

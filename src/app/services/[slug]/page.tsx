@@ -2,7 +2,7 @@ import React from "react";
 import { ServiceDetailClient } from "@/components/public/ServiceDetailClient";
 import { getPublicServiceBySlugOrId } from "@/lib/services/public-catalog";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 interface ServiceDetailPageProps {
   params: Promise<{

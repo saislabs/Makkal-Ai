@@ -67,14 +67,15 @@ function NavigationProgressInner() {
       clearNavTimers();
       setIsNavigating(true);
 
+      // Only show fullscreen loader when navigation is genuinely slow (>2.5s)
       slowNavTimerRef.current = setTimeout(() => {
         setShowSlowSpinner(true);
-      }, 450);
+      }, 2500);
 
       safetyNavTimerRef.current = setTimeout(() => {
         setIsNavigating(false);
         setShowSlowSpinner(false);
-      }, 8000);
+      }, 10000);
     };
 
     const originalFetch = window.fetch.bind(window);
@@ -97,7 +98,7 @@ function NavigationProgressInner() {
           if (activeSlowFetchesRef.current > 0) {
             setShowSlowSpinner(true);
           }
-        }, 700);
+        }, 2500);
       }
 
       try {

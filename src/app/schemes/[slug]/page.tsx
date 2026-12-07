@@ -2,7 +2,7 @@ import React from "react";
 import { SchemeDetailClient } from "@/components/public/SchemeDetailClient";
 import { getPublicSchemeBySlugOrId } from "@/lib/services/public-catalog";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 interface SchemeDetailPageProps {
   params: Promise<{
