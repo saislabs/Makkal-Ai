@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAKKAL AI — Official Visual Catalog & User Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Tamil:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #07152D;
+      --navy-light: #102A56;
+      --black: #050505;
+      --blue: #0066CC;
+      --electric: #008CFF;
+      --gold: #FFB800;
+      --gold-dark: #D97706;
+      --green: #16A34A;
+      --bg: #F8FAFC;
+      --text: #0F172A;
+      --muted: #475569;
+      --border: #E2E8F0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', 'Noto Sans Tamil', system-ui, sans-serif;
+      background: #E2E8F0;
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Control Bar (hidden when printing) */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(7, 21, 45, 0.96);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255, 184, 0, 0.25);
+    }
+
+    .toolbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .toolbar-brand span { color: var(--gold); }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn:hover { background: rgba(255,255,255,0.2); }
+    .btn.active {
+      background: var(--gold);
+      color: var(--black);
+      border-color: var(--gold);
+    }
+    .btn-primary {
+      background: var(--electric);
+      border-color: var(--electric);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--blue); }
+
+    /* Catalog Pages */
+    .catalog-container {
+      max-width: 1040px;
+      margin: 28px auto;
+      padding: 0 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .page-card {
+      background: #fff;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(7, 21, 45, 0.12);
+      border: 1px solid var(--border);
+    }
+
+    /* Hero Cover Section */
+    .hero-cover {
+      background: radial-gradient(circle at 85% 20%, rgba(0, 140, 255, 0.3), transparent 45%),
+                  radial-gradient(circle at 15% 85%, rgba(255, 184, 0, 0.18), transparent 45%),
+                  linear-gradient(135deg, #050505 0%, #07152D 50%, #102A56 100%);
+      color: #fff;
+      padding: 48px 44px;
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 32px;
+      align-items: center;
+      position: relative;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(255, 184, 0, 0.16);
+      color: #FDE047;
+      border: 1px solid rgba(255, 184, 0, 0.35);
+      margin-bottom: 16px;
+    }
+
+    .hero-title {
+      font-size: 38px;
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+
+    .hero-title .gold {
+      color: var(--gold);
+      display: block;
+      margin-top: 4px;
+    }
+
+    .hero-sub {
+      font-size: 15px;
+      color: #CBD5E1;
+      max-width: 540px;
+      margin-bottom: 24px;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .metric-box {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .metric-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .metric-lbl {
+      font-size: 11px;
+      color: #E2E8F0;
+      margin-top: 2px;
+    }
+
+    .hero-logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .hero-logo {
+      width: 240px;
+      height: 240px;
+      object-fit: contain;
+      border-radius: 50%;
+      filter: drop-shadow(0 0 32px rgba(0, 140, 255, 0.45));
+    }
+
+    .powered-badge {
+      font-size: 12px;
+      color: #CBD5E1;
+      background: rgba(255,255,255,0.08);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    .powered-badge strong { color: var(--gold); }
+
+    /* Section Pad */
+    .section {
+      padding: 36px 40px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      border-bottom: 2px solid #F1F5F9;
+      padding-bottom: 14px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--blue);
+      margin-bottom: 4px;
+    }
+
+    .section-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .section-sub {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 420px;
+      text-align: right;
+    }
+
+    /* 3 Pillars + 6 Categories */
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .pillar-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .pillar-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--navy);
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      margin-bottom: 12px;
+    }
+
+    .pillar-card h3 { font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
+    .pillar-card p { font-size: 12.5px; color: var(--muted); }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .cat-card {
+      border-radius: 16px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .cat-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .cat-card h4 { font-size: 14.5px; font-weight: 800; color: var(--navy); margin-bottom: 4px; }
+    .cat-card p { font-size: 12px; color: var(--muted); }
+
+    /* Services Grid */
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .srv-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .srv-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .srv-id {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--blue);
+      background: #EFF6FF;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .srv-card h3 {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .srv-dept {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .srv-desc {
+      font-size: 12px;
+      color: #334155;
+    }
+
+    .srv-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #E2E8F0;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .meta-fee {
+      background: #ECFDF5;
+      color: #15803D;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .meta-time {
+      background: #F1F5F9;
+      color: #334155;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .meta-url {
+      background: #FFFBEB;
+      color: #B45309;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    /* Schemes Grid */
+    .schemes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .sch-card {
+      background: linear-gradient(180deg, #FFFDF5 0%, #FFFFFF 100%);
+      border: 1px solid #FDE68A;
+      border-radius: 18px;
+      padding: 20px;
+    }
+
+    .sch-benefit {
+      display: inline-block;
+      background: var(--gold);
+      color: var(--black);
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sch-card h3 { font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
+    .sch-card p { font-size: 12.5px; color: #334155; margin-bottom: 10px; }
+    .sch-footer {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    /* AI + Trust Dark Banner */
+    .ai-banner {
+      background: linear-gradient(135deg, #07152D 0%, #102A56 100%);
+      color: #fff;
+      padding: 36px 40px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .chat-preview {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bubble-user {
+      align-self: flex-end;
+      background: var(--electric);
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 14px 14px 4px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      max-width: 88%;
+    }
+
+    .bubble-bot {
+      align-self: flex-start;
+      background: #fff;
+      color: var(--navy);
+      padding: 12px 14px;
+      border-radius: 14px 14px 14px 4px;
+      font-size: 12px;
+      max-width: 94%;
+    }
+
+    .bubble-bot strong { color: var(--blue); }
+
+    .cta-footer {
+      background: #050505;
+      color: #CBD5E1;
+      padding: 20px 40px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+    }
+
+    .cta-footer strong { color: var(--gold); }
+
+    /* Language toggles */
+    .lang-ta { display: none; }
+    body.show-ta .lang-en { display: none; }
+    body.show-ta .lang-ta { display: block; }
+    body.show-bi .lang-en,
+    body.show-bi .lang-ta { display: block; }
+    body.show-bi .lang-ta {
+      color: #475569;
+      font-size: 0.92em;
+      margin-top: 3px;
+    }
+    body.show-bi .hero-cover .lang-ta,
+    body.show-bi .ai-banner .lang-ta { color: #CBD5E1; }
+
+    @media (max-width: 820px) {
+      .hero-cover, .ai-banner { grid-template-columns: 1fr; padding: 28px 22px; }
+      .pillars-grid, .cat-grid, .services-grid, .schemes-grid { grid-template-columns: 1fr; }
+      .section { padding: 26px 22px; }
+      .section-head { flex-direction: column; align-items: flex-start; }
+      .section-sub { text-align: left; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none; }
+      .catalog-container { margin: 0; padding: 0; gap: 18px; }
+      .page-card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="show-bi">
+  <div class="toolbar">
+    <div class="toolbar-brand">
+      MAKKAL <span>AI</span> — Customer Visual Catalog
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn active" onclick="setLang('bi', this)">English + தமிழ் (Both)</button>
+      <button class="btn" onclick="setLang('en', this)">English Only</button>
+      <button class="btn" onclick="setLang('ta', this)">தமிழ் மட்டும்</button>
+      <button class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </div>
+
+  <div class="catalog-container">
+
+    <!-- PAGE 1: COVER -->
+    <section class="page-card">
+      <div class="hero-cover">
+        <div>
+          <div class="pill">
+            <span>Discover • Understand • Access</span>
+          </div>
+          <h1 class="hero-title">
+            <span class="lang-en">Government Services Now <span class="gold">In Your Hands!</span></span>
+            <span class="lang-ta">அரசு சேவைகள் இப்போது <span class="gold">உங்கள் கையில்!</span></span>
+          </h1>
+          <p class="hero-sub">
+            <span class="lang-en">Your intelligent, bilingual guide to Tamil Nadu government services, welfare schemes, eligibility rules, required documents, and verified official application links.</span>
+            <span class="lang-ta">தமிழ்நாட்டு மக்களுக்கு அரசு சேவைகள், நலத்திட்டங்கள், தகுதிகள் மற்றும் தேவையான ஆவணங்களை எளிய தமிழில் வழங்கும் AI வழிகாட்டி.</span>
+          </p>
+          <div class="hero-metrics">
+            <div class="metric-box">
+              <div class="metric-val">100%</div>
+              <div class="metric-lbl">Verified Official Guidance</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-val">தமிழ் & EN</div>
+              <div class="metric-lbl">Bilingual AI Assistant</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-val">Zero Fees</div>
+              <div class="metric-lbl">Free Citizen Access</div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-logo-wrap">
+          <img src="../public/assets/makkal-ai-logo.png" alt="MAKKAL AI Official Emblem" class="hero-logo" />
+          <div class="powered-badge">Powered by <strong>SAISNOVA Technologies</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: WHY MAKKAL AI & 6 CORE CAPABILITIES -->
+    <section class="page-card section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Platform Overview</div>
+          <h2 class="section-title">
+            <span class="lang-en">Why Citizens Choose MAKKAL AI</span>
+            <span class="lang-ta">மக்கள் AI-யை ஏன் பயன்படுத்த வேண்டும்?</span>
+          </h2>
+        </div>
+        <div class="section-sub">
+          Everything a citizen needs to go from confusion to confident application—without middlemen.
+        </div>
+      </div>
+
+      <div class="pillars-grid">
+        <div class="pillar-card">
+          <div class="pillar-num">1</div>
+          <h3>Discover (கண்டறியுங்கள்)</h3>
+          <p>
+            <span class="lang-en">Find certificates, land records, pensions, and scholarships across Tamil Nadu departments in seconds.</span>
+            <span class="lang-ta">வருவாய் சான்றிதழ்கள், பட்டா, மற்றும் உதவித்தொகைகளை ஒரே இடத்தில் உடனடியாகத் தேடுங்கள்.</span>
+          </p>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-num">2</div>
+          <h3>Understand (புரிந்துகொள்ளுங்கள்)</h3>
+          <p>
+            <span class="lang-en">Clear income/age eligibility, exact document scan specs, statutory fees, and realistic processing timelines.</span>
+            <span class="lang-ta">வருமான வரம்பு, வயது வரம்பு, அரசுக் கட்டணம் மற்றும் ஆவணப் பட்டியலை எளிய தமிழில் அறியலாம்.</span>
+          </p>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-num">3</div>
+          <h3>Access (அணுகுங்கள்)</h3>
+          <p>
+            <span class="lang-en">Direct, fraud-free links to verified portals like tnesevai.tn.gov.in, eservices.tn.gov.in, and tn.gov.in.</span>
+            <span class="lang-ta">போலி தளங்கள் இன்றி நேரடியாக அதிகாரப்பூர்வ இ-சேவை மற்றும் அரசு தளங்களுக்குச் செல்லலாம்.</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="cat-grid">
+        <div class="cat-card">
+          <span class="cat-tag" style="background:#DBEAFE;color:#1E40AF;">Search</span>
+          <h4>Government Services Search</h4>
+          <p>அரசு சேவைகள் தேடல் — Certificates, licenses & revenue docs.</p>
+        </div>
+        <div class="cat-card">
+          <span class="cat-tag" style="background:#FEF3C7;color:#92400E;">Benefits</span>
+          <h4>Government Schemes</h4>
+          <p>அரசு நலத்திட்டங்கள் — Monthly aid, scholarships & welfare.</p>
+        </div>
+        <div class="cat-card">
+          <span class="cat-tag" style="background:#D1FAE5;color:#065F46;">Rules</span>
+          <h4>Eligibility Guidance</h4>
+          <p>தகுதி வழிகாட்டுதல் — Income, age, land & academic criteria.</p>
+        </div>
+        <div class="cat-card">
+          <span class="cat-tag" style="background:#EDE9FE;color:#5B21B6;">Checklist</span>
+          <h4>Document Checklist</h4>
+          <p>தேவையான ஆவணங்கள் — Aadhaar, Ration Card, photo & scan rules.</p>
+        </div>
+        <div class="cat-card">
+          <span class="cat-tag" style="background:#CFFAFE;color:#155E75;">Walkthrough</span>
+          <h4>Step-by-Step Guide</h4>
+          <p>விண்ணப்பிக்கும் முறை — Online e-Sevai & Taluk office steps.</p>
+        </div>
+        <div class="cat-card">
+          <span class="cat-tag" style="background:#E0E7FF;color:#3730A3;">24/7 AI</span>
+          <h4>AI Assistant (Tamil & EN)</h4>
+          <p>AI வழிகாட்டி — Ask naturally in Tamil or English with citations.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: 10 VERIFIED PUBLIC SERVICES -->
+    <section class="page-card section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Services Directory</div>
+          <h2 class="section-title">
+            <span class="lang-en">10 Flagship Public Services Inside MAKKAL AI</span>
+            <span class="lang-ta">மக்கள் AI-ல் உள்ள 10 முக்கிய அரசு சேவைகள்</span>
+          </h2>
+        </div>
+        <div class="section-sub">
+          Each service includes verified eligibility, mandatory docs, step-by-step guide, official fee & direct portal URL.
+        </div>
+      </div>
+
+      <div class="services-grid">
+        <div class="srv-card">
+          <div>
+            <div class="srv-top">
+              <div>
+                <h3>Income Certificate <span style="color:#475569;font-weight:600;">• வருமானச் சான்றிதழ்</span></h3>
+                <div class="srv-dept">Revenue & Disaster Management Dept</div>
+              </div>
+              <span class="srv-id">srv-001</span>
+            </div>
+            <p class="srv-desc" style="margin-top:8px;">Annual family income proof for scholarships, fee concessions & welfare quotas (6-step e-Sevai guide).</p>
+          </div>
+          <div class="srv-meta">
+            <span class="meta-fee">Fee: ₹60</span>
+            <span class="meta-time">7–15 Days</span>
+            <span class="meta-url">tnesevai.tn.gov.in</span>
+          </div>
+        </div>
+
+        <div class="srv-card">
+          <div>
+            <div class="srv-top">
+              <div>
+                <h3>Community Certificate <span style="color:#475569;font-weight:600;">• சாதிச் சான்றிதழ்</span></h3>
+                <div class="srv-dept">Revenue & Disaster Management Dept</div>
+              </div>
+              <span class="srv-id">srv-002</span>
+            </div>
+            <p class="srv-desc" style="margin-top:8px;">Permanent BC / MBC / DNC / SC / ST caste proof for admissions & government reservations.</p>
+          </div>
+          <div class="srv-meta">
+            <span class="meta-fee">Fee: ₹60</span>
+            <span class="meta-time">15–30 Days</span>
+            <span class="meta-url">tnesevai.tn.gov.in</span>
+          </div>
+        </div>
+
+        <div class="srv-card">
+          <div>
+            <div class="srv-top">
+              <div>
+                <h3>Aadhaar Services <span style="color:#475569;font-weight:600;">• ஆதார் சேவைகள்</span></h3>
+                <div class="srv-dept">UIDAI / TNeGA</div>
+              </div>
+              <span class="srv-id">srv-003</span>
+            </div>
+            <p class="srv-desc" style="margin-top:8px;">Centre locator, slot booking, address/demographic/biometric updates & e-Aadhaar download.</p>
+          </div>
+          <div class="srv-meta">
+            <span class="meta-fee">New: FREE | Demo: ₹50 | Bio: ₹100</span>
+            <span class="meta-time">3–15 Days</span>
+            <span class="meta-url">myaadhaar.uidai.gov.in</span>
+          </div>
+        </div>
+
+        <div class="srv-card">
+          <div>
+            <div class="srv-top">
+              <div>
+                <h3>PAN Card Services <span style="color:#475569;font-weight:600;">• பான் கார்டு</span></h3>
+                <div class="srv-dept">Income Tax Dept / Protean & UTIITSL</div>
+              </div>
+              <span class="srv-id">srv-004</span>
+            </div>
+            <p class="srv-desc" style="margin-top:8px;">Instant free Aadhaar-based e-PAN in 10 minutes or physical laminated PAN card guide.</p>
+          </div>
+          <div class="srv-meta">
+            <span class="meta-fee">e-PAN: FREE | Physical: ₹107</span>
+            <span class="meta-time">10 Mins / 10–14 Days</span>
+            <span class="meta-url">incometax.gov.in</span>
+          </div>
+        </div>
+
+        <div class="srv-card">
+          <div>
+            <div class="srv-top">
+              <div>
+                <h3>Education & Scholarships <span style="color:#475569;font-weight:600;">• கல்வி & உதவித்தொகை</span></h3>
+                <div class="srv-dept">Higher & School Education Dept</div>
+              </div>
+              <span class="srv-id">srv-005</span>
+            </div>
+            <p class="srv-desc" style="margin-top:8px;">College nodal verification, EMIS checks & monthly DBT scholarship tracking.</p>
+          </div>
+          <div class="srv-meta">
+            <span class="meta-fee">Fee: FREE</span>
+            <span class="meta-time">15–30 Days</span>
+            <span class="meta-url">penkalvi.tn.gov.in</span>
+          </div>
+        </div>
+
+        <div class="srv-card">
+          <div>
+            <div class="srv-top">
+              <div>
+                <h3>Agriculture & Uzhavan App <span style="color:#475569;font-weight:600;">• உழவன் செயலி</span></h3>
+                <div class="srv-dept">Agriculture & Farmers Welfare Dept</div>
+              </div>
+              <span class="srv-id">srv-006</span>
+            </div>
+            <p class="srv-desc" style="margin-top:8px;">Farmer registration, crop subsidies, fertilizer info & subsidized farm equipment rentals.</p>
+          </div>
+          <div class="srv-meta">
+            <span class="meta-fee">Application: FREE</span>
+            <span class="meta-time">3–7 Days</span>
+            <span class="meta-url">tnagrisnet.tn.gov.in</span>
+          </div>
+        </div>
+
+        <div class="srv-card">
+          <div>
+            <div class="srv-top">
+              <div>
+                <h3>Employment & Naan Mudhalvan <span style="color:#475569;font-weight:600;">• நான் முதல்வன்</span></h3>
+                <div class="srv-dept">Labour Welfare & Skill Development</div>
+              </div>
+              <span class="srv-id">srv-007</span>
+            </div>
+            <p class="srv-desc" style="margin-top:8px;">Online employment exchange registration, ID card download & Naan Mudhalvan skill courses.</p>
+          </div>
+          <div class="srv-meta">
+            <span class="meta-fee">Fee: FREE</span>
+            <span class="meta-time">Instant Online</span>
+            <span class="meta-url">tnvelaivaaippu.gov.in</span>
+          </div>
+        </div>
+
+        <div class="srv-card">
+          <div>
+            <div class="srv-top">
+              <div>
+                <h3>Healthcare & CMCHIS <span style="color:#475569;font-weight:600;">• மருத்துவ காப்பீடு</span></h3>
+                <div class="srv-dept">Health & Family Welfare Dept</div>
+              </div>
+              <span class="srv-id">srv-008</span>
+            </div>
+            <p class="srv-desc" style="margin-top:8px;">Chief Minister's Comprehensive Health Insurance smart card & cashless hospital treatment.</p>
+          </div>
+          <div class="srv-meta">
+            <span class="meta-fee">Card & Care: FREE</span>
+            <span class="meta-time">Same-Day Card</span>
+            <span class="meta-url">cmchistn.com</span>
+          </div>
+        </div>
+
+        <div class="srv-card">
+          <div>
+            <div class="srv-top">
+              <div>
+                <h3>Women & Child Welfare <span style="color:#475569;font-weight:600;">• மகளிர் நலன்</span></h3>
+                <div class="srv-dept">Social Welfare & Women Empowerment</div>
+              </div>
+              <span class="srv-id">srv-009</span>
+            </div>
+            <p class="srv-desc" style="margin-top:8px;">Ration token, registration camp, biometric KYC & ₹1,000 monthly DBT guidance.</p>
+          </div>
+          <div class="srv-meta">
+            <span class="meta-fee">Fee: FREE</span>
+            <span class="meta-time">Continuous Cycles</span>
+            <span class="meta-url">kmut.tn.gov.in</span>
+          </div>
+        </div>
+
+        <div class="srv-card">
+          <div>
+            <div class="srv-top">
+              <div>
+                <h3>Patta / Chitta Transfer <span style="color:#475569;font-weight:600;">• பட்டா / சிட்டா</span></h3>
+                <div class="srv-dept">Revenue & Disaster Management Dept</div>
+              </div>
+              <span class="srv-id">srv-010</span>
+            </div>
+            <p class="srv-desc" style="margin-top:8px;">Tamil Nilam extract view, online land patta name mutation & ZDT order download.</p>
+          </div>
+          <div class="srv-meta">
+            <span class="meta-fee">View: FREE | Transfer: ₹60</span>
+            <span class="meta-time">15–30 Days</span>
+            <span class="meta-url">eservices.tn.gov.in</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: WELFARE SCHEMES & AI ASSISTANT -->
+    <section class="page-card section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Welfare Schemes Directory</div>
+          <h2 class="section-title">
+            <span class="lang-en">Flagship Tamil Nadu Welfare Schemes</span>
+            <span class="lang-ta">முக்கிய தமிழ்நாடு அரசு நலத்திட்டங்கள்</span>
+          </h2>
+        </div>
+        <div class="section-sub">
+          Verified G.O. references, income/electricity/land rules & exact required documents.
+        </div>
+      </div>
+
+      <div class="schemes-grid">
+        <div class="sch-card">
+          <span class="sch-benefit">₹1,000 / Month Direct Bank Transfer</span>
+          <h3>Kalaignar Magalir Urimai Thittam (KMUT)</h3>
+          <p>கலைஞர் மகளிர் உரிமைத் திட்டம் — Monthly basic income for eligible women family heads (Income &lt; ₹2.5L, &lt; 3,600 electricity units).</p>
+          <div class="sch-footer">Portal: kmut.tn.gov.in • G.O. (Ms) No. 49</div>
+        </div>
+
+        <div class="sch-card">
+          <span class="sch-benefit">₹1,000 / Month During College</span>
+          <h3>Pudhumai Penn Scheme (புதுமைப் பெண்)</h3>
+          <p>Higher education financial assurance for female students who studied Classes 6–12 in TN Government Schools.</p>
+          <div class="sch-footer">Portal: penkalvi.tn.gov.in • G.O. (Ms) No. 37</div>
+        </div>
+
+        <div class="sch-card">
+          <span class="sch-benefit">₹1,000 / Month Student Allowance</span>
+          <h3>Tamil Pudhalvan Scheme (தமிழ்ப் புதல்வன்)</h3>
+          <p>Monthly allowance for male students from TN Government schools (Classes 6–12) pursuing UG, diploma, or professional degrees.</p>
+          <div class="sch-footer">Portal: umis.tn.gov.in • Higher Education Dept</div>
+        </div>
+
+        <div class="sch-card">
+          <span class="sch-benefit">Free Remedial Learning (Classes 1–8)</span>
+          <h3>Illam Thedi Kalvi (இல்லம் தேடி கல்வி)</h3>
+          <p>Neighborhood volunteer-led evening learning centers bridging foundational literacy & numeracy across Tamil Nadu.</p>
+          <div class="sch-footer">Portal: illamthedikalvi.tnschools.gov.in</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 5: AI ASSISTANT + TRUST -->
+    <section class="page-card">
+      <div class="ai-banner">
+        <div>
+          <div class="pill">Grounded AI • Zero Hallucinations</div>
+          <h2 style="font-size:26px;font-weight:800;margin-bottom:10px;">
+            <span class="lang-en">Ask Anything in Natural Tamil or English</span>
+            <span class="lang-ta">தமிழிலும் ஆங்கிலத்திலும் எளிதாகக் கேளுங்கள்</span>
+          </h2>
+          <p style="font-size:13.5px;color:#CBD5E1;margin-bottom:16px;">
+            Powered by Google Gemini RAG grounded strictly in verified catalog records & official G.O. citations. Never fabricates missing rules—clearly states official status and links to authentic government portals.
+          </p>
+          <ul style="list-style:none;display:grid;gap:8px;font-size:13px;color:#E2E8F0;">
+            <li>✓ Strict Admin Verification Gate (Draft → Verify → Publish)</li>
+            <li>✓ 26-Column Excel/CSV Governance Import & Export Engine</li>
+            <li>✓ Enterprise Security (Edge HMAC, App Check, Rate Limits, Audit Logs)</li>
+            <li>✓ Independent Citizen Platform — No Ads, No Brokers, No Fee Collection</li>
+          </ul>
+        </div>
+
+        <div class="chat-preview">
+          <div class="bubble-user">வருமானச் சான்றிதழ் எப்படி பெறுவது?</div>
+          <div class="bubble-bot">
+            <strong>MAKKAL AI Verified Guide:</strong><br/>
+            1. <strong>tnesevai.tn.gov.in</strong> தளத்தில் CAN எண் மூலம் விண்ணப்பிக்கவும்.<br/>
+            2. <strong>ஆவணங்கள்:</strong> ஆதார் அட்டை, ஸ்மார்ட் குடும்ப அட்டை, வருமான ஆதாரம், புகைப்படம்.<br/>
+            3. <strong>கட்டணம்:</strong> ₹60 • <strong>காலம்:</strong> 7–15 வேலை நாட்கள்.
+          </div>
+        </div>
+      </div>
+      <div class="cta-footer">
+        <div><strong>MAKKAL AI</strong> — Independent Civic Intelligence Platform • Powered by <strong>SAISNOVA Technologies</strong></div>
+        <div>Official TN Helpline: <strong>1100</strong> • Portal: <strong>tn.gov.in</strong></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    function setLang(mode, btn) {
+      document.body.classList.remove('show-bi', 'show-en', 'show-ta');
+      document.body.classList.add('show-' + mode);
+      document.querySelectorAll('.toolbar .btn:not(.btn-primary)').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>

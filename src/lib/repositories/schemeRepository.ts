@@ -23,6 +23,7 @@ export class SchemeRepository {
     firestoreSchemesCache = null;
     firestoreSchemesInflight = null;
     try {
+      revalidatePath("/");
       revalidatePath("/schemes");
       revalidatePath("/schemes/[slug]", "page");
       revalidatePath("/sitemap.xml");

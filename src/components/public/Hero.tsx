@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,12 +8,57 @@ import { useLanguage } from "@/context/LanguageContext";
 import { Search, Sparkles, ArrowRight } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/Button";
 
-export const Hero: React.FC = () => {
+export interface HeroQuickChip {
+  label_ta: string;
+  label_en: string;
+  href: string;
+  kind: "service" | "scheme";
+}
+
+interface HeroProps {
+  initialQuickChips?: HeroQuickChip[];
+}
+
+export const Hero: React.FC<HeroProps> = ({ initialQuickChips }) => {
   const { language, t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
   const [emptySearchHint, setEmptySearchHint] = useState(false);
+  const hasInitialChips = Array.isArray(initialQuickChips);
+  const [quickChips, setQuickChips] = useState<HeroQuickChip[]>(
+    hasInitialChips ? initialQuickChips : []
+  );
   const inputRef = React.useRef<HTMLInputElement>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    if (hasInitialChips) return undefined;
+    let active = true;
+    fetch("/api/public/suggestions")
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active || !json?.success || !Array.isArray(json.data)) return;
+        const serviceItems = json.data
+          .filter((item: { kind?: string; slug?: string }) => item?.kind === "service" && item?.slug)
+          .slice(0, 4);
+        const remaining = Math.max(1, 5 - serviceItems.length);
+        const schemeItems = json.data
+          .filter((item: { kind?: string; slug?: string }) => item?.kind === "scheme" && item?.slug)
+          .slice(0, remaining);
+        const combined: HeroQuickChip[] = [...serviceItems, ...schemeItems]
+          .slice(0, 5)
+          .map((item: { title_ta?: string; title_en?: string; slug: string; kind: "service" | "scheme" }) => ({
+            label_ta: String(item.title_ta || item.title_en || ""),
+            label_en: String(item.title_en || item.title_ta || ""),
+            href: item.kind === "scheme" ? `/schemes/${item.slug}` : `/services/${item.slug}`,
+            kind: item.kind,
+          }));
+        setQuickChips(combined);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [hasInitialChips]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,13 +71,14 @@ export const Hero: React.FC = () => {
     router.push(`/services?q=${encodeURIComponent(searchQuery.trim())}`);
   };
 
-  const quickChips = [
-    { label: language === "ta" ? "வருமானச் சான்றிதழ்" : "Income Certificate", href: "/services/income-certificate" },
-    { label: language === "ta" ? "சாதிச் சான்றிதழ்" : "Community Certificate", href: "/services/community-certificate" },
-    { label: language === "ta" ? "மகளிர் உரிமைத் திட்டம்" : "Women Welfare (KMUT)", href: "/schemes/kalaignar-magalir-urimai-thittam" },
-    { label: language === "ta" ? "ஆதார் சேவைகள்" : "Aadhaar Update", href: "/services/aadhaar-services" },
-    { label: language === "ta" ? "பட்டா / சிட்டா" : "Patta Chitta", href: "/services/patta-chitta-transfer" },
-  ];
+  const searchPlaceholder =
+    quickChips.length > 0
+      ? language === "ta"
+        ? `எ.கா. ${quickChips[0].label_ta} எப்படி பெறுவது?`
+        : `e.g. How to apply for ${quickChips[0].label_en}?`
+      : language === "ta"
+      ? "அரசு சேவைகள் அல்லது திட்டங்களைத் தேடுங்கள்..."
+      : "Search government services or schemes...";
 
   return (
     <section className="relative overflow-hidden bg-gradient-to-br from-[#050505] via-[#07152D] to-[#102A56] text-white py-12 md:py-16 lg:py-20">
@@ -89,7 +135,7 @@ export const Hero: React.FC = () => {
                 <div className="flex items-center flex-1 px-3 py-2 min-w-0">
                   <Search className="w-5 h-5 text-slate-500 mr-3 shrink-0" aria-hidden="true" />
                   <label htmlFor="hero-search-input" className="sr-only">
-                    {t("searchPlaceholder")}
+                    {searchPlaceholder}
                   </label>
                   <input
                     ref={inputRef}
@@ -101,7 +147,7 @@ export const Hero: React.FC = () => {
                       if (emptySearchHint) setEmptySearchHint(false);
                     }}
                     aria-describedby={emptySearchHint ? "hero-search-hint" : undefined}
-                    placeholder={t("searchPlaceholder")}
+                    placeholder={searchPlaceholder}
                     className="w-full min-w-0 text-slate-900 placeholder-slate-500 text-sm sm:text-base outline-none bg-transparent"
                   />
                 </div>
@@ -124,21 +170,23 @@ export const Hero: React.FC = () => {
               )}
             </form>
 
-            {/* Quick search chips */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-1 text-xs">
-              <span className="text-blue-200/80 font-medium">
-                {language === "ta" ? "விரைவுத் தேடல்:" : "Popular Searches:"}
-              </span>
-              {quickChips.map((chip) => (
-                <Link
-                  key={chip.href}
-                  href={chip.href}
-                  className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium border border-white/15 backdrop-blur-sm transition-colors flex items-center space-x-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-                >
-                  <span>{chip.label}</span>
-                </Link>
-              ))}
-            </div>
+            {/* Quick search chips — strictly Admin-verified & published items */}
+            {quickChips.length > 0 && (
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-1 text-xs">
+                <span className="text-blue-200/80 font-medium">
+                  {language === "ta" ? "விரைவுத் தேடல்:" : "Popular Searches:"}
+                </span>
+                {quickChips.map((chip) => (
+                  <Link
+                    key={chip.href}
+                    href={chip.href}
+                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium border border-white/15 backdrop-blur-sm transition-colors flex items-center space-x-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                  >
+                    <span>{language === "ta" ? chip.label_ta : chip.label_en}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
 
             {/* Action buttons */}
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
