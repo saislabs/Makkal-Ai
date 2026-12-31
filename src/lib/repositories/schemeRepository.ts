@@ -1,15 +1,16 @@
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { adminDb } from "@/lib/firebase/admin";
 import { GovernmentScheme } from "@/types/service";
 import { SCHEMES_DATA } from "@/data/mock";
 import { AuditRepository } from "./auditRepository";
 import {
   assertFirestoreForProduction,
+  getActiveAdminDb,
   handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
+  withDevFirestoreTimeout,
 } from "./firestore-helpers";
 
 let inMemorySchemes: GovernmentScheme[] = [...SCHEMES_DATA];
@@ -33,7 +34,8 @@ export class SchemeRepository {
   }
 
   private static async loadAllFirestoreSchemes(): Promise<GovernmentScheme[] | null> {
-    if (!adminDb) return null;
+    const db = getActiveAdminDb();
+    if (!db) return null;
     const now = Date.now();
     if (firestoreSchemesCache && firestoreSchemesCache.expiresAt > now) {
       return firestoreSchemesCache.docs;
@@ -44,7 +46,10 @@ export class SchemeRepository {
 
     firestoreSchemesInflight = (async () => {
       try {
-        const snap = await adminDb!.collection("schemes").get();
+        const snap = await withDevFirestoreTimeout(
+          db.collection("schemes").get(),
+          "SchemeRepository.loadAllFirestoreSchemes"
+        );
         if (!snap.empty) {
           const docs = snap.docs.map((d) => d.data() as GovernmentScheme);
           firestoreSchemesCache = { docs, expiresAt: Date.now() + SCHEME_CACHE_TTL_MS };
@@ -125,9 +130,17 @@ export class SchemeRepository {
     const id = "sch-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
     const newScheme: GovernmentScheme = stripUndefined({ ...data, id });
 
-    if (adminDb) {
-      await adminDb.collection("schemes").doc(id).set(newScheme);
-      await markCollectionInitialized("schemes");
+    const dbCreate = getActiveAdminDb();
+    if (dbCreate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbCreate.collection("schemes").doc(id).set(newScheme),
+          "SchemeRepository.create"
+        );
+        await markCollectionInitialized("schemes");
+      } catch (err) {
+        handleFirestoreError("SchemeRepository.create", err);
+      }
     }
     this.invalidateCache();
     inMemorySchemes.unshift(newScheme);
@@ -156,9 +169,17 @@ export class SchemeRepository {
     if (!existing) return null;
 
     const updated = stripUndefined({ ...existing, ...data, id });
-    if (adminDb) {
-      await adminDb.collection("schemes").doc(id).set(updated, { merge: true });
-      await markCollectionInitialized("schemes");
+    const dbUpdate = getActiveAdminDb();
+    if (dbUpdate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbUpdate.collection("schemes").doc(id).set(updated, { merge: true }),
+          "SchemeRepository.update"
+        );
+        await markCollectionInitialized("schemes");
+      } catch (err) {
+        handleFirestoreError("SchemeRepository.update", err);
+      }
     }
     this.invalidateCache();
     inMemorySchemes = inMemorySchemes.map((s) => (s.id === id ? updated : s));
@@ -186,9 +207,17 @@ export class SchemeRepository {
     const existing = await this.getById(id);
     if (!existing) return false;
 
-    if (adminDb) {
-      await adminDb.collection("schemes").doc(id).delete();
-      await markCollectionInitialized("schemes");
+    const dbDelete = getActiveAdminDb();
+    if (dbDelete) {
+      try {
+        await withDevFirestoreTimeout(
+          dbDelete.collection("schemes").doc(id).delete(),
+          "SchemeRepository.delete"
+        );
+        await markCollectionInitialized("schemes");
+      } catch (err) {
+        handleFirestoreError("SchemeRepository.delete", err);
+      }
     }
     this.invalidateCache();
     inMemorySchemes = inMemorySchemes.filter((s) => s.id !== id);

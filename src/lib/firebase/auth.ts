@@ -3,8 +3,13 @@
  */
 
 import { cookies } from "next/headers";
-import { adminAuth, adminDb, isStrictProductionRuntime } from "./admin";
+import { adminAuth, isStrictProductionRuntime } from "./admin";
 import { verifySessionTokenDistributed } from "@/lib/security/token";
+import {
+  getActiveAdminDb,
+  tripDevFirestoreBreaker,
+  withDevFirestoreTimeout,
+} from "@/lib/repositories/firestore-helpers";
 
 export type AdminRole = "SUPER_ADMIN" | "ADMIN" | "EDITOR";
 
@@ -34,54 +39,43 @@ export async function getAuthenticatedAdmin(): Promise<AdminUserRecord | null> {
     return null;
   }
 
-  // 1. Try Firebase Admin session cookie verification if available
-  if (adminAuth) {
+  // 1. Try Firebase Admin session cookie verification only for 3-part Firebase JWTs when backend is active
+  const activeDbForCookie = getActiveAdminDb();
+  if (adminAuth && activeDbForCookie && sessionCookie.split(".").length === 3) {
     try {
-      const decodedClaims = await adminAuth.verifySessionCookie(
-        sessionCookie,
-        true
+      const decodedClaims = await withDevFirestoreTimeout(
+        adminAuth.verifySessionCookie(sessionCookie, true),
+        "auth.verifySessionCookie"
       );
       const uid = decodedClaims.uid;
 
       // Require explicit active record in adminUsers when Firestore Admin SDK is available
-      if (adminDb) {
-        const userDoc = await adminDb.collection("adminUsers").doc(uid).get();
-        if (!userDoc.exists) {
-          return null;
-        }
-        const data = userDoc.data() as AdminUserRecord;
-        if (data.isActive === false) {
-          return null;
-        }
-        const role = data.role as AdminRole;
-        if (role !== "SUPER_ADMIN" && role !== "ADMIN" && role !== "EDITOR") {
-          return null;
-        }
-        return {
-          uid,
-          email: decodedClaims.email || data.email,
-          displayName: data.displayName || "Admin User",
-          role,
-          department: data.department,
-          isActive: true,
-          createdAt: data.createdAt || new Date().toISOString(),
-        };
+      const userDoc = await withDevFirestoreTimeout(
+        activeDbForCookie.collection("adminUsers").doc(uid).get(),
+        "auth.verifySessionCookie.adminUsers"
+      );
+      if (!userDoc.exists) {
+        return null;
       }
-
-      // Without Firestore directory, require explicit signed custom role claim (never infer from email)
-      const claimRole = decodedClaims.role as AdminRole | undefined;
-      if (claimRole === "SUPER_ADMIN" || claimRole === "ADMIN" || claimRole === "EDITOR") {
-        return {
-          uid,
-          email: decodedClaims.email || "",
-          displayName: "Verified Administrator",
-          role: claimRole,
-          isActive: true,
-          createdAt: new Date().toISOString(),
-        };
+      const data = userDoc.data() as AdminUserRecord;
+      if (data.isActive === false) {
+        return null;
       }
-      return null;
-    } catch {
+      const role = data.role as AdminRole;
+      if (role !== "SUPER_ADMIN" && role !== "ADMIN" && role !== "EDITOR") {
+        return null;
+      }
+      return {
+        uid,
+        email: decodedClaims.email || data.email,
+        displayName: data.displayName || "Admin User",
+        role,
+        department: data.department,
+        isActive: true,
+        createdAt: data.createdAt || new Date().toISOString(),
+      };
+    } catch (err) {
+      tripDevFirestoreBreaker("auth.verifySessionCookie", err);
       // Fall through to cryptographic HMAC verification
     }
   }
@@ -94,9 +88,13 @@ export async function getAuthenticatedAdmin(): Promise<AdminUserRecord | null> {
     let liveDisplayName = verified.displayName || "Admin Officer";
     let liveDepartment = verified.department;
 
-    if (adminDb && verified.uid) {
+    const activeDb = getActiveAdminDb();
+    if (activeDb && verified.uid) {
       try {
-        const userDoc = await adminDb.collection("adminUsers").doc(verified.uid).get();
+        const userDoc = await withDevFirestoreTimeout(
+          activeDb.collection("adminUsers").doc(verified.uid).get(),
+          "auth.adminUsers"
+        );
         if (userDoc.exists) {
           const data = userDoc.data() as AdminUserRecord;
           if (data.isActive === false) {
@@ -113,7 +111,8 @@ export async function getAuthenticatedAdmin(): Promise<AdminUserRecord | null> {
           // Non-bootstrap accounts must remain registered in adminUsers
           return null;
         }
-      } catch {
+      } catch (err) {
+        tripDevFirestoreBreaker("auth.adminUsers", err);
         if (isStrictProductionRuntime()) {
           return null;
         }

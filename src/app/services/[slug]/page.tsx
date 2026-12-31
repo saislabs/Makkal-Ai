@@ -1,6 +1,12 @@
 import React from "react";
 import { ServiceDetailClient } from "@/components/public/ServiceDetailClient";
 import { getPublicServiceBySlugOrId } from "@/lib/services/public-catalog";
+import {
+  buildBreadcrumbSchema,
+  buildFaqSchema,
+  buildGovernmentServiceSchema,
+} from "@/lib/seo/schema";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
 
 export const revalidate = 60;
 
@@ -31,12 +37,33 @@ export default async function ServiceDetailPage({ params }: ServiceDetailPagePro
   }
 
   return (
-    <ServiceDetailClient
-      slug={slug}
-      initialState={initialState}
-      initialService={initialService}
-      initialRelated={initialRelated}
-      initialPendingError={initialPendingError}
-    />
+    <>
+      {initialState === "published" && initialService && (
+        <>
+          <JsonLdScript
+            data={buildBreadcrumbSchema([
+              { name: "Home", url: "/" },
+              { name: "Government Services", url: "/services" },
+              { name: initialService.title_en, url: `/services/${initialService.slug}` },
+            ])}
+          />
+          <JsonLdScript
+            data={buildGovernmentServiceSchema(
+              initialService,
+              "en",
+              `/services/${initialService.slug}`
+            )}
+          />
+          <JsonLdScript data={buildFaqSchema(initialService.faqs, "en")} />
+        </>
+      )}
+      <ServiceDetailClient
+        slug={slug}
+        initialState={initialState}
+        initialService={initialService}
+        initialRelated={initialRelated}
+        initialPendingError={initialPendingError}
+      />
+    </>
   );
 }

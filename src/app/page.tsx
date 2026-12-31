@@ -1,6 +1,7 @@
 import React from "react";
 import { Header } from "@/components/public/Header";
 import { Hero, type HeroQuickChip } from "@/components/public/Hero";
+import { DailyCitizenHub } from "@/components/public/DailyCitizenHub";
 import { QuickAccessGrid } from "@/components/public/QuickAccessGrid";
 import { PopularServicesGrid } from "@/components/public/PopularServicesGrid";
 import { TrustSection } from "@/components/public/TrustSection";
@@ -9,18 +10,30 @@ import {
   getPublicSchemesCatalog,
   getPublicServicesCatalog,
 } from "@/lib/services/public-catalog";
+import { CategoryRepository } from "@/lib/repositories/categoryRepository";
+import { DailyUpdateRepository } from "@/lib/repositories/dailyUpdateRepository";
+import type { DailyUpdateRecord } from "@/types/daily-update";
+import type { ServiceCategory } from "@/types/service";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   let initialServices;
   let initialQuickChips: HeroQuickChip[] | undefined;
+  let initialDailyUpdates: DailyUpdateRecord[] | undefined;
+  let initialCategories: ServiceCategory[] = [];
+  let initialSchemes: Awaited<ReturnType<typeof getPublicSchemesCatalog>> = [];
   try {
-    const [servicesResult, schemes] = await Promise.all([
-      getPublicServicesCatalog({ page: 1, pageSize: 50, includeUpcoming: false }),
+    const [servicesResult, schemes, dailyUpdates, categories] = await Promise.all([
+      getPublicServicesCatalog({ page: 1, pageSize: 200, includeUpcoming: false }),
       getPublicSchemesCatalog(),
+      DailyUpdateRepository.list({ onlyPublished: true }),
+      CategoryRepository.list(),
     ]);
+    initialSchemes = schemes;
+    initialCategories = categories;
     initialServices = servicesResult.services;
+    initialDailyUpdates = dailyUpdates;
 
     const publishedServices = servicesResult.services.filter((s) => s.status === "published");
     const prioritizedServices = [
@@ -75,8 +88,17 @@ export default async function HomePage() {
       <Header />
       <main id="main-content" className="flex-1 min-w-0">
         <Hero initialQuickChips={initialQuickChips} />
-        <QuickAccessGrid />
-        <PopularServicesGrid initialServices={initialServices} />
+        <QuickAccessGrid
+          initialCategories={initialCategories}
+          initialServices={initialServices}
+          initialSchemes={initialSchemes}
+        />
+        <PopularServicesGrid
+          initialServices={initialServices}
+          initialCategories={initialCategories}
+          initialSchemes={initialSchemes}
+        />
+        <DailyCitizenHub initialUpdates={initialDailyUpdates} />
         <TrustSection />
       </main>
       <Footer />

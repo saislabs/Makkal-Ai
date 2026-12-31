@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { CategoryRepository } from "@/lib/repositories/categoryRepository";
 import { AuditRepository } from "@/lib/repositories/auditRepository";
 import { categoryUpdateSchema } from "@/lib/validations/schemas";
@@ -30,6 +31,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       details: `Updated category: ${updated.name_en}`,
       actionResult: "SUCCESS",
     });
+    revalidatePath("/");
+    revalidatePath("/services");
+    revalidatePath("/book");
     return apiSuccess(updated, "Category updated successfully");
   } catch (err: any) {
     return apiServerError("Failed to update category", err?.message);
@@ -59,6 +63,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       details: `Deleted category: ${existing.name_en}`,
       actionResult: "SUCCESS",
     });
+    revalidatePath("/");
+    revalidatePath("/services");
+    revalidatePath("/book");
     return apiSuccess({ deletedId: id }, "Category deleted successfully");
   } catch (err: any) {
     return apiServerError("Failed to delete category", err?.message);

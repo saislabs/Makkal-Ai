@@ -3,7 +3,7 @@ import Link from "next/link";
 import { GovernmentScheme } from "@/types/service";
 import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
-import { Gift, Users, ExternalLink, Sparkles } from "lucide-react";
+import { Gift, Users, ExternalLink, Sparkles, CalendarCheck2 } from "lucide-react";
 import { sanitizeUrl } from "@/lib/security/sanitize";
 
 interface SchemeCardProps {
@@ -82,7 +82,7 @@ export const SchemeCard: React.FC<SchemeCardProps> = ({
           </span>
         )}
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/schemes/${scheme.slug}`}
             className={buttonVariants({ variant: "ghost", size: "sm", className: "text-xs font-semibold" })}
@@ -95,6 +95,13 @@ export const SchemeCard: React.FC<SchemeCardProps> = ({
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-600 fill-amber-400" aria-hidden="true" />
             <span>{language === "ta" ? "AI வழிகாட்டி" : "Ask AI"}</span>
+          </Link>
+          <Link
+            href={`/book?service=${encodeURIComponent(scheme.slug)}&kind=scheme`}
+            className="px-3 py-1.5 rounded-xl bg-[#FFB800] hover:bg-amber-400 text-[#0B2D55] text-xs font-extrabold inline-flex items-center gap-1 shadow-xs transition-colors"
+          >
+            <CalendarCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{language === "ta" ? "Book CSC" : "Book CSC"}</span>
           </Link>
         </div>
       </div>

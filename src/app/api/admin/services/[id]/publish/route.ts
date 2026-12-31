@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { ServiceRepository } from "@/lib/repositories/serviceRepository";
 import { publishStatusSchema } from "@/lib/validations/schemas";
 import {
@@ -36,6 +37,9 @@ export async function PATCH(req: NextRequest, { params }: Context) {
       return apiNotFound(`Service with ID ${id} not found`);
     }
 
+    revalidatePath("/");
+    revalidatePath("/services");
+    revalidatePath("/book");
     return apiSuccess(updated, `Service status updated to ${data.status}`);
   } catch (err: any) {
     return apiServerError("Failed to change service status", err?.message);

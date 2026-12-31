@@ -7,10 +7,10 @@ import { Header } from "@/components/public/Header";
 import { Footer } from "@/components/public/Footer";
 import { useLanguage } from "@/context/LanguageContext";
 import { ServiceCard } from "@/components/shared/ServiceCard";
+import { ServiceActionModal, type ServiceModalTab } from "@/components/shared/ServiceActionModal";
 import { VerificationBadge } from "@/components/shared/VerificationBadge";
 import { SourceCitation } from "@/components/shared/SourceCitation";
 import { buttonVariants } from "@/components/ui/Button";
-import { BrandLoader } from "@/components/shared/BrandLoader";
 import { normalizeApplicationSteps } from "@/lib/services/step-utils";
 import type { GovernmentService } from "@/types/service";
 import {
@@ -105,19 +105,19 @@ export function ServiceDetailClient({
   const [activeTab, setActiveTab] = useState<"overview" | "eligibility" | "documents" | "steps">(
     "overview"
   );
+  const [actionModalOpen, setActionModalOpen] = useState(false);
+  const [actionModalTab, setActionModalTab] = useState<ServiceModalTab>("eligibility");
 
   if (isLoading && !service && !pendingError) {
     return (
-      <div className="flex flex-col min-h-screen bg-[#FAFAFC]">
+      <div className="flex flex-col min-h-screen bg-[#F8FAFC]">
         <Header />
-        <main id="main-content" className="flex-1 flex items-center justify-center p-6">
-          <BrandLoader
-            size="lg"
-            label="MAKKAL AI"
-            sublabel={
-              language === "ta" ? "சேவை விவரங்கள் ஏற்றப்படுகின்றன..." : "Loading service guide..."
-            }
-          />
+        <main id="main-content" className="flex-1 py-10">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 animate-pulse">
+            <div className="h-8 w-2/3 bg-slate-200 rounded-xl" />
+            <div className="h-4 w-1/2 bg-slate-200 rounded" />
+            <div className="h-64 bg-white border border-slate-200 rounded-3xl" />
+          </div>
         </main>
         <Footer />
       </div>
@@ -297,7 +297,64 @@ export function ServiceDetailClient({
                     </span>
                   </div>
                 </div>
+
+                {/* 3 Interactive Quick Actions: Eligibility, Required Docs, Nearby CSC Booking */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-5 mt-5 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActionModalTab("eligibility");
+                      setActionModalOpen(true);
+                    }}
+                    className="p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-left transition-colors"
+                  >
+                    <div className="text-xs font-extrabold text-emerald-900">
+                      {language === "ta" ? "1. தகுதி சரிபார்ப்பு" : "1. Check Eligibility"}
+                    </div>
+                    <div className="text-[11px] text-emerald-700 mt-0.5">
+                      {language === "ta" ? "உடனடி தகுதி சோதனை" : "Interactive eligibility check"}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActionModalTab("documents");
+                      setActionModalOpen(true);
+                    }}
+                    className="p-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-left transition-colors"
+                  >
+                    <div className="text-xs font-extrabold text-blue-900">
+                      {language === "ta" ? "2. தேவையான ஆவணங்கள்" : "2. Required Documents"}
+                    </div>
+                    <div className="text-[11px] text-blue-700 mt-0.5">
+                      {language === "ta" ? "ஆவணத் தயார் நிலை" : "Interactive document checklist"}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActionModalTab("booking");
+                      setActionModalOpen(true);
+                    }}
+                    className="p-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-left transition-colors"
+                  >
+                    <div className="text-xs font-extrabold text-amber-950">
+                      {language === "ta" ? "3. CSC ஸ்லாட் முன்பதிவு" : "3. Book Nearby CSC Slot"}
+                    </div>
+                    <div className="text-[11px] text-amber-800 mt-0.5">
+                      {language === "ta" ? "ஆன்லைன் / நேரடி இருக்கை" : "Movie-style seat & time booking"}
+                    </div>
+                  </button>
+                </div>
               </div>
+
+              <ServiceActionModal
+                service={service}
+                isOpen={actionModalOpen}
+                initialTab={actionModalTab}
+                language={language}
+                onClose={() => setActionModalOpen(false)}
+              />
 
               <div role="tablist" aria-label={language === "ta" ? "சேவை பிரிவுகள்" : "Service sections"} className="flex border-b border-slate-200 space-x-2 sm:space-x-4 text-xs sm:text-sm font-bold overflow-x-auto">
                 <button

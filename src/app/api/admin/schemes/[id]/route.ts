@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { SchemeRepository } from "@/lib/repositories/schemeRepository";
 import { schemeUpdateSchema } from "@/lib/validations/schemas";
 import { apiSuccess, apiError, apiNotFound, apiServerError } from "@/lib/api-response";
@@ -92,6 +93,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       admin.uid
     );
     if (!updated) return apiNotFound("Scheme not found");
+    revalidatePath("/");
+    revalidatePath("/schemes");
+    revalidatePath("/book");
     return apiSuccess(updated, "Scheme updated successfully");
   } catch (err: any) {
     return apiServerError("Failed to update scheme", err?.message);
@@ -111,6 +115,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   try {
     const deleted = await SchemeRepository.delete(id, auth.admin.email, auth.admin.uid);
     if (!deleted) return apiNotFound("Scheme not found");
+    revalidatePath("/");
+    revalidatePath("/schemes");
+    revalidatePath("/book");
     return apiSuccess({ deletedId: id }, "Scheme deleted successfully");
   } catch (err: any) {
     return apiServerError("Failed to delete scheme", err?.message);

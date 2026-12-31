@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
 
 export type Language = "ta" | "en";
 
@@ -190,13 +191,25 @@ const LanguageContext = createContext<LanguageContextType>({
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<Language>("ta");
+  const pathname = usePathname();
+  const router = useRouter();
 
   useEffect(() => {
+    if (pathname === "/ta" || pathname?.startsWith("/ta/")) {
+      setLanguageState("ta");
+      localStorage.setItem("makkal_ai_lang", "ta");
+      return;
+    }
+    if (pathname === "/en" || pathname?.startsWith("/en/")) {
+      setLanguageState("en");
+      localStorage.setItem("makkal_ai_lang", "en");
+      return;
+    }
     const saved = localStorage.getItem("makkal_ai_lang") as Language;
     if (saved && (saved === "ta" || saved === "en")) {
       setLanguageState(saved);
     }
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (typeof document !== "undefined") {
@@ -207,6 +220,13 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
     localStorage.setItem("makkal_ai_lang", lang);
+
+    if (pathname === "/ta" || pathname === "/en") {
+      router.push(`/${lang}`);
+    } else if (pathname?.startsWith("/ta/") || pathname?.startsWith("/en/")) {
+      const rest = pathname.slice(3);
+      router.push(`/${lang}${rest}`);
+    }
   };
 
   const toggleLanguage = () => {

@@ -1,13 +1,14 @@
 import crypto from "node:crypto";
-import { adminDb } from "@/lib/firebase/admin";
 import { GovernmentSource, GOVERNMENT_SOURCES } from "@/data/mock";
 import { ServiceRepository } from "./serviceRepository";
 import {
   assertFirestoreForProduction,
+  getActiveAdminDb,
   handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
+  withDevFirestoreTimeout,
 } from "./firestore-helpers";
 
 let inMemorySources = GOVERNMENT_SOURCES.map((s) => ({ ...s, verified_services_count: 0 }));
@@ -24,10 +25,14 @@ export class SourceRepository {
   static async list(): Promise<GovernmentSource[]> {
     assertFirestoreForProduction("SourceRepository.list");
     let sources = inMemorySources;
-    if (adminDb) {
+    const db = getActiveAdminDb();
+    if (db) {
       try {
         const [snap, initialized] = await Promise.all([
-          adminDb.collection("governmentSources").get(),
+          withDevFirestoreTimeout(
+            db.collection("governmentSources").get(),
+            "SourceRepository.list"
+          ),
           isCollectionInitialized("governmentSources"),
         ]);
         if (!snap.empty || initialized) {
@@ -58,9 +63,17 @@ export class SourceRepository {
     assertFirestoreForProduction("SourceRepository.create");
     const id = "src-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
     const newSource: GovernmentSource = stripUndefined({ ...data, id });
-    if (adminDb) {
-      await adminDb.collection("governmentSources").doc(id).set(newSource);
-      await markCollectionInitialized("governmentSources");
+    const dbCreate = getActiveAdminDb();
+    if (dbCreate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbCreate.collection("governmentSources").doc(id).set(newSource),
+          "SourceRepository.create"
+        );
+        await markCollectionInitialized("governmentSources");
+      } catch (err) {
+        handleFirestoreError("SourceRepository.create", err);
+      }
     }
     inMemorySources.push(newSource);
     return newSource;
@@ -70,9 +83,17 @@ export class SourceRepository {
     const existing = await this.getById(id);
     if (!existing) return null;
     const updated = stripUndefined({ ...existing, ...data, id });
-    if (adminDb) {
-      await adminDb.collection("governmentSources").doc(id).set(updated, { merge: true });
-      await markCollectionInitialized("governmentSources");
+    const dbUpdate = getActiveAdminDb();
+    if (dbUpdate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbUpdate.collection("governmentSources").doc(id).set(updated, { merge: true }),
+          "SourceRepository.update"
+        );
+        await markCollectionInitialized("governmentSources");
+      } catch (err) {
+        handleFirestoreError("SourceRepository.update", err);
+      }
     }
     inMemorySources = inMemorySources.map((s) => (s.id === id ? updated : s));
     return updated;
@@ -80,9 +101,17 @@ export class SourceRepository {
 
   static async delete(id: string): Promise<boolean> {
     assertFirestoreForProduction("SourceRepository.delete");
-    if (adminDb) {
-      await adminDb.collection("governmentSources").doc(id).delete();
-      await markCollectionInitialized("governmentSources");
+    const dbDelete = getActiveAdminDb();
+    if (dbDelete) {
+      try {
+        await withDevFirestoreTimeout(
+          dbDelete.collection("governmentSources").doc(id).delete(),
+          "SourceRepository.delete"
+        );
+        await markCollectionInitialized("governmentSources");
+      } catch (err) {
+        handleFirestoreError("SourceRepository.delete", err);
+      }
     }
     inMemorySources = inMemorySources.filter((s) => s.id !== id);
     return true;

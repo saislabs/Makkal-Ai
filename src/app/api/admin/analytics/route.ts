@@ -7,6 +7,8 @@ import { AuditRepository } from "@/lib/repositories/auditRepository";
 import { SourceRepository } from "@/lib/repositories/sourceRepository";
 import { CategoryRepository } from "@/lib/repositories/categoryRepository";
 import { DepartmentRepository } from "@/lib/repositories/departmentRepository";
+import { CscRepository } from "@/lib/repositories/cscRepository";
+import { VisitorAnalyticsRepository } from "@/lib/repositories/visitorAnalyticsRepository";
 import {
   apiSuccess,
   apiUnauthorized,
@@ -37,7 +39,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const canViewAuditLogs = adminRole === "SUPER_ADMIN" || adminRole === "ADMIN";
-    const [allServices, allSchemes, feedbackList, auditLogs, sources, categories, departments] =
+    const [allServices, allSchemes, feedbackList, auditLogs, sources, categories, departments, cscQueue, visitorAnalytics] =
       await Promise.all([
         ServiceRepository.list({ pageSize: 1000 }),
         SchemeRepository.list(),
@@ -46,6 +48,8 @@ export async function GET(req: NextRequest) {
         SourceRepository.list(),
         CategoryRepository.list(),
         DepartmentRepository.list(),
+        CscRepository.getQueueAnalytics().catch(() => null),
+        VisitorAnalyticsRepository.getDailySummary().catch(() => null),
       ]);
 
     const totalServices = allServices.total;
@@ -121,7 +125,13 @@ export async function GET(req: NextRequest) {
           totalSources: sources.length,
           totalCategories: categories.length,
           totalDepartments: departments.length,
+          pendingCscApprovals: cscQueue?.pendingCenters ?? 0,
+          waitingCustomersCount: cscQueue?.waitingCustomersCount ?? 0,
+          inProgressCustomersCount: cscQueue?.inProgressCustomersCount ?? 0,
+          avgWaitMinutes: cscQueue?.avgWaitMinutes ?? 0,
         },
+        cscQueue,
+        visitorAnalytics,
         catalogBreakdown,
         recentActivities: auditLogs.slice(0, 6).map((log) => ({
           id: log.id,

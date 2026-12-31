@@ -5,6 +5,11 @@
 
 import crypto from "node:crypto";
 import { adminDb, isStrictProductionRuntime } from "@/lib/firebase/admin";
+import {
+  getActiveAdminDb,
+  tripDevFirestoreBreaker,
+  withDevFirestoreTimeout,
+} from "@/lib/repositories/firestore-helpers";
 
 const REVOKED_COLLECTION = "_securityRevokedTokens";
 
@@ -83,14 +88,19 @@ export async function revokeSessionToken(token: string, expiresAt?: number): Pro
   }
   revoked.set(digest, validUntil);
 
-  if (adminDb) {
+  const activeDb = getActiveAdminDb();
+  if (activeDb) {
     try {
-      await adminDb.collection(REVOKED_COLLECTION).doc(digest).set({
-        expiresAt: validUntil,
-        ttlAt: new Date(validUntil),
-        revokedAt: now,
-      });
+      await withDevFirestoreTimeout(
+        activeDb.collection(REVOKED_COLLECTION).doc(digest).set({
+          expiresAt: validUntil,
+          ttlAt: new Date(validUntil),
+          revokedAt: now,
+        }),
+        "token.revokeSessionToken"
+      );
     } catch (err) {
+      tripDevFirestoreBreaker("token.revokeSessionToken", err);
       if (isStrictProductionRuntime()) {
         throw new Error(
           `SECURITY_REVOCATION_ERROR: Unable to persist session revocation: ${
@@ -100,10 +110,12 @@ export async function revokeSessionToken(token: string, expiresAt?: number): Pro
       }
       // Local store remains active for non-production instance even if Firestore write fails
     }
-  } else if (isStrictProductionRuntime()) {
-    throw new Error(
-      "SECURITY_REVOCATION_ERROR: Firestore Admin SDK unavailable for session revocation."
-    );
+  } else if (isStrictProductionRuntime() || !adminDb) {
+    if (isStrictProductionRuntime()) {
+      throw new Error(
+        "SECURITY_REVOCATION_ERROR: Firestore Admin SDK unavailable for session revocation."
+      );
+    }
   }
 }
 
@@ -116,9 +128,13 @@ export async function isSessionTokenRevoked(token: string): Promise<boolean> {
     return true;
   }
 
-  if (adminDb) {
+  const activeDb = getActiveAdminDb();
+  if (activeDb) {
     try {
-      const snap = await adminDb.collection(REVOKED_COLLECTION).doc(digest).get();
+      const snap = await withDevFirestoreTimeout(
+        activeDb.collection(REVOKED_COLLECTION).doc(digest).get(),
+        "token.isSessionTokenRevoked"
+      );
       if (snap.exists) {
         const exp = Number(snap.data()?.expiresAt || 0);
         if (exp > now) {
@@ -126,7 +142,8 @@ export async function isSessionTokenRevoked(token: string): Promise<boolean> {
           return true;
         }
       }
-    } catch {
+    } catch (err) {
+      tripDevFirestoreBreaker("token.isSessionTokenRevoked", err);
       if (isStrictProductionRuntime()) {
         // Fail closed in production so revoked sessions cannot slip through on Firestore errors
         return true;

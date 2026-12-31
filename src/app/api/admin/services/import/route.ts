@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { ServiceRepository } from "@/lib/repositories/serviceRepository";
 import { adminStorage } from "@/lib/firebase/admin";
 import { bulkImportPayloadSchema, canonical26ImportRowSchema } from "@/lib/validations/schemas";
@@ -338,6 +339,9 @@ export async function POST(req: NextRequest) {
       }
     );
 
+    revalidatePath("/");
+    revalidatePath("/services");
+    revalidatePath("/book");
     return apiSuccess(
       {
         importedCount: result.importedCount,

@@ -9,8 +9,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import type { GovernmentScheme } from "@/types/service";
 import { SchemeCard } from "@/components/shared/SchemeCard";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { BrandLoader } from "@/components/shared/BrandLoader";
-import { Search } from "lucide-react";
+import { Search, CalendarCheck2, GraduationCap, Briefcase, Sparkles } from "lucide-react";
 
 interface SchemesDirectoryClientProps {
   initialSchemes?: GovernmentScheme[];
@@ -98,32 +97,61 @@ export function SchemesDirectoryClient({ initialSchemes }: SchemesDirectoryClien
   }, [schemesList, searchTerm, selectedDept]);
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#FAFAFC]">
+    <div className="flex flex-col min-h-screen bg-[#F8FAFC]">
       <Header />
 
-      <main id="main-content" className="flex-1 py-10 min-w-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-8">
-            <nav aria-label="Breadcrumb" className="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">
-              <Link href="/" className="hover:text-secondary">
+      {/* Hero Header */}
+      <section className="bg-gradient-to-r from-[#07152D] via-[#102A56] to-[#0052B4] text-white py-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="space-y-2.5 max-w-3xl">
+            <nav aria-label="Breadcrumb" className="text-xs font-semibold text-blue-200 uppercase tracking-wider flex items-center gap-1.5">
+              <Link href="/" className="hover:text-white">
                 {language === "ta" ? "முகப்பு" : "Home"}
-              </Link>{" "}
-              <span aria-hidden="true">/</span>{" "}
-              <span aria-current="page">
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page" className="text-amber-300">
                 {language === "ta" ? "அரசு நலத்திட்டங்கள்" : "Government Schemes"}
               </span>
             </nav>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight break-words">
+            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight break-words">
               {language === "ta"
                 ? "தமிழ்நாடு அரசின் முக்கிய மக்கள் நலத்திட்டங்கள்"
                 : "Tamil Nadu Public Welfare Schemes Directory"}
             </h1>
-            <p className="text-slate-600 mt-2 max-w-3xl text-sm sm:text-base">
+            <p className="text-blue-100/90 text-sm sm:text-base leading-relaxed">
               {language === "ta"
                 ? "கலைஞர் மகளிர் உரிமைத் திட்டம் (KMUT), புதுமைப் பெண், தமிழ்ப் புதல்வன் உள்ளிட்ட அரசின் முக்கிய மக்கள் நலத்திட்டங்களின் தகுதிகள், பயன்கள் மற்றும் விண்ணப்பிக்கும் நெறிமுறைகள்."
-                : "Official guidelines, target beneficiaries, monthly financial benefits, and eligibility rules for key Tamil Nadu welfare programs."}
+                : "Official guidelines, target beneficiaries, monthly financial benefits, and eligibility checklists for key Tamil Nadu welfare programs."}
             </p>
           </div>
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <Link
+              href="/scholarships"
+              className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <GraduationCap className="w-4 h-4 text-amber-300" />
+              <span>{language === "ta" ? "கல்வி உதவித்தொகை" : "Scholarships"}</span>
+            </Link>
+            <Link
+              href="/jobs"
+              className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Briefcase className="w-4 h-4 text-emerald-300" />
+              <span>{language === "ta" ? "அரசு வேலைகள்" : "Govt Jobs"}</span>
+            </Link>
+            <Link
+              href="/book"
+              className="px-4 py-2.5 rounded-xl bg-[#FFB800] hover:bg-amber-300 text-[#050505] text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <CalendarCheck2 className="w-4 h-4" />
+              <span>{language === "ta" ? "CSC முன்பதிவு" : "Book CSC Slot"}</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <main id="main-content" className="flex-1 py-8 sm:py-10 min-w-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
           <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm mb-8">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-center">
@@ -161,16 +189,15 @@ export function SchemesDirectoryClient({ initialSchemes }: SchemesDirectoryClien
           </div>
 
           {isLoading ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-12 flex flex-col items-center justify-center">
-              <BrandLoader
-                size="md"
-                label="MAKKAL AI"
-                sublabel={
-                  language === "ta"
-                    ? "சரிபார்க்கப்பட்ட நலத்திட்டங்கள் ஏற்றப்படுகின்றன..."
-                    : "Loading verified welfare schemes..."
-                }
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {[0, 1, 2, 3].map((n) => (
+                <div key={n} className="h-52 rounded-2xl bg-white border border-slate-200 p-6 space-y-3 animate-pulse">
+                  <div className="h-4 w-32 bg-slate-200 rounded-full" />
+                  <div className="h-5 w-4/5 bg-slate-200 rounded" />
+                  <div className="h-3 w-full bg-slate-100 rounded" />
+                  <div className="h-3 w-2/3 bg-slate-100 rounded" />
+                </div>
+              ))}
             </div>
           ) : loadError && schemesList.length === 0 ? (
             <EmptyState
@@ -197,6 +224,39 @@ export function SchemesDirectoryClient({ initialSchemes }: SchemesDirectoryClien
               ))}
             </div>
           )}
+
+          {/* Welfare Scheme Application Support Strip */}
+          <div className="mt-10 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#0066CC]" />
+                <span>
+                  {language === "ta"
+                    ? "உங்கள் குடும்பத்திற்கு எந்த திட்டம் பொருந்தும் என சந்தேகமா?"
+                    : "Unsure which Tamil Nadu scheme your household qualifies for?"}
+                </span>
+              </div>
+              <p className="text-xs text-slate-600">
+                {language === "ta"
+                  ? "MAKKAL AI உதவியாளரிடம் தமிழ் அல்லது ஆங்கிலத்தில் கேளுங்கள் அல்லது அருகிலுள்ள CSC மையத்தில் உதவி பெறுங்கள்."
+                  : "Ask our bilingual AI Assistant or reserve an assisted online desk slot at a verified nearby CSC center."}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2.5 shrink-0">
+              <Link
+                href="/assistant"
+                className="px-4 py-2.5 rounded-xl bg-[#07152D] hover:bg-slate-800 text-white text-xs font-bold transition-colors"
+              >
+                {language === "ta" ? "AI உதவியாளரிடம் கேட்க" : "Ask MAKKAL AI"}
+              </Link>
+              <Link
+                href="/book"
+                className="px-4 py-2.5 rounded-xl bg-[#FFB800] hover:bg-amber-300 text-[#050505] text-xs font-extrabold transition-colors"
+              >
+                {language === "ta" ? "CSC ஸ்லாட் முன்பதிவு" : "Book CSC Slot"}
+              </Link>
+            </div>
+          </div>
         </div>
       </main>
 

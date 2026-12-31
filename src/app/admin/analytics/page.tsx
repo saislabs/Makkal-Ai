@@ -58,9 +58,97 @@ export default function AdminAnalyticsPage() {
           <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/80 text-xs text-slate-700 flex items-center space-x-2.5">
             <ShieldCheck className="w-4 h-4 text-secondary shrink-0" />
             <span>
-              <strong>Zero-Retention Mode:</strong> Citizen traffic, personal profiles, and AI chat logs are intentionally not tracked or stored. All metrics below reflect verified catalog data only.
+              <strong>Privacy-Safe Analytics:</strong> Tracks anonymous daily visitor counts and aggregate time spent without storing PII or AI chat logs.
             </span>
           </div>
+
+          {analytics?.visitorAnalytics && (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-900">
+                    Daily Visitors & Time Spent Overview
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    7-day visitor volume, page views, and average session duration
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-xs font-bold text-slate-500">Visitors Today</div>
+                  <div className="text-2xl font-black text-slate-900 mt-1">
+                    {analytics.visitorAnalytics.todayVisitors}
+                  </div>
+                </div>
+                <div className="p-4 rounded-xl bg-blue-50 border border-blue-200">
+                  <div className="text-xs font-bold text-[#0066CC]">Avg Time Spent</div>
+                  <div className="text-2xl font-black text-[#07152D] mt-1">
+                    {analytics.visitorAnalytics.avgTimeSpentFormatted}
+                  </div>
+                </div>
+                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <div className="text-xs font-bold text-emerald-700">Active Now (3m)</div>
+                  <div className="text-2xl font-black text-emerald-900 mt-1">
+                    {analytics.visitorAnalytics.activeVisitorsNow}
+                  </div>
+                </div>
+                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                  <div className="text-xs font-bold text-amber-800">Page Views Today</div>
+                  <div className="text-2xl font-black text-amber-950 mt-1">
+                    {analytics.visitorAnalytics.todayPageViews}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-700">
+                    Last 7 Days Visitor & Duration Breakdown
+                  </div>
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-[11px] text-slate-500">
+                      <tr>
+                        <th className="px-3 py-2">Date</th>
+                        <th className="px-3 py-2">Visitors</th>
+                        <th className="px-3 py-2">Views</th>
+                        <th className="px-3 py-2">Avg Time (min)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(analytics.visitorAnalytics.dailySeries || []).map((d: any) => (
+                        <tr key={d.date}>
+                          <td className="px-3 py-2 font-semibold">{d.date}</td>
+                          <td className="px-3 py-2 font-bold">{d.visitors}</td>
+                          <td className="px-3 py-2">{d.pageViews}</td>
+                          <td className="px-3 py-2 font-bold text-[#0066CC]">{d.avgMinutes}m</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-700">
+                    Top Visited Pages Today
+                  </div>
+                  <div className="divide-y divide-slate-100 text-xs">
+                    {(analytics.visitorAnalytics.topPagesToday || []).length === 0 ? (
+                      <div className="p-4 text-slate-500">No page views recorded today yet.</div>
+                    ) : (
+                      analytics.visitorAnalytics.topPagesToday.map((p: any) => (
+                        <div key={p.path} className="px-4 py-2.5 flex items-center justify-between">
+                          <span className="font-mono text-slate-800 truncate">{p.path}</span>
+                          <span className="font-extrabold text-[#0066CC]">{p.visits} views</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           <AdminKPIs items={analytics?.kpis} />
           <div className="grid grid-cols-1 gap-6">

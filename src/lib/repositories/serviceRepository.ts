@@ -1,15 +1,16 @@
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { adminDb } from "@/lib/firebase/admin";
 import { GovernmentService, ServiceStatus } from "@/types/service";
 import { SERVICES_DATA } from "@/data/mock";
 import { AuditRepository } from "./auditRepository";
 import {
   assertFirestoreForProduction,
+  getActiveAdminDb,
   handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
+  withDevFirestoreTimeout,
 } from "./firestore-helpers";
 
 let inMemoryServices: GovernmentService[] = [...SERVICES_DATA];
@@ -57,7 +58,8 @@ export class ServiceRepository {
   }
 
   private static async loadAllFirestoreServices(): Promise<GovernmentService[] | null> {
-    if (!adminDb) return null;
+    const db = getActiveAdminDb();
+    if (!db) return null;
     const now = Date.now();
     if (firestoreServicesCache && firestoreServicesCache.expiresAt > now) {
       return firestoreServicesCache.docs;
@@ -68,7 +70,10 @@ export class ServiceRepository {
 
     firestoreServicesInflight = (async () => {
       try {
-        const snapshot = await adminDb!.collection("services").get();
+        const snapshot = await withDevFirestoreTimeout(
+          db.collection("services").get(),
+          "ServiceRepository.loadAllFirestoreServices"
+        );
         if (!snapshot.empty) {
           const docs = snapshot.docs.map((doc) => doc.data() as GovernmentService);
           firestoreServicesCache = { docs, expiresAt: Date.now() + CATALOG_CACHE_TTL_MS };
@@ -185,9 +190,17 @@ export class ServiceRepository {
       id,
     });
 
-    if (adminDb) {
-      await adminDb.collection("services").doc(id).set(newService);
-      await markCollectionInitialized("services");
+    const dbCreate = getActiveAdminDb();
+    if (dbCreate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbCreate.collection("services").doc(id).set(newService),
+          "ServiceRepository.create"
+        );
+        await markCollectionInitialized("services");
+      } catch (err) {
+        handleFirestoreError("ServiceRepository.create", err);
+      }
     }
 
     this.invalidateCache();
@@ -223,9 +236,17 @@ export class ServiceRepository {
       id,
     });
 
-    if (adminDb) {
-      await adminDb.collection("services").doc(id).set(updated, { merge: true });
-      await markCollectionInitialized("services");
+    const dbUpdate = getActiveAdminDb();
+    if (dbUpdate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbUpdate.collection("services").doc(id).set(updated, { merge: true }),
+          "ServiceRepository.update"
+        );
+        await markCollectionInitialized("services");
+      } catch (err) {
+        handleFirestoreError("ServiceRepository.update", err);
+      }
     }
 
     this.invalidateCache();
@@ -452,25 +473,29 @@ export class ServiceRepository {
       createdAt: timestamp,
     };
 
-    if (adminDb) {
+    const dbImport = getActiveAdminDb();
+    if (dbImport) {
       let committed = 0;
       try {
         const chunkSize = 400;
         for (let i = 0; i < createdList.length; i += chunkSize) {
           const chunk = createdList.slice(i, i + chunkSize);
-          const batch = adminDb.batch();
+          const batch = dbImport.batch();
           for (const s of chunk) {
-            const ref = adminDb.collection("services").doc(s.id);
+            const ref = dbImport.collection("services").doc(s.id);
             batch.set(ref, stripUndefined(s));
           }
-          await batch.commit();
+          await withDevFirestoreTimeout(batch.commit(), "ServiceRepository.bulkCreate", 5000);
           committed += chunk.length;
         }
         await markCollectionInitialized("services");
-        await adminDb.collection("importBatches").doc(batchId).set(stripUndefined(batchMeta));
+        await withDevFirestoreTimeout(
+          dbImport.collection("importBatches").doc(batchId).set(stripUndefined(batchMeta)),
+          "ServiceRepository.bulkCreate.meta"
+        );
       } catch (err: any) {
         const errMsg = err?.message || String(err);
-        await adminDb
+        await dbImport
           .collection("importBatches")
           .doc(batchId)
           .set(
@@ -491,7 +516,7 @@ export class ServiceRepository {
           details: `Bulk import batch ${batchId} failed after ${committed}/${createdList.length} records`,
           actionResult: "FAILURE",
         }).catch(() => {});
-        throw err;
+        handleFirestoreError("ServiceRepository.bulkCreate", err);
       }
     }
 
@@ -517,13 +542,17 @@ export class ServiceRepository {
 
   static async listImportBatches(limit = 25): Promise<ImportBatchRecord[]> {
     assertFirestoreForProduction("ServiceRepository.listImportBatches");
-    if (adminDb) {
+    const db = getActiveAdminDb();
+    if (db) {
       try {
-        const snap = await adminDb
-          .collection("importBatches")
-          .orderBy("createdAt", "desc")
-          .limit(limit)
-          .get();
+        const snap = await withDevFirestoreTimeout(
+          db
+            .collection("importBatches")
+            .orderBy("createdAt", "desc")
+            .limit(limit)
+            .get(),
+          "ServiceRepository.listImportBatches"
+        );
         return snap.docs.map((d) => d.data() as ImportBatchRecord);
       } catch (err) {
         handleFirestoreError("ServiceRepository.listImportBatches", err);
@@ -540,12 +569,16 @@ export class ServiceRepository {
     let docsForCheck: Array<{ title_en: string; title_ta: string; service_id: string }> = [];
     let readFromFirestore = false;
 
-    if (adminDb) {
+    const dbDup = getActiveAdminDb();
+    if (dbDup) {
       try {
-        const snap = await adminDb
-          .collection("services")
-          .select("title_en", "title_ta", "service_id", "id")
-          .get();
+        const snap = await withDevFirestoreTimeout(
+          dbDup
+            .collection("services")
+            .select("title_en", "title_ta", "service_id", "id")
+            .get(),
+          "ServiceRepository.findExistingDuplicates"
+        );
         if (!snap.empty || (await isCollectionInitialized("services"))) {
           docsForCheck = snap.docs.map((d) => ({
             title_en: String(d.data()?.title_en || ""),
@@ -592,9 +625,17 @@ export class ServiceRepository {
     const existing = await this.getById(id);
     if (!existing) return false;
 
-    if (adminDb) {
-      await adminDb.collection("services").doc(id).delete();
-      await markCollectionInitialized("services");
+    const dbDelete = getActiveAdminDb();
+    if (dbDelete) {
+      try {
+        await withDevFirestoreTimeout(
+          dbDelete.collection("services").doc(id).delete(),
+          "ServiceRepository.delete"
+        );
+        await markCollectionInitialized("services");
+      } catch (err) {
+        handleFirestoreError("ServiceRepository.delete", err);
+      }
     }
 
     this.invalidateCache();

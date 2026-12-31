@@ -1,5 +1,6 @@
-import { adminDb, FieldValue } from "@/lib/firebase/admin";
+import { FieldValue } from "@/lib/firebase/admin";
 import { ChatMessage } from "@/types/chat";
+import { getActiveAdminDb, withDevFirestoreTimeout } from "./firestore-helpers";
 
 export interface AIConversation {
   id: string;
@@ -42,19 +43,23 @@ export class AIRepository {
   static async recordFeedback(
     feedback: Omit<AIFeedbackRecord, "id" | "timestamp">
   ): Promise<void> {
-    if (!adminDb) return;
+    const db = getActiveAdminDb();
+    if (!db) return;
     try {
       const counterField = feedback.type === "liked" ? "likedCount" : "dislikedCount";
-      await adminDb
-        .collection("aiMetrics")
-        .doc("feedbackSummary")
-        .set(
-          {
-            [counterField]: FieldValue.increment(1),
-            updatedAt: new Date().toISOString(),
-          },
-          { merge: true }
-        );
+      await withDevFirestoreTimeout(
+        db
+          .collection("aiMetrics")
+          .doc("feedbackSummary")
+          .set(
+            {
+              [counterField]: FieldValue.increment(1),
+              updatedAt: new Date().toISOString(),
+            },
+            { merge: true }
+          ),
+        "AIRepository.recordFeedback"
+      );
     } catch {
       // Non-blocking aggregate telemetry
     }

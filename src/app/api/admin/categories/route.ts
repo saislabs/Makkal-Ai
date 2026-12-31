@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { CategoryRepository } from "@/lib/repositories/categoryRepository";
 import { AuditRepository } from "@/lib/repositories/auditRepository";
 import { categoryFormSchema } from "@/lib/validations/schemas";
@@ -51,6 +52,8 @@ export async function POST(req: NextRequest) {
       details: `Created category: ${created.name_en}`,
       actionResult: "SUCCESS",
     });
+    revalidatePath("/");
+    revalidatePath("/services");
     return apiSuccess(created, "Category created successfully", undefined, 201);
   } catch (err: any) {
     return apiServerError("Failed to create category", err?.message);

@@ -1,14 +1,15 @@
 import crypto from "node:crypto";
-import { adminDb } from "@/lib/firebase/admin";
 import { ServiceCategory } from "@/types/service";
 import { CATEGORIES } from "@/data/mock";
 import { ServiceRepository } from "./serviceRepository";
 import {
   assertFirestoreForProduction,
+  getActiveAdminDb,
   handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
+  withDevFirestoreTimeout,
 } from "./firestore-helpers";
 
 let inMemoryCategories = CATEGORIES.map((c) => ({ ...c, service_count: 0 }));
@@ -17,10 +18,11 @@ export class CategoryRepository {
   static async list(): Promise<ServiceCategory[]> {
     assertFirestoreForProduction("CategoryRepository.list");
     let cats = inMemoryCategories;
-    if (adminDb) {
+    const db = getActiveAdminDb();
+    if (db) {
       try {
         const [snap, initialized] = await Promise.all([
-          adminDb.collection("categories").get(),
+          withDevFirestoreTimeout(db.collection("categories").get(), "CategoryRepository.list"),
           isCollectionInitialized("categories"),
         ]);
         if (!snap.empty || initialized) {
@@ -50,9 +52,17 @@ export class CategoryRepository {
     assertFirestoreForProduction("CategoryRepository.create");
     const id = data.slug || "cat-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
     const newCat: ServiceCategory = stripUndefined({ ...data, id });
-    if (adminDb) {
-      await adminDb.collection("categories").doc(id).set(newCat);
-      await markCollectionInitialized("categories");
+    const dbCreate = getActiveAdminDb();
+    if (dbCreate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbCreate.collection("categories").doc(id).set(newCat),
+          "CategoryRepository.create"
+        );
+        await markCollectionInitialized("categories");
+      } catch (err) {
+        handleFirestoreError("CategoryRepository.create", err);
+      }
     }
     inMemoryCategories.push(newCat);
     return newCat;
@@ -62,9 +72,17 @@ export class CategoryRepository {
     const existing = await this.getById(id);
     if (!existing) return null;
     const updated = stripUndefined({ ...existing, ...data, id });
-    if (adminDb) {
-      await adminDb.collection("categories").doc(id).set(updated, { merge: true });
-      await markCollectionInitialized("categories");
+    const dbUpdate = getActiveAdminDb();
+    if (dbUpdate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbUpdate.collection("categories").doc(id).set(updated, { merge: true }),
+          "CategoryRepository.update"
+        );
+        await markCollectionInitialized("categories");
+      } catch (err) {
+        handleFirestoreError("CategoryRepository.update", err);
+      }
     }
     inMemoryCategories = inMemoryCategories.map((c) => (c.id === id ? updated : c));
     return updated;
@@ -72,9 +90,17 @@ export class CategoryRepository {
 
   static async delete(id: string): Promise<boolean> {
     assertFirestoreForProduction("CategoryRepository.delete");
-    if (adminDb) {
-      await adminDb.collection("categories").doc(id).delete();
-      await markCollectionInitialized("categories");
+    const dbDelete = getActiveAdminDb();
+    if (dbDelete) {
+      try {
+        await withDevFirestoreTimeout(
+          dbDelete.collection("categories").doc(id).delete(),
+          "CategoryRepository.delete"
+        );
+        await markCollectionInitialized("categories");
+      } catch (err) {
+        handleFirestoreError("CategoryRepository.delete", err);
+      }
     }
     inMemoryCategories = inMemoryCategories.filter((c) => c.id !== id);
     return true;

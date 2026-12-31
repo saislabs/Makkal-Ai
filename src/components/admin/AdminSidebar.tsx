@@ -21,6 +21,9 @@ import {
   Settings,
   LogOut,
   X,
+  Building2,
+  TrendingUp,
+  Megaphone,
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -35,6 +38,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
     totalSchemes?: number;
     totalSources?: number;
     totalFeedback?: number;
+    pendingCscApprovals?: number;
+    waitingCustomersCount?: number;
   } | null>(null);
 
   React.useEffect(() => {
@@ -73,12 +78,32 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
   const menuItems = [
     { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
     {
+      href: "/admin/updates",
+      label: "Daily Updates & Alerts",
+      icon: Megaphone,
+      badge: "Daily",
+    },
+    {
       href: "/admin/services",
       label: "Services",
       icon: FileText,
       badge: counts?.totalServices !== undefined ? String(counts.totalServices) : undefined,
     },
-    { href: "/admin/services/import", label: "Bulk Service Import", icon: FileSpreadsheet, badge: "Excel" },
+    {
+      href: "/admin/services/import",
+      label: "Bulk Service Import",
+      icon: FileSpreadsheet,
+      badge: "Excel",
+    },
+    {
+      href: "/admin/csc",
+      label: "CSC Centers & Queue",
+      icon: Building2,
+      badge:
+        counts?.pendingCscApprovals || counts?.waitingCustomersCount
+          ? `${counts?.pendingCscApprovals || 0}P/${counts?.waitingCustomersCount || 0}W`
+          : undefined,
+    },
     {
       href: "/admin/schemes",
       label: "Schemes",
@@ -103,6 +128,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
       badge: counts?.totalFeedback !== undefined ? String(counts.totalFeedback) : undefined,
     },
     { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+    { href: "/admin/seo", label: "SEO & AEO Growth", icon: TrendingUp, badge: "SEO" },
     { href: "/admin/audit-logs", label: "Audit Logs", icon: ClipboardList },
     { href: "/admin/settings", label: "Settings", icon: Settings },
   ];

@@ -1,3 +1,5 @@
+import type { FaqItem, SeoMetadataFields } from "./seo";
+
 export interface DocumentRequirement {
   id: string;
   name_en: string;
@@ -75,6 +77,8 @@ export interface GovernmentService {
   imported_at?: string;
   batch_id?: string;
   created_by?: string;
+  faqs?: FaqItem[];
+  seo?: SeoMetadataFields;
 }
 
 export interface GovernmentScheme {
@@ -99,6 +103,8 @@ export interface GovernmentScheme {
   last_verified_date?: string;
   icon_name?: string;
   source_reference: string;
+  faqs?: FaqItem[];
+  seo?: SeoMetadataFields;
 }
 
 export interface ServiceCategory {

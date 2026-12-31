@@ -1,11 +1,12 @@
 import crypto from "node:crypto";
-import { adminDb } from "@/lib/firebase/admin";
 import type { CitizenFeedback } from "@/data/mock";
 import {
   assertFirestoreForProduction,
+  getActiveAdminDb,
   handleFirestoreError,
   markCollectionInitialized,
   stripUndefined,
+  withDevFirestoreTimeout,
 } from "./firestore-helpers";
 
 let inMemoryFeedback: CitizenFeedback[] = [];
@@ -13,9 +14,13 @@ let inMemoryFeedback: CitizenFeedback[] = [];
 export class FeedbackRepository {
   static async list(): Promise<CitizenFeedback[]> {
     assertFirestoreForProduction("FeedbackRepository.list");
-    if (adminDb) {
+    const db = getActiveAdminDb();
+    if (db) {
       try {
-        const snap = await adminDb.collection("feedback").orderBy("date", "desc").get();
+        const snap = await withDevFirestoreTimeout(
+          db.collection("feedback").orderBy("date", "desc").get(),
+          "FeedbackRepository.list"
+        );
         return snap.docs.map((d) => d.data() as CitizenFeedback);
       } catch (err) {
         handleFirestoreError("FeedbackRepository.list", err);
@@ -26,9 +31,13 @@ export class FeedbackRepository {
 
   static async getById(id: string): Promise<CitizenFeedback | null> {
     assertFirestoreForProduction("FeedbackRepository.getById");
-    if (adminDb) {
+    const db = getActiveAdminDb();
+    if (db) {
       try {
-        const doc = await adminDb.collection("feedback").doc(id).get();
+        const doc = await withDevFirestoreTimeout(
+          db.collection("feedback").doc(id).get(),
+          "FeedbackRepository.getById"
+        );
         if (doc.exists) return doc.data() as CitizenFeedback;
         return null;
       } catch (err) {
@@ -50,9 +59,17 @@ export class FeedbackRepository {
       status: "pending",
     });
 
-    if (adminDb) {
-      await adminDb.collection("feedback").doc(id).set(newFb);
-      await markCollectionInitialized("feedback");
+    const dbCreate = getActiveAdminDb();
+    if (dbCreate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbCreate.collection("feedback").doc(id).set(newFb),
+          "FeedbackRepository.create"
+        );
+        await markCollectionInitialized("feedback");
+      } catch (err) {
+        handleFirestoreError("FeedbackRepository.create", err);
+      }
     }
 
     inMemoryFeedback.unshift(newFb);
@@ -67,8 +84,16 @@ export class FeedbackRepository {
     if (!existing) return null;
 
     const updated: CitizenFeedback = { ...existing, status };
-    if (adminDb) {
-      await adminDb.collection("feedback").doc(id).set({ status }, { merge: true });
+    const dbUpdate = getActiveAdminDb();
+    if (dbUpdate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbUpdate.collection("feedback").doc(id).set({ status }, { merge: true }),
+          "FeedbackRepository.updateStatus"
+        );
+      } catch (err) {
+        handleFirestoreError("FeedbackRepository.updateStatus", err);
+      }
     }
     inMemoryFeedback = inMemoryFeedback.map((f) => (f.id === id ? updated : f));
     return updated;
@@ -78,8 +103,16 @@ export class FeedbackRepository {
     const existing = await this.getById(id);
     if (!existing) return false;
 
-    if (adminDb) {
-      await adminDb.collection("feedback").doc(id).delete();
+    const dbDelete = getActiveAdminDb();
+    if (dbDelete) {
+      try {
+        await withDevFirestoreTimeout(
+          dbDelete.collection("feedback").doc(id).delete(),
+          "FeedbackRepository.delete"
+        );
+      } catch (err) {
+        handleFirestoreError("FeedbackRepository.delete", err);
+      }
     }
     inMemoryFeedback = inMemoryFeedback.filter((f) => f.id !== id);
     return true;

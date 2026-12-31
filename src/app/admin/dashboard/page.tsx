@@ -17,6 +17,9 @@ import {
   MessageSquare,
   FileSpreadsheet,
   Download,
+  Building2,
+  Users,
+  Megaphone,
 } from "lucide-react";
 
 export default function AdminDashboardPage() {
@@ -99,8 +102,15 @@ export default function AdminDashboardPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
+              <Link href="/admin/updates">
+                <Button variant="outline" size="sm" className="border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-bold flex items-center space-x-1.5 h-10 rounded-xl">
+                  <Megaphone className="w-4 h-4 text-amber-700" aria-hidden="true" />
+                  <span>Daily Updates</span>
+                </Button>
+              </Link>
               <a
                 href="/api/admin/export?format=xlsx&resource=services"
+                download
                 className="inline-flex items-center space-x-1.5 px-3.5 h-10 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-colors"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
@@ -164,6 +174,113 @@ export default function AdminDashboardPage() {
               iconBgColor="bg-amber-50"
             />
           </div>
+
+          {/* Daily Website Visitors & Time Spent Analytics */}
+          {analyticsData?.visitorAnalytics && (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+                    Daily Website Visitors & Time Spent (Anonymous)
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    How many users visit MAKKAL AI per day and average time spent (zero personal data stored)
+                  </p>
+                </div>
+                <Link
+                  href="/admin/analytics"
+                  className="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0066CC] text-xs font-bold"
+                >
+                  Full Traffic Analytics →
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div className="text-[11px] font-bold text-slate-500">Today&apos;s Visitors</div>
+                  <div className="text-2xl font-black text-slate-900 mt-1">
+                    {analyticsData.visitorAnalytics.todayVisitors}
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+                  <div className="text-[11px] font-bold text-[#0066CC]">Avg Time Spent</div>
+                  <div className="text-2xl font-black text-[#07152D] mt-1">
+                    {analyticsData.visitorAnalytics.avgTimeSpentFormatted}
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <div className="text-[11px] font-bold text-emerald-700">Active Users Now</div>
+                  <div className="text-2xl font-black text-emerald-900 mt-1">
+                    {analyticsData.visitorAnalytics.activeVisitorsNow}
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                  <div className="text-[11px] font-bold text-amber-800">Today&apos;s Page Views</div>
+                  <div className="text-2xl font-black text-amber-950 mt-1">
+                    {analyticsData.visitorAnalytics.todayPageViews}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Live CSC Customer Queue & Wait-Time Monitor */}
+          {analyticsData?.cscQueue && (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#0066CC] flex items-center justify-center">
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+                      Live CSC Customer Wait Queue & Partner Approvals
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      {analyticsData.cscQueue.waitingCustomersCount} waiting •{" "}
+                      {analyticsData.cscQueue.inProgressCustomersCount} in service • Avg wait{" "}
+                      <strong>{analyticsData.cscQueue.avgWaitMinutes} mins</strong> •{" "}
+                      {analyticsData.cscQueue.pendingCenters} CSC login approvals pending
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/admin/csc"
+                  className="px-4 py-2 rounded-xl bg-[#07152D] hover:bg-[#102A56] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <Building2 className="w-4 h-4 text-[#FFB800]" />
+                  <span>Open CSC & Live Queue Monitor</span>
+                </Link>
+              </div>
+
+              {analyticsData.cscQueue.liveQueue?.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {analyticsData.cscQueue.liveQueue.slice(0, 3).map((q: any) => (
+                    <div
+                      key={q.bookingId}
+                      className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-extrabold text-slate-900 truncate">{q.customerName}</div>
+                        <div className="text-[11px] text-slate-600 truncate">{q.serviceTitle_en}</div>
+                        <div className="text-[10px] text-slate-500 truncate">{q.centerName}</div>
+                      </div>
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${
+                          q.waitMinutes >= 20
+                            ? "bg-rose-100 text-rose-800"
+                            : q.waitMinutes >= 10
+                            ? "bg-amber-100 text-amber-900"
+                            : "bg-emerald-100 text-emerald-800"
+                        }`}
+                      >
+                        {q.waitMinutes}m
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Live Charts & Real Audit Activity */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

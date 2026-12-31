@@ -5,7 +5,11 @@
  */
 
 import crypto from "node:crypto";
-import { adminDb } from "@/lib/firebase/admin";
+import {
+  getActiveAdminDb,
+  tripDevFirestoreBreaker,
+  withDevFirestoreTimeout,
+} from "@/lib/repositories/firestore-helpers";
 
 const NONCE_COLLECTION = "_securityNonces";
 
@@ -235,13 +239,17 @@ export async function verifyHumanChallenge(
   }
 
   // Burn nonce atomically in Firestore (`create()` fails with ALREADY_EXISTS if any instance claimed it)
-  if (adminDb) {
+  const activeDb = getActiveAdminDb();
+  if (activeDb) {
     try {
-      await adminDb.collection(NONCE_COLLECTION).doc(payload.nonce).create({
-        expiresAt: payload.expiresAt,
-        ttlAt: new Date(payload.expiresAt),
-        usedAt: now,
-      });
+      await withDevFirestoreTimeout(
+        activeDb.collection(NONCE_COLLECTION).doc(payload.nonce).create({
+          expiresAt: payload.expiresAt,
+          ttlAt: new Date(payload.expiresAt),
+          usedAt: now,
+        }),
+        "challenge.verifyHumanChallenge"
+      );
     } catch (err: any) {
       const code = err?.code;
       const msg = String(err?.message || "");
@@ -249,6 +257,7 @@ export async function verifyHumanChallenge(
         usedNonces.set(payload.nonce, payload.expiresAt);
         return { valid: false, reason: "Verification code already used. Please refresh." };
       }
+      tripDevFirestoreBreaker("challenge.verifyHumanChallenge", err);
       if (process.env.NODE_ENV === "production") {
         return { valid: false, reason: "Verification store unavailable. Please try again." };
       }

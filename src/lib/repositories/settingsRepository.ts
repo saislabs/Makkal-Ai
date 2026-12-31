@@ -1,8 +1,9 @@
-import { adminDb } from "@/lib/firebase/admin";
 import {
   assertFirestoreForProduction,
+  getActiveAdminDb,
   handleFirestoreError,
   stripUndefined,
+  withDevFirestoreTimeout,
 } from "./firestore-helpers";
 
 export interface SystemSettings {
@@ -42,9 +43,13 @@ let inMemorySettings: SystemSettings = { ...DEFAULT_SETTINGS };
 export class SettingsRepository {
   static async get(): Promise<SystemSettings> {
     assertFirestoreForProduction("SettingsRepository.get");
-    if (adminDb) {
+    const db = getActiveAdminDb();
+    if (db) {
       try {
-        const doc = await adminDb.collection("systemSettings").doc("general").get();
+        const doc = await withDevFirestoreTimeout(
+          db.collection("systemSettings").doc("general").get(),
+          "SettingsRepository.get"
+        );
         if (doc.exists) {
           return doc.data() as SystemSettings;
         }
@@ -64,8 +69,16 @@ export class SettingsRepository {
       updated_at: new Date().toISOString(),
     });
 
-    if (adminDb) {
-      await adminDb.collection("systemSettings").doc("general").set(updated, { merge: true });
+    const db = getActiveAdminDb();
+    if (db) {
+      try {
+        await withDevFirestoreTimeout(
+          db.collection("systemSettings").doc("general").set(updated, { merge: true }),
+          "SettingsRepository.update"
+        );
+      } catch (err) {
+        handleFirestoreError("SettingsRepository.update", err);
+      }
     }
     inMemorySettings = updated;
     return updated;

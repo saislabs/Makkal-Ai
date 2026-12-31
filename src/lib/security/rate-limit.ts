@@ -5,7 +5,12 @@
  */
 
 import crypto from "node:crypto";
-import { adminDb, isStrictProductionRuntime } from "@/lib/firebase/admin";
+import { isStrictProductionRuntime } from "@/lib/firebase/admin";
+import {
+  getActiveAdminDb,
+  tripDevFirestoreBreaker,
+  withDevFirestoreTimeout,
+} from "@/lib/repositories/firestore-helpers";
 
 interface RateLimitRecord {
   count: number;
@@ -175,72 +180,77 @@ export async function checkRateLimit(
 ): Promise<RateLimitResult> {
   const now = Date.now();
 
-  if (adminDb) {
+  const dbRate = getActiveAdminDb();
+  if (dbRate) {
     try {
-      const docRef = adminDb.collection(RATE_LIMIT_COLLECTION).doc(hashRateLimitKey(key));
-      const txResult = await adminDb.runTransaction(async (tx) => {
-        const snap = await tx.get(docRef);
-        const existing = snap.exists ? (snap.data() as RateLimitRecord) : null;
+      const docRef = dbRate.collection(RATE_LIMIT_COLLECTION).doc(hashRateLimitKey(key));
+      const txResult = await withDevFirestoreTimeout(
+        dbRate.runTransaction(async (tx) => {
+          const snap = await tx.get(docRef);
+          const existing = snap.exists ? (snap.data() as RateLimitRecord) : null;
 
-        if (existing?.lockedUntil && existing.lockedUntil > now) {
-          const lockedUntilSeconds = Math.ceil((existing.lockedUntil - now) / 1000);
+          if (existing?.lockedUntil && existing.lockedUntil > now) {
+            const lockedUntilSeconds = Math.ceil((existing.lockedUntil - now) / 1000);
+            return {
+              result: {
+                success: false,
+                remaining: 0,
+                resetInSeconds: lockedUntilSeconds,
+                isLocked: true,
+                lockedUntilSeconds,
+              } as RateLimitResult,
+              record: existing,
+            };
+          }
+
+          if (!existing || now - existing.firstRequestTime > windowMs) {
+            const expiresAt = now + windowMs;
+            const fresh: RateLimitRecord = {
+              count: 1,
+              firstRequestTime: now,
+              expiresAt,
+              ttlAt: new Date(expiresAt),
+            };
+            tx.set(docRef, fresh);
+            return {
+              result: {
+                success: true,
+                remaining: maxLimit - 1,
+                resetInSeconds: Math.ceil(windowMs / 1000),
+              } as RateLimitResult,
+              record: fresh,
+            };
+          }
+
+          const updatedExpiresAt = existing.firstRequestTime + windowMs;
+          const updated: RateLimitRecord = {
+            count: existing.count + 1,
+            firstRequestTime: existing.firstRequestTime,
+            expiresAt: updatedExpiresAt,
+            ttlAt: new Date(updatedExpiresAt),
+          };
+          tx.set(docRef, updated, { merge: true });
+          const remaining = Math.max(0, maxLimit - updated.count);
+          const resetInSeconds = Math.ceil(
+            (existing.firstRequestTime + windowMs - now) / 1000
+          );
+
           return {
             result: {
-              success: false,
-              remaining: 0,
-              resetInSeconds: lockedUntilSeconds,
-              isLocked: true,
-              lockedUntilSeconds,
+              success: updated.count <= maxLimit,
+              remaining,
+              resetInSeconds,
             } as RateLimitResult,
-            record: existing,
+            record: updated,
           };
-        }
-
-        if (!existing || now - existing.firstRequestTime > windowMs) {
-          const expiresAt = now + windowMs;
-          const fresh: RateLimitRecord = {
-            count: 1,
-            firstRequestTime: now,
-            expiresAt,
-            ttlAt: new Date(expiresAt),
-          };
-          tx.set(docRef, fresh);
-          return {
-            result: {
-              success: true,
-              remaining: maxLimit - 1,
-              resetInSeconds: Math.ceil(windowMs / 1000),
-            } as RateLimitResult,
-            record: fresh,
-          };
-        }
-
-        const updatedExpiresAt = existing.firstRequestTime + windowMs;
-        const updated: RateLimitRecord = {
-          count: existing.count + 1,
-          firstRequestTime: existing.firstRequestTime,
-          expiresAt: updatedExpiresAt,
-          ttlAt: new Date(updatedExpiresAt),
-        };
-        tx.set(docRef, updated, { merge: true });
-        const remaining = Math.max(0, maxLimit - updated.count);
-        const resetInSeconds = Math.ceil(
-          (existing.firstRequestTime + windowMs - now) / 1000
-        );
-
-        return {
-          result: {
-            success: updated.count <= maxLimit,
-            remaining,
-            resetInSeconds,
-          } as RateLimitResult,
-          record: updated,
-        };
-      });
+        }),
+        "rate-limit.checkRateLimit"
+      );
 
       store.set(key, txResult.record);
       return txResult.result;
-    } catch {
+    } catch (err) {
+      tripDevFirestoreBreaker("rate-limit.checkRateLimit", err);
       // Fallback safely to instance memory rather than silently disabling limits
     }
   }
@@ -309,12 +319,16 @@ export async function checkLoginRateLimit(
   const emailKey = safeEmail ? `login-email:${safeEmail}` : "";
   const now = Date.now();
 
-  if (adminDb) {
+  const dbLoginCheck = getActiveAdminDb();
+  if (dbLoginCheck) {
     try {
       const checks: Promise<RateLimitResult>[] = [
         (async () => {
-          const docRef = adminDb.collection(RATE_LIMIT_COLLECTION).doc(hashRateLimitKey(key));
-          const snap = await docRef.get();
+          const docRef = dbLoginCheck.collection(RATE_LIMIT_COLLECTION).doc(hashRateLimitKey(key));
+          const snap = await withDevFirestoreTimeout(
+            docRef.get(),
+            "rate-limit.checkLoginRateLimit"
+          );
           if (snap.exists) {
             const remote = snap.data() as RateLimitRecord;
             const local = store.get(key);
@@ -335,8 +349,11 @@ export async function checkLoginRateLimit(
       if (emailKey) {
         checks.push(
           (async () => {
-            const docRef = adminDb.collection(RATE_LIMIT_COLLECTION).doc(hashRateLimitKey(emailKey));
-            const snap = await docRef.get();
+            const docRef = dbLoginCheck.collection(RATE_LIMIT_COLLECTION).doc(hashRateLimitKey(emailKey));
+            const snap = await withDevFirestoreTimeout(
+              docRef.get(),
+              "rate-limit.checkLoginRateLimit.email"
+            );
             if (snap.exists) {
               const remote = snap.data() as RateLimitRecord;
               const remoteRes = evaluateEmailLockRecord(remote, now);
@@ -358,7 +375,8 @@ export async function checkLoginRateLimit(
       const denied = results.find((r) => !r.success);
       if (denied) return denied;
       return results[0];
-    } catch {
+    } catch (err) {
+      tripDevFirestoreBreaker("rate-limit.checkLoginRateLimit", err);
       if (isStrictProductionRuntime()) {
         // Fail closed on login brute-force protection when distributed store is unavailable
         return {
@@ -405,42 +423,47 @@ async function incrementBucket(
   maxAttempts: number,
   now: number
 ): Promise<void> {
-  if (adminDb) {
+  const dbInc = getActiveAdminDb();
+  if (dbInc) {
     try {
-      const docRef = adminDb.collection(RATE_LIMIT_COLLECTION).doc(hashRateLimitKey(bucketKey));
-      const nextRec = await adminDb.runTransaction(async (tx) => {
-        const snap = await tx.get(docRef);
-        const existing = snap.exists ? (snap.data() as RateLimitRecord) : null;
-        if (!existing || now - existing.firstRequestTime > LOGIN_WINDOW_MS) {
-          const expiresAt = now + LOGIN_WINDOW_MS;
-          const fresh: RateLimitRecord = {
-            count: 1,
-            firstRequestTime: now,
+      const docRef = dbInc.collection(RATE_LIMIT_COLLECTION).doc(hashRateLimitKey(bucketKey));
+      const nextRec = await withDevFirestoreTimeout(
+        dbInc.runTransaction(async (tx) => {
+          const snap = await tx.get(docRef);
+          const existing = snap.exists ? (snap.data() as RateLimitRecord) : null;
+          if (!existing || now - existing.firstRequestTime > LOGIN_WINDOW_MS) {
+            const expiresAt = now + LOGIN_WINDOW_MS;
+            const fresh: RateLimitRecord = {
+              count: 1,
+              firstRequestTime: now,
+              expiresAt,
+              ttlAt: new Date(expiresAt),
+            };
+            tx.set(docRef, fresh);
+            return fresh;
+          }
+          const nextCount = existing.count + 1;
+          const lockedUntil = nextCount >= maxAttempts ? now + LOGIN_WINDOW_MS : undefined;
+          const expiresAt = Math.max(
+            existing.firstRequestTime + LOGIN_WINDOW_MS,
+            lockedUntil ?? 0
+          );
+          const updated: RateLimitRecord = {
+            count: nextCount,
+            firstRequestTime: existing.firstRequestTime,
             expiresAt,
             ttlAt: new Date(expiresAt),
+            ...(lockedUntil ? { lockedUntil } : {}),
           };
-          tx.set(docRef, fresh);
-          return fresh;
-        }
-        const nextCount = existing.count + 1;
-        const lockedUntil = nextCount >= maxAttempts ? now + LOGIN_WINDOW_MS : undefined;
-        const expiresAt = Math.max(
-          existing.firstRequestTime + LOGIN_WINDOW_MS,
-          lockedUntil ?? 0
-        );
-        const updated: RateLimitRecord = {
-          count: nextCount,
-          firstRequestTime: existing.firstRequestTime,
-          expiresAt,
-          ttlAt: new Date(expiresAt),
-          ...(lockedUntil ? { lockedUntil } : {}),
-        };
-        tx.set(docRef, updated, { merge: true });
-        return updated;
-      });
+          tx.set(docRef, updated, { merge: true });
+          return updated;
+        }),
+        "rate-limit.incrementBucket"
+      );
       store.set(bucketKey, nextRec);
       return;
-    } catch {
+    } catch (err) {
+      tripDevFirestoreBreaker("rate-limit.incrementBucket", err);
       // Fall back to local memory mirror if Firestore transiently unavailable
     }
   }
@@ -471,11 +494,18 @@ export async function recordLoginAttempt(
   if (isSuccessful) {
     store.delete(key);
     if (emailKey) store.delete(emailKey);
-    if (adminDb) {
+    const dbClear = getActiveAdminDb();
+    if (dbClear) {
       await Promise.all([
-        adminDb.collection(RATE_LIMIT_COLLECTION).doc(hashRateLimitKey(key)).delete().catch(() => {}),
+        withDevFirestoreTimeout(
+          dbClear.collection(RATE_LIMIT_COLLECTION).doc(hashRateLimitKey(key)).delete(),
+          "rate-limit.clearIp"
+        ).catch(() => {}),
         emailKey
-          ? adminDb.collection(RATE_LIMIT_COLLECTION).doc(hashRateLimitKey(emailKey)).delete().catch(() => {})
+          ? withDevFirestoreTimeout(
+              dbClear.collection(RATE_LIMIT_COLLECTION).doc(hashRateLimitKey(emailKey)).delete(),
+              "rate-limit.clearEmail"
+            ).catch(() => {})
           : Promise.resolve(),
       ]);
     }

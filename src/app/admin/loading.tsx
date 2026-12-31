@@ -1,14 +1,10 @@
 import React from "react";
-import { BrandLoader } from "@/components/shared/BrandLoader";
 
 export default function AdminLoading() {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#F8FAFC] p-6">
-      <BrandLoader
-        size="lg"
-        label="MAKKAL AI Admin"
-        sublabel="Loading management console..."
-      />
-    </div>
+    <div
+      aria-hidden="true"
+      className="fixed top-0 left-0 right-0 z-50 h-[2.5px] bg-gradient-to-r from-[#0066CC] via-[#FFB800] to-[#0066CC] animate-pulse pointer-events-none"
+    />
   );
 }

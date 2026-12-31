@@ -10,6 +10,8 @@
   --accent: #FFB800;
   --success: #16A34A;
   --slate-text: #1E293B;
+  --font-inter: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-noto-tamil: "Noto Sans Tamil", "Nirmala UI", "Latha", system-ui, sans-serif;
 }
 
 html {

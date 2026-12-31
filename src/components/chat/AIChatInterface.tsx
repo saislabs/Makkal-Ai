@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { ChatMessage } from "@/types/chat";
 import { getAIResponse } from "@/data/mock";
-import { BrandLoader } from "@/components/shared/BrandLoader";
 import { getClientAppCheckHeaders } from "@/lib/firebase/app-check-client";
 import { sanitizeUrl } from "@/lib/security/sanitize";
 import {
@@ -489,7 +488,6 @@ export const AIChatInterface: React.FC<AIChatInterfaceProps> = ({
 
           {isTyping && (
             <div role="status" aria-live="polite" className="flex items-center space-x-3 text-slate-600 text-xs">
-              <BrandLoader size="sm" />
               <div className="flex items-center space-x-1 bg-white border border-slate-200 px-4 py-2.5 rounded-2xl shadow-sm">
                 <span className="w-2 h-2 rounded-full bg-slate-400 animate-bounce" />
                 <span className="w-2 h-2 rounded-full bg-slate-400 animate-bounce [animation-delay:0.2s]" />

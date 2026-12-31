@@ -75,6 +75,8 @@ const serviceCoreFields = {
   steps: z.array(applicationStepItemSchema).max(30).optional(),
   portal_name_en: z.string().trim().max(200).optional(),
   portal_name_ta: z.string().trim().max(240).optional(),
+  age_criteria: z.string().trim().max(200).optional(),
+  income_criteria: z.string().trim().max(200).optional(),
   is_popular: z.boolean().optional(),
   icon_name: z.string().trim().max(50).optional(),
   verification_date: z.string().trim().max(40).optional(),

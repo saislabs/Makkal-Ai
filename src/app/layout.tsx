@@ -1,24 +1,16 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_Tamil } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { NavigationProgress } from "@/components/shared/NavigationProgress";
+import { SiteTelemetryTracker } from "@/components/shared/SiteTelemetryTracker";
 import { safeJsonLd } from "@/lib/security/sanitize";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const notoTamil = Noto_Sans_Tamil({
-  subsets: ["tamil", "latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-noto-tamil",
-  display: "swap",
-});
-
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://makkal-ai.vercel.app";
+const RAW_GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || "";
+const GA_MEASUREMENT_ID = /^G-[A-Z0-9]{4,20}$/i.test(RAW_GA_ID) ? RAW_GA_ID : "";
+const GSC_VERIFICATION = process.env.NEXT_PUBLIC_GSC_VERIFICATION?.trim() || "";
+const BING_VERIFICATION = process.env.NEXT_PUBLIC_BING_VERIFICATION?.trim() || "";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -42,6 +34,15 @@ export const metadata: Metadata = {
   authors: [{ name: "SAISNOVA Technologies" }],
   alternates: {
     canonical: "/",
+    languages: {
+      "ta-IN": `${SITE_URL}/ta`,
+      "en-IN": `${SITE_URL}/en`,
+      "x-default": SITE_URL,
+    },
+  },
+  verification: {
+    ...(GSC_VERIFICATION ? { google: GSC_VERIFICATION } : {}),
+    ...(BING_VERIFICATION ? { other: { "msvalidate.01": BING_VERIFICATION } } : {}),
   },
   openGraph: {
     type: "website",
@@ -107,7 +108,6 @@ export default function RootLayout({
   return (
     <html
       lang="ta"
-      className={`${inter.variable} ${notoTamil.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-screen flex flex-col bg-[#FAFAFC] text-[#1E293B]">
@@ -121,8 +121,20 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }}
         />
+        {GA_MEASUREMENT_ID && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_MEASUREMENT_ID)}`}
+              strategy="afterInteractive"
+            />
+            <Script id="makkal-ai-ga4" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${GA_MEASUREMENT_ID}', { anonymize_ip: true });`}
+            </Script>
+          </>
+        )}
         <LanguageProvider>
           <NavigationProgress />
+          <SiteTelemetryTracker />
           {children}
         </LanguageProvider>
       </body>

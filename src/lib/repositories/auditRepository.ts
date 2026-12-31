@@ -1,9 +1,10 @@
 import crypto from "node:crypto";
-import { adminDb } from "@/lib/firebase/admin";
 import {
   assertFirestoreForProduction,
+  getActiveAdminDb,
   handleFirestoreError,
   stripUndefined,
+  withDevFirestoreTimeout,
 } from "./firestore-helpers";
 
 export type AuditActionType =
@@ -49,9 +50,13 @@ export class AuditRepository {
 
     assertFirestoreForProduction("AuditRepository.log");
 
-    if (adminDb) {
+    const dbLog = getActiveAdminDb();
+    if (dbLog) {
       try {
-        await adminDb.collection("auditLogs").doc(fullEntry.id).set(fullEntry);
+        await withDevFirestoreTimeout(
+          dbLog.collection("auditLogs").doc(fullEntry.id).set(fullEntry),
+          "AuditRepository.log"
+        );
         return;
       } catch (err) {
         handleFirestoreError("AuditRepository.log", err);
@@ -64,9 +69,13 @@ export class AuditRepository {
   static async list(limit = 50): Promise<AuditLogEntry[]> {
     assertFirestoreForProduction("AuditRepository.list");
 
-    if (adminDb) {
+    const dbList = getActiveAdminDb();
+    if (dbList) {
       try {
-        const snap = await adminDb.collection("auditLogs").orderBy("timestamp", "desc").limit(limit).get();
+        const snap = await withDevFirestoreTimeout(
+          dbList.collection("auditLogs").orderBy("timestamp", "desc").limit(limit).get(),
+          "AuditRepository.list"
+        );
         return snap.docs.map((doc) => doc.data() as AuditLogEntry);
       } catch (err) {
         handleFirestoreError("AuditRepository.list", err);

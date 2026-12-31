@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { ServiceRepository } from "@/lib/repositories/serviceRepository";
 import { serviceUpdateSchema } from "@/lib/validations/schemas";
 import {
@@ -141,6 +142,9 @@ export async function PUT(req: NextRequest, { params }: Context) {
       return apiNotFound(`Service with ID ${id} not found`);
     }
 
+    revalidatePath("/");
+    revalidatePath("/services");
+    revalidatePath("/book");
     return apiSuccess(updated, "Service updated successfully");
   } catch (err: any) {
     return apiServerError("Failed to update service", err?.message);
@@ -169,6 +173,9 @@ export async function DELETE(req: NextRequest, { params }: Context) {
       return apiNotFound(`Service with ID ${id} not found or could not be deleted`);
     }
 
+    revalidatePath("/");
+    revalidatePath("/services");
+    revalidatePath("/book");
     return apiSuccess({ deletedId: id }, "Service deleted successfully");
   } catch (err: any) {
     return apiServerError("Failed to delete service", err?.message);

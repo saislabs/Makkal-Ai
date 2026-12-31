@@ -8,8 +8,9 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { FormField } from "@/components/shared/FormField";
-import { GovernmentService } from "@/types/service";
-import { AlertCircle } from "lucide-react";
+import { GovernmentService, DocumentRequirement, ServiceCategory } from "@/types/service";
+import { CORE_SERVICE_CATEGORIES, filterCustomAdminCategories } from "@/lib/services/category-taxonomy";
+import { AlertCircle, Plus, Trash2 } from "lucide-react";
 
 interface ServiceEditorModalProps {
   isOpen: boolean;
@@ -27,6 +28,22 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [eligibilityEnText, setEligibilityEnText] = useState("");
   const [eligibilityTaText, setEligibilityTaText] = useState("");
+  const [ageCriteria, setAgeCriteria] = useState("");
+  const [incomeCriteria, setIncomeCriteria] = useState("");
+  const [requiredDocs, setRequiredDocs] = useState<DocumentRequirement[]>([]);
+  const [adminCategories, setAdminCategories] = useState<ServiceCategory[]>([]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    fetch("/api/admin/categories", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.success && Array.isArray(j.data)) {
+          setAdminCategories(j.data);
+        }
+      })
+      .catch(() => {});
+  }, [isOpen]);
 
   const {
     register,
@@ -61,6 +78,13 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
     if (service) {
       setEligibilityEnText((service.eligibility_en || []).join("\n"));
       setEligibilityTaText((service.eligibility_ta || []).join("\n"));
+      setAgeCriteria(service.age_criteria || "");
+      setIncomeCriteria(service.income_criteria || "");
+      setRequiredDocs(
+        Array.isArray(service.required_documents)
+          ? service.required_documents.map((d) => ({ ...d }))
+          : []
+      );
       reset({
         title_en: service.title_en,
         title_ta: service.title_ta,
@@ -83,6 +107,18 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
     } else {
       setEligibilityEnText("Permanent resident of Tamil Nadu");
       setEligibilityTaText("தமிழ்நாட்டில் நிரந்தரமாக வசிப்பவராக இருத்தல்");
+      setAgeCriteria("");
+      setIncomeCriteria("");
+      setRequiredDocs([
+        {
+          id: `doc-${Date.now()}`,
+          name_en: "Aadhaar Card",
+          name_ta: "ஆதார் அட்டை",
+          mandatory: true,
+          description_en: "Clear PDF/JPEG copy under 200KB",
+          description_ta: "200KB-க்குள் தெளிவான நகல்",
+        },
+      ]);
       reset({
         title_en: "",
         title_ta: "",
@@ -133,6 +169,17 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
         .map((s) => s.trim())
         .filter((s) => s.length >= 2);
 
+      const cleanedDocs = requiredDocs
+        .filter((d) => d.name_en.trim() && d.name_ta.trim())
+        .map((d, idx) => ({
+          id: d.id || `doc-${idx + 1}`,
+          name_en: d.name_en.trim(),
+          name_ta: d.name_ta.trim(),
+          mandatory: Boolean(d.mandatory),
+          description_en: d.description_en?.trim() || "",
+          description_ta: d.description_ta?.trim() || "",
+        }));
+
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
@@ -140,6 +187,9 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
           ...data,
           fee_en: feeEn,
           fee_ta: feeTa,
+          ...(ageCriteria.trim() ? { age_criteria: ageCriteria.trim() } : {}),
+          ...(incomeCriteria.trim() ? { income_criteria: incomeCriteria.trim() } : {}),
+          ...(cleanedDocs.length > 0 ? { required_documents: cleanedDocs } : {}),
           ...(parsedEligEn.length > 0 ? { eligibility_en: parsedEligEn } : {}),
           ...(parsedEligTa.length > 0 ? { eligibility_ta: parsedEligTa } : {}),
         }),
@@ -202,8 +252,16 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
               {...register("category_id")}
               className="w-full h-11 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-secondary"
             >
-              <option value="services">Certificates & Citizen Services</option>
-              <option value="schemes">Welfare Schemes</option>
+              {CORE_SERVICE_CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.num}. {c.title_en} ({c.title_ta})
+                </option>
+              ))}
+              {filterCustomAdminCategories(adminCategories).map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  ★ {cat.name_en} {cat.name_ta ? `(${cat.name_ta})` : ""}
+                </option>
+              ))}
             </select>
           </FormField>
         </div>
@@ -292,6 +350,127 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
               className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
             />
           </FormField>
+        </div>
+
+        {/* Age & Income Criteria */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField label="Age Criteria (for Eligibility Poll)">
+            <Input
+              value={ageCriteria}
+              onChange={(e) => setAgeCriteria(e.target.value)}
+              placeholder="e.g. 18 years and above"
+            />
+          </FormField>
+          <FormField label="Income Criteria (for Eligibility Poll)">
+            <Input
+              value={incomeCriteria}
+              onChange={(e) => setIncomeCriteria(e.target.value)}
+              placeholder="e.g. Family income under ₹2,50,000/year"
+            />
+          </FormField>
+        </div>
+
+        {/* Admin Required Documents Builder */}
+        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-extrabold text-slate-900">
+                Required Documents Checklist (Shown to Customers)
+              </div>
+              <div className="text-[11px] text-slate-500">
+                Add mandatory & optional documents citizens see when tapping this service
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setRequiredDocs((prev) => [
+                  ...prev,
+                  {
+                    id: `doc-${Date.now()}-${prev.length + 1}`,
+                    name_en: "",
+                    name_ta: "",
+                    mandatory: true,
+                    description_en: "",
+                    description_ta: "",
+                  },
+                ])
+              }
+              className="px-3 py-1.5 rounded-lg bg-[#07152D] text-white text-[11px] font-bold inline-flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Document</span>
+            </button>
+          </div>
+
+          <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+            {requiredDocs.map((doc, idx) => (
+              <div
+                key={doc.id || idx}
+                className="p-3 rounded-xl bg-white border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+              >
+                <input
+                  type="text"
+                  placeholder="Document Name (EN)"
+                  value={doc.name_en}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setRequiredDocs((prev) =>
+                      prev.map((d, i) => (i === idx ? { ...d, name_en: v } : d))
+                    );
+                  }}
+                  className="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="ஆவணப் பெயர் (தமிழ்)"
+                  value={doc.name_ta}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setRequiredDocs((prev) =>
+                      prev.map((d, i) => (i === idx ? { ...d, name_ta: v } : d))
+                    );
+                  }}
+                  className="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Scan note / spec"
+                  value={doc.description_en}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setRequiredDocs((prev) =>
+                      prev.map((d, i) => (i === idx ? { ...d, description_en: v, description_ta: v } : d))
+                    );
+                  }}
+                  className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                />
+                <label className="sm:col-span-1 flex items-center gap-1 text-[10px] font-bold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={doc.mandatory}
+                    onChange={(e) => {
+                      const v = e.target.checked;
+                      setRequiredDocs((prev) =>
+                        prev.map((d, i) => (i === idx ? { ...d, mandatory: v } : d))
+                      );
+                    }}
+                  />
+                  <span>Req</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setRequiredDocs((prev) => prev.filter((_, i) => i !== idx))
+                  }
+                  className="sm:col-span-1 p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 justify-self-end"
+                  title="Remove document"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Official URL & Reference */}

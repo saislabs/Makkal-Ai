@@ -1,12 +1,13 @@
 import crypto from "node:crypto";
-import { adminDb } from "@/lib/firebase/admin";
 import { ServiceRepository } from "./serviceRepository";
 import {
   assertFirestoreForProduction,
+  getActiveAdminDb,
   handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
+  withDevFirestoreTimeout,
 } from "./firestore-helpers";
 
 export interface DepartmentRecord {
@@ -46,10 +47,11 @@ export class DepartmentRepository {
   static async list(): Promise<DepartmentRecord[]> {
     assertFirestoreForProduction("DepartmentRepository.list");
     let depts = inMemoryDepartments;
-    if (adminDb) {
+    const db = getActiveAdminDb();
+    if (db) {
       try {
         const [snap, initialized] = await Promise.all([
-          adminDb.collection("departments").get(),
+          withDevFirestoreTimeout(db.collection("departments").get(), "DepartmentRepository.list"),
           isCollectionInitialized("departments"),
         ]);
         if (!snap.empty || initialized) {
@@ -87,9 +89,17 @@ export class DepartmentRepository {
     assertFirestoreForProduction("DepartmentRepository.create");
     const id = "dept-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
     const newDept: DepartmentRecord = stripUndefined({ ...data, id });
-    if (adminDb) {
-      await adminDb.collection("departments").doc(id).set(newDept);
-      await markCollectionInitialized("departments");
+    const dbCreate = getActiveAdminDb();
+    if (dbCreate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbCreate.collection("departments").doc(id).set(newDept),
+          "DepartmentRepository.create"
+        );
+        await markCollectionInitialized("departments");
+      } catch (err) {
+        handleFirestoreError("DepartmentRepository.create", err);
+      }
     }
     inMemoryDepartments.push(newDept);
     return newDept;
@@ -99,9 +109,17 @@ export class DepartmentRepository {
     const existing = await this.getById(id);
     if (!existing) return null;
     const updated = stripUndefined({ ...existing, ...data, id });
-    if (adminDb) {
-      await adminDb.collection("departments").doc(id).set(updated, { merge: true });
-      await markCollectionInitialized("departments");
+    const dbUpdate = getActiveAdminDb();
+    if (dbUpdate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbUpdate.collection("departments").doc(id).set(updated, { merge: true }),
+          "DepartmentRepository.update"
+        );
+        await markCollectionInitialized("departments");
+      } catch (err) {
+        handleFirestoreError("DepartmentRepository.update", err);
+      }
     }
     inMemoryDepartments = inMemoryDepartments.map((d) => (d.id === id ? updated : d));
     return updated;
@@ -109,9 +127,17 @@ export class DepartmentRepository {
 
   static async delete(id: string): Promise<boolean> {
     assertFirestoreForProduction("DepartmentRepository.delete");
-    if (adminDb) {
-      await adminDb.collection("departments").doc(id).delete();
-      await markCollectionInitialized("departments");
+    const dbDelete = getActiveAdminDb();
+    if (dbDelete) {
+      try {
+        await withDevFirestoreTimeout(
+          dbDelete.collection("departments").doc(id).delete(),
+          "DepartmentRepository.delete"
+        );
+        await markCollectionInitialized("departments");
+      } catch (err) {
+        handleFirestoreError("DepartmentRepository.delete", err);
+      }
     }
     inMemoryDepartments = inMemoryDepartments.filter((d) => d.id !== id);
     return true;

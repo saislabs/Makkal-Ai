@@ -2,7 +2,7 @@ import React from "react";
 import { SchemesDirectoryClient } from "@/components/public/SchemesDirectoryClient";
 import { getPublicSchemesCatalog } from "@/lib/services/public-catalog";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function SchemesPage() {
   let initialSchemes;

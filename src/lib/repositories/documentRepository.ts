@@ -1,11 +1,12 @@
 import crypto from "node:crypto";
-import { adminDb } from "@/lib/firebase/admin";
 import {
   assertFirestoreForProduction,
+  getActiveAdminDb,
   handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
+  withDevFirestoreTimeout,
 } from "./firestore-helpers";
 
 export interface DocumentRecord {
@@ -34,10 +35,11 @@ let inMemoryDocuments = [...DEFAULT_DOCUMENTS];
 export class DocumentRepository {
   static async list(): Promise<DocumentRecord[]> {
     assertFirestoreForProduction("DocumentRepository.list");
-    if (adminDb) {
+    const db = getActiveAdminDb();
+    if (db) {
       try {
         const [snap, initialized] = await Promise.all([
-          adminDb.collection("documents").get(),
+          withDevFirestoreTimeout(db.collection("documents").get(), "DocumentRepository.list"),
           isCollectionInitialized("documents"),
         ]);
         if (!snap.empty || initialized) {
@@ -59,9 +61,17 @@ export class DocumentRepository {
     assertFirestoreForProduction("DocumentRepository.create");
     const id = "doc-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
     const newDoc: DocumentRecord = stripUndefined({ ...data, id });
-    if (adminDb) {
-      await adminDb.collection("documents").doc(id).set(newDoc);
-      await markCollectionInitialized("documents");
+    const dbCreate = getActiveAdminDb();
+    if (dbCreate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbCreate.collection("documents").doc(id).set(newDoc),
+          "DocumentRepository.create"
+        );
+        await markCollectionInitialized("documents");
+      } catch (err) {
+        handleFirestoreError("DocumentRepository.create", err);
+      }
     }
     inMemoryDocuments.push(newDoc);
     return newDoc;
@@ -71,9 +81,17 @@ export class DocumentRepository {
     const existing = await this.getById(id);
     if (!existing) return null;
     const updated = stripUndefined({ ...existing, ...data, id });
-    if (adminDb) {
-      await adminDb.collection("documents").doc(id).set(updated, { merge: true });
-      await markCollectionInitialized("documents");
+    const dbUpdate = getActiveAdminDb();
+    if (dbUpdate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbUpdate.collection("documents").doc(id).set(updated, { merge: true }),
+          "DocumentRepository.update"
+        );
+        await markCollectionInitialized("documents");
+      } catch (err) {
+        handleFirestoreError("DocumentRepository.update", err);
+      }
     }
     inMemoryDocuments = inMemoryDocuments.map((d) => (d.id === id ? updated : d));
     return updated;
@@ -81,9 +99,17 @@ export class DocumentRepository {
 
   static async delete(id: string): Promise<boolean> {
     assertFirestoreForProduction("DocumentRepository.delete");
-    if (adminDb) {
-      await adminDb.collection("documents").doc(id).delete();
-      await markCollectionInitialized("documents");
+    const dbDelete = getActiveAdminDb();
+    if (dbDelete) {
+      try {
+        await withDevFirestoreTimeout(
+          dbDelete.collection("documents").doc(id).delete(),
+          "DocumentRepository.delete"
+        );
+        await markCollectionInitialized("documents");
+      } catch (err) {
+        handleFirestoreError("DocumentRepository.delete", err);
+      }
     }
     inMemoryDocuments = inMemoryDocuments.filter((d) => d.id !== id);
     return true;

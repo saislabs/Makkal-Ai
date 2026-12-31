@@ -149,5 +149,45 @@ service cloud.firestore {
     match /aiMetrics/{docId} {
       allow read, write: if false;
     }
+    // -------------------------------------------------------------------------
+    // 7. CSC CENTERS & SLOT BOOKINGS (SERVER-MANAGED VIA ADMIN SDK APIS)
+    // -------------------------------------------------------------------------
+    match /cscCenters/{centerId} {
+      allow read: if (resource.data.approvalStatus == "approved") || isAdmin();
+      allow write: if false; // Routed strictly through Next.js API routes
+    }
+
+    match /cscBookings/{bookingId} {
+      allow read: if isAdmin();
+      allow write: if false; // Atomic slot locking handled via Admin SDK transactions
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. PUBLIC SEO CONTENT MODULES (JOBS, SCHOLARSHIPS, DOCS, GUIDES, DISTRICTS)
+    // -------------------------------------------------------------------------
+    match /jobs/{jobId} {
+      allow read: if (resource.data.status != "draft") || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /scholarships/{scholId} {
+      allow read: if (resource.data.status == "published") || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /documentGuides/{docId} {
+      allow read: if (resource.data.status == "published") || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /guides/{guideId} {
+      allow read: if (resource.data.status == "published") || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /districts/{districtId} {
+      allow read: if (resource.data.status == "published") || isAdmin();
+      allow write: if isAdmin();
+    }
   }
 }

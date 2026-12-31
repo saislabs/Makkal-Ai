@@ -1,5 +1,8 @@
 import { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { ServiceRepository } from "@/lib/repositories/serviceRepository";
+import { CategoryRepository } from "@/lib/repositories/categoryRepository";
+import { CORE_SERVICE_CATEGORIES } from "@/lib/services/category-taxonomy";
 import { serviceFormSchema } from "@/lib/validations/schemas";
 import { apiSuccess, apiServerError } from "@/lib/api-response";
 import {
@@ -73,6 +76,17 @@ export async function POST(req: NextRequest) {
         ? "draft"
         : "pending_verification";
 
+    const matchedCategory = await CategoryRepository.getById(payload.category_id);
+    const coreCategory = CORE_SERVICE_CATEGORIES.find((c) => c.id === payload.category_id);
+    const categoryEn =
+      matchedCategory?.name_en ||
+      coreCategory?.title_en ||
+      (payload.category_id === "schemes" ? "Welfare Schemes" : "Government Services");
+    const categoryTa =
+      matchedCategory?.name_ta ||
+      coreCategory?.title_ta ||
+      (payload.category_id === "schemes" ? "நலத்திட்டங்கள்" : "அரசு சேவைகள்");
+
     const newService = await ServiceRepository.create(
       {
         ...payload,
@@ -91,8 +105,8 @@ export async function POST(req: NextRequest) {
         source_reference: sanitizeText(payload.source_reference),
         status: safeStatus,
         slug,
-        category_en: payload.category_id === "schemes" ? "Welfare Schemes" : "Revenue & Certificates",
-        category_ta: payload.category_id === "schemes" ? "நலத்திட்டங்கள்" : "வருவாய் & சான்றிதழ்கள்",
+        category_en: categoryEn,
+        category_ta: categoryTa,
         eligibility_en: payload.eligibility_en?.length
           ? payload.eligibility_en.map((e) => sanitizeText(e)).filter(Boolean)
           : ["Permanent resident of Tamil Nadu"],
@@ -150,6 +164,9 @@ export async function POST(req: NextRequest) {
       admin.uid
     );
 
+    revalidatePath("/");
+    revalidatePath("/services");
+    revalidatePath("/book");
     return apiSuccess(newService, "Service created successfully", undefined, 201);
   } catch (err: any) {
     return apiServerError("Failed to create service", err?.message);

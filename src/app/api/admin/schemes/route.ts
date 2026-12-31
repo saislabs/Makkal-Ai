@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { SchemeRepository } from "@/lib/repositories/schemeRepository";
 import { schemeFormSchema } from "@/lib/validations/schemas";
 import { apiSuccess, apiServerError } from "@/lib/api-response";
@@ -93,6 +94,9 @@ export async function POST(req: NextRequest) {
       admin.uid
     );
 
+    revalidatePath("/");
+    revalidatePath("/schemes");
+    revalidatePath("/book");
     return apiSuccess(newScheme, "Scheme created successfully", undefined, 201);
   } catch (err: any) {
     return apiServerError("Failed to create scheme", err?.message);

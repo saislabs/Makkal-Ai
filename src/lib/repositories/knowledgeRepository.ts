@@ -1,12 +1,13 @@
 import crypto from "node:crypto";
-import { adminDb } from "@/lib/firebase/admin";
 import { SUGGESTED_QUESTIONS } from "@/data/mock";
 import {
   assertFirestoreForProduction,
+  getActiveAdminDb,
   handleFirestoreError,
   isCollectionInitialized,
   markCollectionInitialized,
   stripUndefined,
+  withDevFirestoreTimeout,
 } from "./firestore-helpers";
 
 export interface KnowledgeRecord {
@@ -66,10 +67,11 @@ let inMemoryKnowledge = [...INITIAL_KNOWLEDGE_RECORDS];
 export class KnowledgeRepository {
   static async list(): Promise<KnowledgeRecord[]> {
     assertFirestoreForProduction("KnowledgeRepository.list");
-    if (adminDb) {
+    const db = getActiveAdminDb();
+    if (db) {
       try {
         const [snap, initialized] = await Promise.all([
-          adminDb.collection("knowledgeBase").get(),
+          withDevFirestoreTimeout(db.collection("knowledgeBase").get(), "KnowledgeRepository.list"),
           isCollectionInitialized("knowledgeBase"),
         ]);
         if (!snap.empty || initialized) {
@@ -116,11 +118,18 @@ export class KnowledgeRepository {
 
   static async getById(id: string): Promise<KnowledgeRecord | null> {
     assertFirestoreForProduction("KnowledgeRepository.getById");
-    if (adminDb) {
+    const dbById = getActiveAdminDb();
+    if (dbById) {
       try {
         const [doc, probe, initialized] = await Promise.all([
-          adminDb.collection("knowledgeBase").doc(id).get(),
-          adminDb.collection("knowledgeBase").limit(1).get(),
+          withDevFirestoreTimeout(
+            dbById.collection("knowledgeBase").doc(id).get(),
+            "KnowledgeRepository.getById"
+          ),
+          withDevFirestoreTimeout(
+            dbById.collection("knowledgeBase").limit(1).get(),
+            "KnowledgeRepository.getById.probe"
+          ),
           isCollectionInitialized("knowledgeBase"),
         ]);
         if (doc.exists) return doc.data() as KnowledgeRecord;
@@ -136,9 +145,17 @@ export class KnowledgeRepository {
     assertFirestoreForProduction("KnowledgeRepository.create");
     const id = "kb-" + Date.now() + "-" + crypto.randomUUID().slice(0, 6);
     const newRecord: KnowledgeRecord = stripUndefined({ ...data, id });
-    if (adminDb) {
-      await adminDb.collection("knowledgeBase").doc(id).set(newRecord);
-      await markCollectionInitialized("knowledgeBase");
+    const dbCreate = getActiveAdminDb();
+    if (dbCreate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbCreate.collection("knowledgeBase").doc(id).set(newRecord),
+          "KnowledgeRepository.create"
+        );
+        await markCollectionInitialized("knowledgeBase");
+      } catch (err) {
+        handleFirestoreError("KnowledgeRepository.create", err);
+      }
     }
     inMemoryKnowledge.unshift(newRecord);
     return newRecord;
@@ -149,9 +166,17 @@ export class KnowledgeRepository {
     if (!existing) return null;
 
     const updated: KnowledgeRecord = stripUndefined({ ...existing, ...data, id });
-    if (adminDb) {
-      await adminDb.collection("knowledgeBase").doc(id).set(updated, { merge: true });
-      await markCollectionInitialized("knowledgeBase");
+    const dbUpdate = getActiveAdminDb();
+    if (dbUpdate) {
+      try {
+        await withDevFirestoreTimeout(
+          dbUpdate.collection("knowledgeBase").doc(id).set(updated, { merge: true }),
+          "KnowledgeRepository.update"
+        );
+        await markCollectionInitialized("knowledgeBase");
+      } catch (err) {
+        handleFirestoreError("KnowledgeRepository.update", err);
+      }
     }
     inMemoryKnowledge = inMemoryKnowledge.map((k) => (k.id === id ? updated : k));
     return updated;
@@ -161,9 +186,17 @@ export class KnowledgeRepository {
     const existing = await this.getById(id);
     if (!existing) return false;
 
-    if (adminDb) {
-      await adminDb.collection("knowledgeBase").doc(id).delete();
-      await markCollectionInitialized("knowledgeBase");
+    const dbDelete = getActiveAdminDb();
+    if (dbDelete) {
+      try {
+        await withDevFirestoreTimeout(
+          dbDelete.collection("knowledgeBase").doc(id).delete(),
+          "KnowledgeRepository.delete"
+        );
+        await markCollectionInitialized("knowledgeBase");
+      } catch (err) {
+        handleFirestoreError("KnowledgeRepository.delete", err);
+      }
     }
     inMemoryKnowledge = inMemoryKnowledge.filter((k) => k.id !== id);
     return true;

@@ -5,7 +5,9 @@ import { sanitizeUrl } from "@/lib/security/sanitize";
 import Link from "next/link";
 import { Header } from "@/components/public/Header";
 import { Footer } from "@/components/public/Footer";
-import { BrandLoader } from "@/components/shared/BrandLoader";
+import { PollReadinessChecker } from "@/components/shared/PollReadinessChecker";
+import { CscSlotBookingWidget } from "@/components/shared/CscSlotBookingWidget";
+import { schemeToGovernmentService } from "@/lib/services/scheme-adapter";
 import { buttonVariants } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useLanguage } from "@/context/LanguageContext";
@@ -32,6 +34,7 @@ export function SchemeDetailClient({ slug, initialScheme }: SchemeDetailClientPr
 
   const [scheme, setScheme] = useState<GovernmentScheme | null>(initialScheme ?? null);
   const [isLoading, setIsLoading] = useState(!hasSsrResolution);
+  const [showBookingSection, setShowBookingSection] = useState(false);
 
   useEffect(() => {
     if (hasSsrResolution || !slug) {
@@ -68,10 +71,14 @@ export function SchemeDetailClient({ slug, initialScheme }: SchemeDetailClientPr
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col bg-[#FAFAFC]">
+      <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
         <Header />
-        <main id="main-content" className="flex-1 flex items-center justify-center p-8">
-          <BrandLoader size="lg" label="MAKKAL AI" sublabel="Loading scheme guidelines..." />
+        <main id="main-content" className="flex-1 py-10">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 animate-pulse">
+            <div className="h-8 w-2/3 bg-slate-200 rounded-xl" />
+            <div className="h-4 w-1/2 bg-slate-200 rounded" />
+            <div className="h-64 bg-white border border-slate-200 rounded-3xl" />
+          </div>
         </main>
         <Footer />
       </div>
@@ -247,6 +254,39 @@ export function SchemeDetailClient({ slug, initialScheme }: SchemeDetailClientPr
                 <span>{language === "ta" ? "AI உதவியாளரிடம் கேளுங்கள்" : "Ask AI Assistant"}</span>
               </Link>
             </div>
+          </section>
+
+          {/* Poll-Style Scheme Eligibility & Documents Checker -> Free CSC Slot Booking */}
+          <section className="space-y-4">
+            <PollReadinessChecker
+              title={language === "ta" ? scheme.title_ta : scheme.title_en}
+              eligibilityRules={eligibilityList}
+              requiredDocuments={scheme.required_documents || []}
+              officialUrl={scheme.official_url}
+              bookCscHref={`/book?service=${encodeURIComponent(scheme.slug)}&kind=scheme`}
+              language={language}
+              onBookCscClick={() => setShowBookingSection(true)}
+            />
+
+            {showBookingSection && (
+              <div className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-amber-300 shadow-lg space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                    {language === "ta"
+                      ? "இலவச அருகிலுள்ள CSC மையம் ஸ்லாட் முன்பதிவு"
+                      : "Book Free Nearby CSC Center Slot"}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowBookingSection(false)}
+                    className="text-xs font-bold text-slate-500 hover:text-slate-900"
+                  >
+                    Hide ✕
+                  </button>
+                </div>
+                <CscSlotBookingWidget initialService={schemeToGovernmentService(scheme)} compact />
+              </div>
+            )}
           </section>
         </div>
       </main>

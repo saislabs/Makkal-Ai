@@ -10,7 +10,6 @@ import { Modal } from "@/components/ui/Modal";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { DataTable } from "@/components/admin/DataTable";
-import { BrandLoader } from "@/components/shared/BrandLoader";
 import { AdminFooter } from "@/components/admin/AdminFooter";
 import { GovernmentService } from "@/types/service";
 import { Button } from "@/components/ui/Button";
@@ -820,8 +819,10 @@ function ServicesContent() {
           )}
 
           {isLoading ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-10 flex flex-col items-center justify-center">
-              <BrandLoader size="md" label="MAKKAL AI" sublabel="Loading government service catalog..." />
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-3 animate-pulse">
+              {[0, 1, 2, 3, 4].map((n) => (
+                <div key={n} className="h-12 rounded-xl bg-slate-100" />
+              ))}
             </div>
           ) : (
             <DataTable
@@ -1133,17 +1134,7 @@ function ServicesContent() {
 
 export default function AdminServicesPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex h-screen items-center justify-center bg-[#F8FAFC] p-6">
-          <BrandLoader
-            size="lg"
-            label="MAKKAL AI Admin"
-            sublabel="Loading services console..."
-          />
-        </div>
-      }
-    >
+    <Suspense fallback={null}>
       <ServicesContent />
     </Suspense>
   );
