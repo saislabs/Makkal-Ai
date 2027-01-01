@@ -4,6 +4,7 @@ import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { NavigationProgress } from "@/components/shared/NavigationProgress";
 import { SiteTelemetryTracker } from "@/components/shared/SiteTelemetryTracker";
+import { MobileBottomNav } from "@/components/public/MobileBottomNav";
 import { safeJsonLd } from "@/lib/security/sanitize";
 
 export const viewport: Viewport = {
@@ -143,6 +144,7 @@ export default function RootLayout({
           <NavigationProgress />
           <SiteTelemetryTracker />
           {children}
+          <MobileBottomNav />
         </LanguageProvider>
       </body>
     </html>

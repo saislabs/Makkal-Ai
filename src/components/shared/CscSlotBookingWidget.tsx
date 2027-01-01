@@ -589,7 +589,7 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
   const activeStepPct = Math.round((activeStepMeta.num / progressSteps.length) * 100);
 
   return (
-    <div className={`space-y-4 ${compact ? "pb-2" : "pb-24 md:pb-0"}`}>
+    <div className={`space-y-4 ${compact ? "pb-2" : "pb-24 lg:pb-0"}`}>
       {/* In-App Booking Notifications */}
       <BookingNotificationBar
         notifications={notifications}
@@ -598,31 +598,39 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
         onClearAll={() => setNotifications([])}
       />
 
-      {/* Responsive Progress Indicator — Compact Native Bar on Mobile, 4-Step Track on Desktop */}
+      {/* Responsive Progress Indicator — App Numbered Stepper on Mobile & Tablet (< lg), Full Track on Desktop (lg+) */}
       <nav
         aria-label="Booking progress"
-        className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4"
+        className="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4"
       >
-        {/* Mobile Step Bar (zero horizontal overflow on narrow phones) */}
-        <div className="md:hidden space-y-2.5">
+        {/* Mobile & Tablet (< lg) App-Style Numbered Circle Stepper */}
+        <div className="lg:hidden space-y-2.5">
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-extrabold text-[#0B2D55]">
-              {isTa ? `படி ${activeStepMeta.num} / ${progressSteps.length}: ${activeStepMeta.ta}` : `Step ${activeStepMeta.num} of ${progressSteps.length}: ${activeStepMeta.en}`}
+              {isTa
+                ? `படி ${activeStepMeta.num} / ${progressSteps.length}`
+                : `Step ${activeStepMeta.num} of ${progressSteps.length}`}
             </span>
             {holdSecondsLeft > 0 && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFBEB] border border-[#E8A317] text-[#0B2D55] text-[11px] font-extrabold tabular-nums">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFFBEB] border border-[#E8A317] text-[#0B2D55] text-[11px] font-extrabold tabular-nums">
                 <Lock className="w-3 h-3 text-[#E8A317]" />
                 {formatSec(holdSecondsLeft)}
               </span>
             )}
           </div>
-          <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+
+          <div className="grid grid-cols-4 items-start relative">
+            {/* Connecting horizontal track */}
             <div
-              className="h-full bg-gradient-to-r from-[#1267C5] to-[#16A36A] rounded-full transition-all duration-300"
-              style={{ width: `${activeStepPct}%` }}
-            />
-          </div>
-          <div className="grid grid-cols-4 gap-1.5">
+              aria-hidden="true"
+              className="absolute top-4 left-[12.5%] right-[12.5%] h-[2px] bg-slate-200 z-0"
+            >
+              <div
+                className="h-full bg-[#1267C5] transition-all duration-300"
+                style={{ width: `${Math.max(0, ((activeStepMeta.num - 1) / (progressSteps.length - 1)) * 100)}%` }}
+              />
+            </div>
+
             {progressSteps.map((st) => {
               const active = wizardStep === st.id;
               const clickable =
@@ -631,30 +639,44 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
                 (st.id === 5 && Boolean(selectedSlot)) ||
                 (st.id === 6 && Boolean(selectedSlot) && customerName.trim().length >= 2);
               const mobileTaLabel =
-                st.id === 2 ? "மையம்" : st.id === 3 ? "நேரம்" : st.id === 5 ? "விவரம்" : "உறுதி";
+                st.id === 2 ? "மையம்" : st.id === 3 ? "தேதி & நேரம்" : st.id === 5 ? "விவரம்" : "உறுதி";
+              const mobileEnLabel =
+                st.id === 2 ? "Centre" : st.id === 3 ? "Date & Time" : st.id === 5 ? "Details" : "Review";
+
               return (
                 <button
                   key={st.id}
                   type="button"
                   disabled={!clickable}
                   onClick={() => clickable && setWizardStep(st.id)}
-                  className={`min-h-[38px] py-1.5 px-1 rounded-lg text-[10.5px] font-bold text-center leading-snug transition-all active:scale-95 ${
-                    active
-                      ? "bg-[#EAF3FF] text-[#0B2D55] ring-1 ring-[#1267C5]"
-                      : st.done
-                      ? "bg-emerald-50 text-[#16A36A]"
-                      : "text-slate-400"
-                  }`}
+                  className="relative z-10 flex flex-col items-center gap-1.5 text-center disabled:cursor-not-allowed"
                 >
-                  {st.num}. {isTa ? mobileTaLabel : st.en.split(" ")[0]}
+                  <span
+                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold transition-all shadow-xs ${
+                      active
+                        ? "bg-[#1267C5] text-white ring-4 ring-blue-100"
+                        : st.done
+                        ? "bg-[#16A36A] text-white"
+                        : "bg-slate-100 text-slate-500 border border-slate-300"
+                    }`}
+                  >
+                    {st.done && !active ? <Check className="w-4 h-4" /> : st.num}
+                  </span>
+                  <span
+                    className={`text-[10.5px] leading-tight font-bold ${
+                      active ? "text-[#0B2D55]" : st.done ? "text-[#16A36A]" : "text-slate-400"
+                    }`}
+                  >
+                    {isTa ? mobileTaLabel : mobileEnLabel}
+                  </span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Desktop 4-Step Track */}
-        <div className="hidden md:flex items-center justify-between gap-2">
+        {/* Desktop 4-Step Track (lg+) */}
+        <div className="hidden lg:flex items-center justify-between gap-2">
           {progressSteps.map((st, idx) => {
             const active = wizardStep === st.id;
             const clickable =
@@ -832,21 +854,48 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
           )}
 
           {!compact && currentService && (
-            <div className="lg:hidden p-3.5 rounded-2xl bg-white border border-blue-200 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#1267C5]">
-                  {isTa ? "தேர்ந்தெடுத்த சேவை" : "Selected Service"}
+            <div className="lg:hidden p-3.5 rounded-2xl bg-white border border-blue-200/90 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#EAF3FF] text-[#1267C5] flex items-center justify-center shrink-0">
+                    <CalendarCheck2 className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#1267C5]">
+                      {isTa ? "தேர்ந்தெடுத்த சேவை" : "Select Service"}
+                    </div>
+                    <div className="text-xs sm:text-sm font-extrabold text-[#0B2D55] truncate">
+                      {isTa ? currentService.title_ta : currentService.title_en}
+                    </div>
+                  </div>
                 </div>
-                <div className="text-xs font-extrabold text-[#0B2D55] truncate">
-                  {isTa ? currentService.title_ta : currentService.title_en}
-                </div>
+                {!initialService && services.length > 1 ? null : (
+                  <Link
+                    href="/services"
+                    className="shrink-0 text-[11px] font-bold text-[#1267C5] hover:underline"
+                  >
+                    {isTa ? "மாற்று" : "Change"}
+                  </Link>
+                )}
               </div>
-              <Link
-                href="/#live-catalog"
-                className="shrink-0 text-[11px] font-bold text-[#1267C5] hover:underline"
-              >
-                {isTa ? "மாற்று" : "Change"}
-              </Link>
+
+              {!initialService && services.length > 1 && (
+                <select
+                  aria-label={isTa ? "சேவையைத் தேர்ந்தெடு" : "Choose the service you need"}
+                  value={selectedServiceSlug}
+                  onChange={(e) => {
+                    setSelectedServiceSlug(e.target.value);
+                    setErrorMsg("");
+                  }}
+                  className="w-full h-11 px-3 rounded-xl border border-slate-300 bg-[#F8FAFC] text-xs sm:text-sm font-bold text-[#0B2D55] focus:outline-none focus:ring-2 focus:ring-[#1267C5]"
+                >
+                  {services.map((s) => (
+                    <option key={s.slug} value={s.slug}>
+                      {isTa ? s.title_ta : s.title_en}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
           )}
 
@@ -942,9 +991,9 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
         </div>
       </div>
 
-      {/* Mobile Sticky Bottom Continue Bar (standalone /book page only) */}
+      {/* Mobile & Tablet (< lg) Sticky Bottom Continue Bar (standalone /book page only) */}
       {!compact && (
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shadow-2xl">
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/98 backdrop-blur-md border-t border-slate-200 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shadow-[0_-4px_20px_rgba(11,45,85,0.1)]">
           <div className="min-w-0 text-xs">
             <div className="font-extrabold text-[#0B2D55] truncate">
               {selectedSlot
@@ -975,7 +1024,7 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
               submitting
             }
             onClick={handleMobilePrimaryAction}
-            className="min-h-[42px] px-4 py-2.5 rounded-xl bg-[#0B2D55] active:scale-95 disabled:opacity-50 text-white text-xs font-extrabold shrink-0 transition-all"
+            className="min-h-[44px] px-5 py-2.5 rounded-2xl bg-[#0066CC] hover:bg-[#0B2D55] active:scale-95 disabled:opacity-50 text-white text-xs sm:text-sm font-extrabold shrink-0 transition-all shadow-sm"
           >
             {wizardStep === 6
               ? submitting
@@ -985,6 +1034,10 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
                 : isTa
                 ? "உறுதிப்படுத்து"
                 : "Confirm"
+              : wizardStep === 3 && selectedSlot
+              ? isTa
+                ? "அடுத்து: விவரங்கள் →"
+                : "Next: Enter Details →"
               : isTa
               ? "தொடர்க →"
               : "Continue →"}

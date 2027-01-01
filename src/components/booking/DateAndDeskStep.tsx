@@ -61,6 +61,7 @@ export const DateAndDeskStep: React.FC<DateAndDeskStepProps> = ({
   const isTa = language === "ta";
   const [periodFilter, setPeriodFilter] = useState<"all" | "Morning" | "Afternoon" | "Evening">("all");
   const [showMonthView, setShowMonthView] = useState(false);
+  const [activeMobileSlot, setActiveMobileSlot] = useState<string | null>(null);
   const [nowIst, setNowIst] = useState(() => getNowIST());
   const [monthCursor, setMonthCursor] = useState(() => {
     const d = new Date();
@@ -256,24 +257,32 @@ export const DateAndDeskStep: React.FC<DateAndDeskStepProps> = ({
                   type="button"
                   disabled={disabled}
                   onClick={() => onChangeDate(d.date)}
-                  className={`snap-start min-w-[74px] sm:min-w-[82px] px-2.5 py-2 rounded-2xl border text-center transition-all active:scale-95 shrink-0 ${
+                  className={`snap-start min-w-[74px] sm:min-w-[84px] px-2.5 py-2.5 rounded-2xl border text-center transition-all active:scale-95 shrink-0 flex flex-col items-center ${
                     isSelected
-                      ? "bg-[#1267C5] text-white border-[#1267C5] shadow-md"
+                      ? "bg-[#EAF3FF] lg:bg-[#1267C5] text-[#0B2D55] lg:text-white border-[#1267C5] ring-1 ring-[#1267C5] shadow-sm"
                       : disabled
                       ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-70"
                       : "bg-white text-[#172B4D] border-slate-200 hover:border-[#008CFF]"
                   }`}
                 >
-                  <div className={`text-[10px] font-bold ${isSelected ? "text-amber-300" : "text-slate-500"}`}>
+                  <div className={`text-[10px] font-bold ${isSelected ? "text-[#1267C5] lg:text-amber-300" : "text-slate-500"}`}>
                     {dayLabel}
                   </div>
-                  <div className="text-base font-extrabold leading-tight mt-0.5">{dateNum}</div>
-                  <div className="text-[10px] font-semibold opacity-80">{monthLabel}</div>
+                  <div
+                    className={`mt-1 w-8 h-8 rounded-xl flex items-center justify-center text-sm font-extrabold leading-none ${
+                      isSelected
+                        ? "bg-[#1267C5] text-white lg:bg-transparent lg:text-white"
+                        : "text-[#0B2D55]"
+                    }`}
+                  >
+                    {dateNum}
+                  </div>
+                  <div className="text-[10px] font-semibold opacity-80 mt-0.5">{monthLabel}</div>
                   <div className="mt-1 flex items-center justify-center gap-1 text-[9px] font-extrabold">
                     <span
                       className={`w-1.5 h-1.5 rounded-full ${
                         isSelected
-                          ? "bg-white"
+                          ? "bg-[#1267C5] lg:bg-white"
                           : d.status === "available"
                           ? "bg-[#16A36A]"
                           : d.status === "limited"
@@ -522,12 +531,125 @@ export const DateAndDeskStep: React.FC<DateAndDeskStepProps> = ({
 
             <p className="text-[11px] font-bold text-[#1267C5]">
               {isTa
-                ? "பச்சை நிற கவுண்டர் பட்டனை (V1–V4) தொட்டால் 5 நிமிடம் லாக் ஆகி அடுத்த படிக்கு தானாகச் செல்லும்:"
-                : "Tap any green desk button (V1–V4) to lock your 5-min hold and proceed automatically:"}
+                ? "நேரத்தைத் தேர்ந்தெடுத்து பச்சை நிற கவுண்டர் இருக்கையை (V1–V4) தொட்டால் 5 நிமிடம் லாக் ஆகி அடுத்த படிக்கு தானாகச் செல்லும்:"
+                : "Select a time slot & tap an available green desk (V1–V4) to lock your 5-min hold:"}
             </p>
 
-            {/* Desk Rows — natural vertical scroll on mobile, compact scrollable pane on desktop */}
-            <div className="space-y-4 sm:max-h-[380px] sm:overflow-y-auto sm:pr-1">
+            {/* Mobile & Tablet (< lg): Screen-2 Style Pill Grid + Inline Desk Picker */}
+            <div className="lg:hidden space-y-4">
+              {activeGroups.map((group) => {
+                const chosenInGroup =
+                  activeMobileSlot && group.slots.includes(activeMobileSlot)
+                    ? activeMobileSlot
+                    : selectedSlot && group.slots.includes(selectedSlot.timeSlot)
+                    ? selectedSlot.timeSlot
+                    : null;
+
+                return (
+                  <div key={`m-${group.period}`} className="space-y-2.5">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                      {isTa ? `${group.period_ta} (${group.period})` : group.period}
+                    </div>
+
+                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                      {group.slots.map((timeSlot) => {
+                        const passed = isSlotPassed(timeSlot);
+                        const openSeats = passed
+                          ? []
+                          : seatLabels.filter((s) => {
+                              const k = `${timeSlot}|${s}|online`;
+                              return !bookedKeys.has(k) && !heldByOthersKeys.has(k);
+                            });
+                        const isPicked = chosenInGroup === timeSlot;
+                        const isDisabled = passed || openSeats.length === 0 || !center;
+
+                        return (
+                          <button
+                            key={timeSlot}
+                            type="button"
+                            disabled={isDisabled}
+                            onClick={() => {
+                              if (seatLabels.length === 1 && openSeats.length === 1) {
+                                onSelectDesk(timeSlot, openSeats[0]);
+                              } else {
+                                setActiveMobileSlot((prev) => (prev === timeSlot ? null : timeSlot));
+                              }
+                            }}
+                            className={`min-h-[44px] px-2 py-2 rounded-2xl border text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+                              isPicked
+                                ? "bg-[#0066CC] text-white border-[#0066CC] shadow-sm font-extrabold"
+                                : isDisabled
+                                ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through"
+                                : "bg-white text-[#0B2D55] border-slate-200 hover:border-[#0066CC] font-bold"
+                            }`}
+                          >
+                            <span className="text-xs leading-tight whitespace-nowrap">{timeSlot}</span>
+                            {!isDisabled && (
+                              <span
+                                className={`text-[9.5px] font-semibold mt-0.5 ${
+                                  isPicked ? "text-blue-100" : "text-[#16A36A]"
+                                }`}
+                              >
+                                {openSeats.length} {isTa ? "காலி" : "free"}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {chosenInGroup && !isSlotPassed(chosenInGroup) && (
+                      <div className="p-3 rounded-2xl bg-[#EAF3FF]/80 border border-[#1267C5]/30 space-y-2 animate-fade-up">
+                        <div className="flex items-center justify-between text-[11px] font-extrabold text-[#0B2D55]">
+                          <span>
+                            {isTa
+                              ? `${chosenInGroup} — கவுண்டர் இருக்கையைத் தேர்வு செய்க`
+                              : `${chosenInGroup} — Choose Service Desk`}
+                          </span>
+                          <span className="text-[#1267C5]">5m Hold</span>
+                        </div>
+                        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                          {seatLabels.map((seatLabel) => {
+                            const key = `${chosenInGroup}|${seatLabel}|online`;
+                            const isBooked = bookedKeys.has(key);
+                            const isHeldByOther = heldByOthersKeys.has(key);
+                            const isSelectedByMe =
+                              selectedSlot?.timeSlot === chosenInGroup &&
+                              selectedSlot?.seatLabel === seatLabel;
+                            const isHeldByMe = isSelectedByMe && holdSecondsLeft > 0;
+
+                            return (
+                              <button
+                                key={seatLabel}
+                                type="button"
+                                disabled={isBooked || isHeldByOther || !center}
+                                onClick={() => onSelectDesk(chosenInGroup, seatLabel)}
+                                className={`min-h-[44px] px-2.5 rounded-xl text-xs font-extrabold transition-all active:scale-95 flex items-center justify-center ${
+                                  isBooked
+                                    ? "bg-slate-200 text-slate-500 border border-slate-300 cursor-not-allowed line-through"
+                                    : isHeldByOther
+                                    ? "bg-orange-100 text-orange-800 border border-orange-400 cursor-not-allowed"
+                                    : isHeldByMe
+                                    ? "bg-[#E8A317] text-[#0B2D55] border-2 border-[#1267C5] shadow-sm"
+                                    : isSelectedByMe
+                                    ? "bg-[#1267C5] text-white border-2 border-[#0B2D55]"
+                                    : "bg-white text-[#16A36A] border-2 border-[#16A36A] hover:bg-emerald-50"
+                                }`}
+                              >
+                                {seatLabel}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop (lg+): Original Multi-Desk Rows (Untouched) */}
+            <div className="hidden lg:block space-y-4 sm:max-h-[380px] sm:overflow-y-auto sm:pr-1">
               {activeGroups.map((group) => (
                 <div key={group.period} className="space-y-2">
                   <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">

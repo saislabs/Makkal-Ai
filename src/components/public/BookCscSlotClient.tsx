@@ -2,13 +2,14 @@
 
 import React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Header } from "@/components/public/Header";
 import { Footer } from "@/components/public/Footer";
 import { CscSlotBookingWidget } from "@/components/shared/CscSlotBookingWidget";
 import { useLanguage } from "@/context/LanguageContext";
 import type { PublicCscCenter } from "@/types/csc";
 import type { GovernmentService } from "@/types/service";
-import { CalendarCheck2, CheckCircle2, Clock, Sparkles } from "lucide-react";
+import { ArrowLeft, CalendarCheck2, CheckCircle2, Clock, Home, Sparkles } from "lucide-react";
 
 interface BookCscSlotClientProps {
   initialCenters?: PublicCscCenter[];
@@ -26,14 +27,49 @@ export function BookCscSlotClient({
   initialCenterId,
 }: BookCscSlotClientProps) {
   const { language } = useLanguage();
+  const router = useRouter();
   const isTa = language === "ta";
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F3F6FA]">
       <Header />
 
-      {/* Clean Brand Header */}
-      <section className="bg-[#0B2D55] text-white py-9 border-b border-white/10">
+      {/* Mobile & Tablet (< lg) Compact App Navigation Bar */}
+      <div className="lg:hidden bg-[#0B2D55] text-white px-4 py-3.5 border-b border-white/10 shadow-sm">
+        <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== "undefined" && window.history.length > 1) {
+                router.back();
+              } else {
+                router.push("/");
+              }
+            }}
+            aria-label={isTa ? "பின்செல்" : "Go back"}
+            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0 transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+
+          <div className="text-center min-w-0">
+            <h1 className="text-base sm:text-lg font-extrabold tracking-tight truncate">
+              {isTa ? "CSC ஸ்லாட் முன்பதிவு" : "Slot Booking"}
+            </h1>
+          </div>
+
+          <Link
+            href="/"
+            aria-label={isTa ? "முகப்பு" : "Home"}
+            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0 transition-colors"
+          >
+            <Home className="w-5 h-5" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Desktop / Laptop (lg+) Brand Hero Header */}
+      <section className="hidden lg:block bg-[#0B2D55] text-white py-9 border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[#FFB800] text-xs font-bold uppercase tracking-wider">
@@ -75,9 +111,9 @@ export function BookCscSlotClient({
         </div>
       </section>
 
-      <main id="main-content" className="flex-1 py-7 sm:py-9">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#172B4D]">
+      <main id="main-content" className="flex-1 py-4 sm:py-6 lg:py-9">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-4 lg:space-y-5">
+          <div className="hidden lg:grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#172B4D]">
             <div className="bg-white p-3.5 rounded-2xl border border-slate-200 flex items-center gap-2.5">
               <CheckCircle2 className="w-5 h-5 text-[#16A36A] shrink-0" />
               <span>

@@ -11,6 +11,7 @@ import {
   PlatformBenefitsBand,
 } from "@/components/public/CivicSpotlightSections";
 import { TrustSection } from "@/components/public/TrustSection";
+import { MobileTabletHomeView } from "@/components/public/MobileTabletHomeView";
 import type { LiveHomePayload } from "@/lib/services/home-payload";
 
 interface HomeLiveClientProps {
@@ -94,26 +95,32 @@ export const HomeLiveClient: React.FC<HomeLiveClientProps> = ({ initialPayload }
 
   return (
     <>
-      <Hero initialQuickChips={payload.quickChips} metrics={payload.heroMetrics} />
-      <QuickAccessGrid
-        initialCategories={payload.categories}
-        initialServices={payload.services}
-        initialSchemes={payload.schemes}
-      />
-      <PopularServicesGrid
-        initialServices={payload.services}
-        initialCategories={payload.categories}
-        initialSchemes={payload.schemes}
-      />
-      <DistrictCscSpotlight centers={payload.centers} />
-      <PlatformBenefitsBand />
-      <DailyCitizenHub
-        initialUpdates={payload.dailyUpdates}
-        initialServices={payload.services}
-        initialSchemes={payload.schemes}
-      />
-      <NeedHelpSupportBanner />
-      <TrustSection />
+      {/* Dedicated Mobile & Tablet App Experience (< lg) */}
+      <MobileTabletHomeView payload={payload} />
+
+      {/* Existing Desktop & Laptop Layout (lg+, untouched) */}
+      <div className="hidden lg:block">
+        <Hero initialQuickChips={payload.quickChips} metrics={payload.heroMetrics} />
+        <QuickAccessGrid
+          initialCategories={payload.categories}
+          initialServices={payload.services}
+          initialSchemes={payload.schemes}
+        />
+        <PopularServicesGrid
+          initialServices={payload.services}
+          initialCategories={payload.categories}
+          initialSchemes={payload.schemes}
+        />
+        <DistrictCscSpotlight centers={payload.centers} />
+        <PlatformBenefitsBand />
+        <DailyCitizenHub
+          initialUpdates={payload.dailyUpdates}
+          initialServices={payload.services}
+          initialSchemes={payload.schemes}
+        />
+        <NeedHelpSupportBanner />
+        <TrustSection />
+      </div>
     </>
   );
 };

@@ -92,8 +92,8 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/90 bg-white/98 backdrop-blur-md shadow-[0_2px_12px_rgba(11,45,85,0.06)] transition-all">
-      {/* Slim Civic Authority Top Bar */}
-      <div className="bg-[#0B2D55] text-white text-[11px] leading-normal py-2 px-3 sm:px-6 border-b border-white/10">
+      {/* Slim Civic Authority Top Bar (Desktop / Laptop lg+) */}
+      <div className="hidden lg:block bg-[#0B2D55] text-white text-[11px] leading-normal py-2 px-3 sm:px-6 border-b border-white/10">
         <div className="max-w-[1400px] mx-auto flex items-center justify-center text-center">
           <div className="inline-flex items-center justify-center gap-2 min-w-0">
             <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#FFB800] shrink-0" aria-hidden="true" />
@@ -107,7 +107,7 @@ export const Header: React.FC = () => {
       </div>
 
       <div className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-2 sm:gap-3 h-16 sm:h-[68px]">
+        <div className="flex items-center justify-between gap-2 sm:gap-3 h-14 sm:h-16 lg:h-[68px]">
           {/* Responsive Makkal AI Wordmark */}
           <Link
             href="/"
@@ -386,31 +386,51 @@ export const Header: React.FC = () => {
           </div>
 
           {/* Mobile & Tablet (< xl) Controls */}
-          <div className="flex items-center space-x-1.5 sm:space-x-2 xl:hidden shrink-0">
+          <div className="flex items-center space-x-2 xl:hidden shrink-0">
+            {/* Compact Book Slot CTA only on 1024px–1279px laptops (mobile/tablet uses bottom sticky bar) */}
             <Link
               href="/book"
-              className="min-h-[40px] px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs font-extrabold rounded-xl bg-[#FFB800] hover:bg-[#eab308] text-[#07152D] whitespace-nowrap inline-flex items-center"
+              className="hidden lg:inline-flex min-h-[40px] px-3.5 py-2 text-xs font-extrabold rounded-xl bg-[#FFB800] hover:bg-[#eab308] text-[#07152D] whitespace-nowrap items-center"
             >
               {language === "ta" ? "ஸ்லாட் புக்" : "Book Slot"}
             </Link>
-            <button
-              type="button"
-              onClick={() => setLanguage(language === "ta" ? "en" : "ta")}
-              aria-label={language === "ta" ? "Switch language to English" : "Switch language to Tamil"}
-              className="min-h-[40px] px-2.5 sm:px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-slate-50 text-slate-800 whitespace-nowrap"
+            {/* App-style தமிழ் | EN segmented pill on mobile & tablet */}
+            <div
+              role="group"
+              aria-label="Language switcher"
+              className="flex items-center bg-slate-100 p-0.5 rounded-full border border-slate-200 shrink-0"
             >
-              {language === "ta" ? "EN" : "தமிழ்"}
-            </button>
+              <button
+                type="button"
+                onClick={() => setLanguage("ta")}
+                aria-pressed={language === "ta"}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-all ${
+                  language === "ta" ? "bg-[#07152D] text-white shadow-sm" : "text-slate-700"
+                }`}
+              >
+                தமிழ்
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage("en")}
+                aria-pressed={language === "en"}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-all ${
+                  language === "en" ? "bg-[#07152D] text-white shadow-sm" : "text-slate-700"
+                }`}
+              >
+                EN
+              </button>
+            </div>
             <button
               ref={menuBtnRef}
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="w-11 h-11 rounded-xl text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0"
+              className="w-10 h-10 rounded-xl text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-drawer-nav"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>

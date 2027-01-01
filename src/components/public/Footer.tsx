@@ -63,7 +63,7 @@ export const Footer: React.FC = () => {
           className="pointer-events-none absolute -top-24 right-0 w-96 h-96 rounded-full bg-[#0066CC]/15 blur-3xl"
         />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-8">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-24 lg:pb-8">
           {/* Compact Pre-Footer Citizen & Partner CTA Banner */}
           <div className="mb-10 rounded-2xl bg-gradient-to-r from-[#0B2D55] via-[#103869] to-[#0B2D55] border border-white/15 p-5 sm:p-6 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="space-y-1.5 max-w-2xl">
