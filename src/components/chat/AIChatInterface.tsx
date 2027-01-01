@@ -512,7 +512,7 @@ export const AIChatInterface: React.FC<AIChatInterfaceProps> = ({
           }}
           className="max-w-4xl mx-auto w-full"
         >
-          <div className="flex items-center bg-slate-50 border border-slate-300 rounded-2xl px-3.5 py-1.5 focus-within:ring-2 focus-within:ring-secondary focus-within:bg-white transition-all shadow-sm">
+          <div className="flex items-center bg-slate-50 border border-slate-300 rounded-2xl px-4 py-1.5 min-h-[52px] focus-within:border-[#0066CC] focus-within:ring-4 focus-within:ring-[#0066CC]/15 focus-within:bg-white transition-all shadow-sm">
             <input
               type="text"
               aria-label={language === "ta" ? "உங்கள் கேள்வியை உள்ளிடவும்" : "Ask your public service question"}
@@ -524,14 +524,14 @@ export const AIChatInterface: React.FC<AIChatInterfaceProps> = ({
                   ? "உங்கள் கேள்வியை கேளுங்கள்..."
                   : "Ask your question..."
               }
-              className="flex-1 py-2 px-1 bg-transparent text-sm text-slate-800 placeholder-slate-500 outline-none disabled:opacity-60"
+              className="flex-1 py-2.5 px-1 bg-transparent text-base text-[#172B4D] placeholder-slate-400 outline-none disabled:opacity-60"
             />
 
             <button
               type="submit"
               disabled={!inputValue.trim() || isTyping}
               aria-label={language === "ta" ? "செய்தி அனுப்பவும்" : "Send message"}
-              className="w-9 h-9 rounded-full bg-secondary hover:bg-secondary-dark text-white flex items-center justify-center shadow-sm shrink-0 transition-transform active:scale-95 disabled:opacity-40 disabled:pointer-events-none"
+              className="w-11 h-11 rounded-full bg-[#0066CC] hover:bg-[#07152D] text-white flex items-center justify-center shadow-sm shrink-0 transition-transform active:scale-95 disabled:opacity-40 disabled:pointer-events-none"
               title="Send message"
             >
               <Send className="w-4 h-4" />

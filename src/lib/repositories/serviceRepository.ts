@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { GovernmentService, ServiceStatus } from "@/types/service";
 import { SERVICES_DATA } from "@/data/mock";
 import { AuditRepository } from "./auditRepository";
+import { invalidateHomePayloadCache } from "@/lib/services/home-payload";
 import {
   assertFirestoreForProduction,
   getActiveAdminDb,
@@ -47,6 +48,7 @@ export class ServiceRepository {
   static invalidateCache(): void {
     firestoreServicesCache = null;
     firestoreServicesInflight = null;
+    invalidateHomePayloadCache();
     try {
       revalidatePath("/");
       revalidatePath("/services");

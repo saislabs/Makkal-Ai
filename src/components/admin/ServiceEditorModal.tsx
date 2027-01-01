@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { FormField } from "@/components/shared/FormField";
 import { GovernmentService, DocumentRequirement, ServiceCategory } from "@/types/service";
 import { CORE_SERVICE_CATEGORIES, filterCustomAdminCategories } from "@/lib/services/category-taxonomy";
+import { notifyAdminCatalogUpdated } from "@/lib/admin/broadcast-sync";
 import { AlertCircle, Plus, Trash2 } from "lucide-react";
 
 interface ServiceEditorModalProps {
@@ -200,6 +201,7 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
         throw new Error(json.message || "Failed to persist service record");
       }
 
+      notifyAdminCatalogUpdated("services");
       onSave(json.data);
       onClose();
     } catch (err: any) {
@@ -211,15 +213,16 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      badge="Admin Catalog Editor"
       title={service ? "Edit Government Service" : "Add Government Service"}
       description="All records require source verification before public release."
-      maxWidth="2xl"
+      maxWidth="3xl"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6">
         {submitError && (
           <div
             role="alert"
-            className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold flex items-center gap-2"
+            className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700 font-semibold flex items-center gap-2"
           >
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{submitError}</span>
@@ -250,7 +253,7 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
           <FormField label="Category" required error={errors.category_id?.message}>
             <select
               {...register("category_id")}
-              className="w-full h-11 px-3 rounded-xl border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-secondary"
+              className="w-full min-h-[48px] sm:min-h-[52px] px-4 rounded-xl border border-slate-300 text-base font-semibold text-[#172B4D] bg-white focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
             >
               {CORE_SERVICE_CATEGORIES.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -271,16 +274,16 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
           <FormField label="Short Summary (English)" required error={errors.short_desc_en?.message}>
             <textarea
               {...register("short_desc_en")}
-              rows={2}
-              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+              rows={3}
+              className="w-full min-h-[92px] rounded-xl border border-slate-300 p-3.5 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
             />
           </FormField>
 
           <FormField label="Short Summary (Tamil)" required error={errors.short_desc_ta?.message}>
             <textarea
               {...register("short_desc_ta")}
-              rows={2}
-              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+              rows={3}
+              className="w-full min-h-[92px] rounded-xl border border-slate-300 p-3.5 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
             />
           </FormField>
         </div>
@@ -292,7 +295,7 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
               {...register("detailed_desc_en")}
               rows={3}
               placeholder="Detailed procedure & citizen scope (min 20 chars)"
-              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+              className="w-full min-h-[104px] rounded-xl border border-slate-300 p-3.5 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
             />
           </FormField>
 
@@ -301,13 +304,13 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
               {...register("detailed_desc_ta")}
               rows={3}
               placeholder="விரிவான தமிழ் விளக்கம் (குறைந்தது 10 எழுத்துகள்)"
-              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+              className="w-full min-h-[104px] rounded-xl border border-slate-300 p-3.5 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
             />
           </FormField>
         </div>
 
         {/* Fees & Processing Time */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <FormField label="Statutory Fee (₹)" required error={errors.fee_amount?.message}>
             <Input type="number" {...register("fee_amount")} />
           </FormField>
@@ -338,7 +341,7 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
               onChange={(e) => setEligibilityEnText(e.target.value)}
               rows={3}
               aria-label="Eligibility Criteria in English (one rule per line)"
-              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+              className="w-full min-h-[104px] rounded-xl border border-slate-300 p-3.5 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
             />
           </FormField>
           <FormField label="Eligibility Criteria (TA, one per line)">
@@ -347,7 +350,7 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
               onChange={(e) => setEligibilityTaText(e.target.value)}
               rows={3}
               aria-label="Eligibility Criteria in Tamil (one rule per line)"
-              className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+              className="w-full min-h-[104px] rounded-xl border border-slate-300 p-3.5 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
             />
           </FormField>
         </div>
@@ -371,13 +374,13 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
         </div>
 
         {/* Admin Required Documents Builder */}
-        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#F4F8FD] border border-slate-200 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-extrabold text-slate-900">
+              <div className="text-sm font-extrabold text-[#07152D]">
                 Required Documents Checklist (Shown to Customers)
               </div>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-xs text-slate-500">
                 Add mandatory & optional documents citizens see when tapping this service
               </div>
             </div>
@@ -396,18 +399,18 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
                   },
                 ])
               }
-              className="px-3 py-1.5 rounded-lg bg-[#07152D] text-white text-[11px] font-bold inline-flex items-center gap-1"
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#07152D] hover:bg-[#102A56] text-white text-xs font-bold inline-flex items-center gap-1.5"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               <span>Add Document</span>
             </button>
           </div>
 
-          <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+          <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
             {requiredDocs.map((doc, idx) => (
               <div
                 key={doc.id || idx}
-                className="p-3 rounded-xl bg-white border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                className="p-3 rounded-xl bg-white border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
               >
                 <input
                   type="text"
@@ -419,7 +422,7 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
                       prev.map((d, i) => (i === idx ? { ...d, name_en: v } : d))
                     );
                   }}
-                  className="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                  className="sm:col-span-4 min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-sm text-[#172B4D]"
                 />
                 <input
                   type="text"
@@ -431,7 +434,7 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
                       prev.map((d, i) => (i === idx ? { ...d, name_ta: v } : d))
                     );
                   }}
-                  className="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                  className="sm:col-span-4 min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-sm text-[#172B4D]"
                 />
                 <input
                   type="text"
@@ -443,9 +446,9 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
                       prev.map((d, i) => (i === idx ? { ...d, description_en: v, description_ta: v } : d))
                     );
                   }}
-                  className="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                  className="sm:col-span-2 min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 text-sm text-[#172B4D]"
                 />
-                <label className="sm:col-span-1 flex items-center gap-1 text-[10px] font-bold text-slate-700">
+                <label className="sm:col-span-1 flex items-center gap-1.5 text-xs font-bold text-[#172B4D] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={doc.mandatory}
@@ -455,6 +458,7 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
                         prev.map((d, i) => (i === idx ? { ...d, mandatory: v } : d))
                       );
                     }}
+                    className="w-4 h-4 rounded accent-[#0066CC]"
                   />
                   <span>Req</span>
                 </label>
@@ -463,7 +467,7 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
                   onClick={() =>
                     setRequiredDocs((prev) => prev.filter((_, i) => i !== idx))
                   }
-                  className="sm:col-span-1 p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 justify-self-end"
+                  className="sm:col-span-1 p-2 rounded-lg text-rose-600 hover:bg-rose-50 justify-self-end"
                   title="Remove document"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -485,15 +489,15 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
         </div>
 
         {/* Status Dropdown */}
-        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+        <div className="p-4 rounded-xl bg-[#F4F8FD] border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-bold text-slate-800">Publishing Governance</div>
-            <div className="text-[11px] text-slate-600">Citizen visibility status</div>
+            <div className="text-sm font-bold text-[#172B4D]">Publishing Governance</div>
+            <div className="text-xs text-slate-600">Citizen visibility status</div>
           </div>
           <select
             {...register("status")}
             aria-label="Publishing status"
-            className="h-10 px-3 rounded-xl border border-slate-300 text-xs font-bold bg-white focus:outline-none focus:ring-2 focus:ring-secondary"
+            className="min-h-[48px] px-4 rounded-xl border border-slate-300 text-base font-bold text-[#172B4D] bg-white focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
           >
             <option value="pending_verification">Pending Verification</option>
             <option value="draft">Save as Draft</option>
@@ -504,11 +508,11 @@ export const ServiceEditorModal: React.FC<ServiceEditorModalProps> = ({
         </div>
 
         {/* Action Buttons */}
-        <div className="pt-4 flex items-center justify-end space-x-3 border-t border-slate-100">
+        <div className="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 border-t border-slate-200">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" variant="default" className="bg-primary hover:bg-primary-light font-bold" disabled={isSubmitting}>
+          <Button type="submit" variant="default" className="min-w-[180px]" disabled={isSubmitting}>
             {isSubmitting ? "Saving..." : service ? "Update Service" : "Create Service"}
           </Button>
         </div>

@@ -15,7 +15,9 @@ export async function GET(req: NextRequest) {
       rawMode === "online" || rawMode === "offline" ? rawMode : undefined;
 
     const centers = await CscRepository.listPublicCentersWithAvailability({ district, search, mode });
-    return apiSuccess(centers);
+    const res = apiSuccess(centers);
+    res.headers.set("Cache-Control", "no-store, max-age=0");
+    return res;
   } catch (err) {
     return apiServerError("Failed to load nearby CSC centers", err);
   }

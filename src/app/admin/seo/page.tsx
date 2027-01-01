@@ -422,188 +422,218 @@ export default function AdminSeoDashboardPage() {
 
       {/* SEO Editor Modal with Live SERP Preview */}
       {editing && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
-            <div className="bg-[#07152D] text-white px-6 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-2 font-extrabold text-sm">
-                <Globe className="w-4 h-4 text-[#FFB800]" />
-                <span>Edit SEO Metadata ({editing.entityType.toUpperCase()})</span>
+        <div
+          className="fixed inset-0 z-50 bg-[#07152D]/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-white w-full sm:max-w-[880px] h-[100dvh] sm:h-auto sm:max-h-[90dvh] rounded-none sm:rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+            {/* Sticky Header */}
+            <div className="sticky top-0 z-10 bg-white border-b border-slate-200 px-5 sm:px-7 py-4 flex items-center justify-between gap-4 shrink-0">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0066CC]">
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>SEO &amp; Search Console</span>
+                </span>
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#07152D] truncate mt-0.5">
+                  Edit SEO Metadata ({editing.entityType.toUpperCase()})
+                </h2>
               </div>
-              <button type="button" onClick={() => setEditing(null)}>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                aria-label="Close modal"
+                className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-[#07152D] flex items-center justify-center shrink-0 transition-colors"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveSeo} className="p-6 overflow-y-auto space-y-4 text-xs">
-              {/* Live Google SERP Preview */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="text-[10px] font-extrabold uppercase text-slate-400">
-                  Live Google Search Preview
+            <form onSubmit={handleSaveSeo} className="flex flex-col flex-1 min-h-0">
+              <div className="flex-1 overflow-y-auto bg-[#F4F8FD] p-5 sm:p-7 space-y-5">
+                {/* Live Google SERP Preview */}
+                <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-1">
+                  <div className="text-[11px] font-extrabold uppercase text-slate-400">
+                    Live Google Search Preview
+                  </div>
+                  <div className="text-xs text-emerald-700 font-medium">
+                    {summary?.integrations?.siteUrl || "https://makkal-ai.vercel.app"}/en/{editForm.slug}
+                  </div>
+                  <div className="text-base sm:text-lg font-bold text-[#1a0dab]">
+                    {editForm.seo_title_en || editing.title_en} | MAKKAL AI
+                  </div>
+                  <div className="text-sm text-slate-600 line-clamp-2">
+                    {editForm.meta_description_en || editing.desc_en}
+                  </div>
                 </div>
-                <div className="text-[11px] text-emerald-700">
-                  {summary?.integrations?.siteUrl || "https://makkal-ai.vercel.app"}/en/{editForm.slug}
-                </div>
-                <div className="text-base font-bold text-[#1a0dab]">
-                  {editForm.seo_title_en || editing.title_en} | MAKKAL AI
-                </div>
-                <div className="text-xs text-slate-600 line-clamp-2">
-                  {editForm.meta_description_en || editing.desc_en}
-                </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    SEO Title (English) — {editForm.seo_title_en.length}/60
+                <div className="bg-white rounded-2xl border border-slate-200/90 p-5 space-y-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">
+                        SEO Title (English) — {editForm.seo_title_en.length}/60
+                      </label>
+                      <input
+                        type="text"
+                        value={editForm.seo_title_en}
+                        onChange={(e) => setEditForm({ ...editForm, seo_title_en: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">
+                        SEO Title (தமிழ்) — {editForm.seo_title_ta.length}/70
+                      </label>
+                      <input
+                        type="text"
+                        value={editForm.seo_title_ta}
+                        onChange={(e) => setEditForm({ ...editForm, seo_title_ta: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">
+                        Meta Description (English) — {editForm.meta_description_en.length}/160
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={editForm.meta_description_en}
+                        onChange={(e) => setEditForm({ ...editForm, meta_description_en: e.target.value })}
+                        className="w-full min-h-[104px] px-4 py-3 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">
+                        Meta Description (தமிழ்) — {editForm.meta_description_ta.length}/160
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={editForm.meta_description_ta}
+                        onChange={(e) => setEditForm({ ...editForm, meta_description_ta: e.target.value })}
+                        className="w-full min-h-[104px] px-4 py-3 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">URL Slug</label>
+                      <input
+                        type="text"
+                        value={editForm.slug}
+                        onChange={(e) => setEditForm({ ...editForm, slug: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base font-mono text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Publish / Expiry Status</label>
+                      <select
+                        value={editForm.status}
+                        onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      >
+                        <option value="published">published</option>
+                        <option value="active">active (jobs)</option>
+                        <option value="closed">closed (jobs)</option>
+                        <option value="expired">expired (removes JobPosting schema)</option>
+                        <option value="pending_verification">pending_verification</option>
+                        <option value="draft">draft</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Human Review Status</label>
+                      <select
+                        value={editForm.review_status}
+                        onChange={(e) => setEditForm({ ...editForm, review_status: e.target.value as any })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      >
+                        <option value="human_reviewed">Human Reviewed</option>
+                        <option value="needs_review">Needs Review</option>
+                        <option value="draft">Draft</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">
+                        Target Keywords (EN, comma separated)
+                      </label>
+                      <input
+                        type="text"
+                        value={editForm.keywords_en}
+                        onChange={(e) => setEditForm({ ...editForm, keywords_en: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">
+                        Target Keywords (தமிழ், comma separated)
+                      </label>
+                      <input
+                        type="text"
+                        value={editForm.keywords_ta}
+                        onChange={(e) => setEditForm({ ...editForm, keywords_ta: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Canonical Override URL</label>
+                      <input
+                        type="url"
+                        value={editForm.canonical_url}
+                        onChange={(e) => setEditForm({ ...editForm, canonical_url: e.target.value })}
+                        placeholder="Optional custom canonical"
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Official Source URL</label>
+                      <input
+                        type="url"
+                        value={editForm.sourceUrl}
+                        onChange={(e) => setEditForm({ ...editForm, sourceUrl: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Last Verified Date</label>
+                      <input
+                        type="text"
+                        value={editForm.lastVerifiedDate}
+                        onChange={(e) => setEditForm({ ...editForm, lastVerifiedDate: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                  </div>
+
+                  <label className="flex items-start gap-3 p-4 rounded-xl bg-[#F4F8FD] border border-slate-200 text-sm font-bold text-[#172B4D] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editForm.noindex}
+                      onChange={(e) => setEditForm({ ...editForm, noindex: e.target.checked })}
+                      className="w-5 h-5 mt-0.5 rounded accent-[#0066CC] shrink-0"
+                    />
+                    <span>Exclude from Search Engines (noindex &amp; omit from sitemaps)</span>
                   </label>
-                  <input
-                    type="text"
-                    value={editForm.seo_title_en}
-                    onChange={(e) => setEditForm({ ...editForm, seo_title_en: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    SEO Title (தமிழ்) — {editForm.seo_title_ta.length}/70
-                  </label>
-                  <input
-                    type="text"
-                    value={editForm.seo_title_ta}
-                    onChange={(e) => setEditForm({ ...editForm, seo_title_ta: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Meta Description (English) — {editForm.meta_description_en.length}/160
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={editForm.meta_description_en}
-                    onChange={(e) => setEditForm({ ...editForm, meta_description_en: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Meta Description (தமிழ்) — {editForm.meta_description_ta.length}/160
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={editForm.meta_description_ta}
-                    onChange={(e) => setEditForm({ ...editForm, meta_description_ta: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
+              {/* Sticky Footer */}
+              <div className="sticky bottom-0 z-10 bg-white border-t border-slate-200 px-5 sm:px-7 py-4 flex flex-col-reverse sm:flex-row justify-end gap-3 shrink-0">
+                <Button type="button" variant="outline" onClick={() => setEditing(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving} className="min-w-[240px]">
+                  {saving ? "Saving..." : "Save SEO Metadata & Update Sitemap"}
+                </Button>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">URL Slug</label>
-                  <input
-                    type="text"
-                    value={editForm.slug}
-                    onChange={(e) => setEditForm({ ...editForm, slug: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Publish / Expiry Status</label>
-                  <select
-                    value={editForm.status}
-                    onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
-                  >
-                    <option value="published">published</option>
-                    <option value="active">active (jobs)</option>
-                    <option value="closed">closed (jobs)</option>
-                    <option value="expired">expired (removes JobPosting schema)</option>
-                    <option value="pending_verification">pending_verification</option>
-                    <option value="draft">draft</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Human Review Status</label>
-                  <select
-                    value={editForm.review_status}
-                    onChange={(e) => setEditForm({ ...editForm, review_status: e.target.value as any })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
-                  >
-                    <option value="human_reviewed">Human Reviewed</option>
-                    <option value="needs_review">Needs Review</option>
-                    <option value="draft">Draft</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Target Keywords (EN, comma separated)</label>
-                  <input
-                    type="text"
-                    value={editForm.keywords_en}
-                    onChange={(e) => setEditForm({ ...editForm, keywords_en: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Target Keywords (தமிழ், comma separated)</label>
-                  <input
-                    type="text"
-                    value={editForm.keywords_ta}
-                    onChange={(e) => setEditForm({ ...editForm, keywords_ta: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Canonical Override URL</label>
-                  <input
-                    type="url"
-                    value={editForm.canonical_url}
-                    onChange={(e) => setEditForm({ ...editForm, canonical_url: e.target.value })}
-                    placeholder="Optional custom canonical"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Official Source URL</label>
-                  <input
-                    type="url"
-                    value={editForm.sourceUrl}
-                    onChange={(e) => setEditForm({ ...editForm, sourceUrl: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Last Verified Date</label>
-                  <input
-                    type="text"
-                    value={editForm.lastVerifiedDate}
-                    onChange={(e) => setEditForm({ ...editForm, lastVerifiedDate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-              </div>
-
-              <label className="flex items-center gap-2 font-bold text-slate-800">
-                <input
-                  type="checkbox"
-                  checked={editForm.noindex}
-                  onChange={(e) => setEditForm({ ...editForm, noindex: e.target.checked })}
-                />
-                <span>Exclude from Search Engines (noindex & omit from sitemaps)</span>
-              </label>
-
-              <Button type="submit" disabled={saving} className="w-full rounded-xl py-2.5 bg-[#07152D] text-white font-bold">
-                {saving ? "Saving..." : "Save SEO Metadata & Update Sitemap"}
-              </Button>
             </form>
           </div>
         </div>
@@ -611,40 +641,157 @@ export default function AdminSeoDashboardPage() {
 
       {/* New Job Creation Modal */}
       {jobModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
-            <div className="bg-[#07152D] text-white px-6 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-2 font-extrabold text-sm">
-                <Sparkles className="w-4 h-4 text-[#FFB800]" />
-                <span>Publish Verified Government Job Notification</span>
+        <div
+          className="fixed inset-0 z-50 bg-[#07152D]/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-white w-full sm:max-w-[820px] h-[100dvh] sm:h-auto sm:max-h-[90dvh] rounded-none sm:rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+            {/* Sticky Header */}
+            <div className="sticky top-0 z-10 bg-white border-b border-slate-200 px-5 sm:px-7 py-4 flex items-center justify-between gap-4 shrink-0">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0066CC]">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Government Recruitment SEO</span>
+                </span>
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#07152D] truncate mt-0.5">
+                  Publish Verified Government Job Notification
+                </h2>
               </div>
-              <button type="button" onClick={() => setJobModalOpen(false)}>
+              <button
+                type="button"
+                onClick={() => setJobModalOpen(false)}
+                aria-label="Close modal"
+                className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-[#07152D] flex items-center justify-center shrink-0 transition-colors"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <form onSubmit={handleCreateJob} className="p-6 space-y-3 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input required placeholder="Job Title (English)" value={jobForm.title_en} onChange={(e) => setJobForm({ ...jobForm, title_en: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-300" />
-                <input required placeholder="பணித் தலைப்பு (தமிழ்)" value={jobForm.title_ta} onChange={(e) => setJobForm({ ...jobForm, title_ta: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-300" />
-                <input required placeholder="URL slug (e.g. tnpsc-group-2-2027)" value={jobForm.slug} onChange={(e) => setJobForm({ ...jobForm, slug: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-300 font-mono" />
-                <select value={jobForm.category} onChange={(e) => setJobForm({ ...jobForm, category: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                  <option value="tnpsc">TNPSC</option>
-                  <option value="tnusrb">TNUSRB Police</option>
-                  <option value="teachers">Teachers (TRB)</option>
-                  <option value="banking">Banking</option>
-                  <option value="central_govt">Central Govt</option>
-                  <option value="state_govt">TN State Govt</option>
-                </select>
-                <input required placeholder="Qualification (e.g. 12th / Graduate)" value={jobForm.qualification} onChange={(e) => setJobForm({ ...jobForm, qualification: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-300" />
-                <input required placeholder="District (e.g. All Tamil Nadu)" value={jobForm.district} onChange={(e) => setJobForm({ ...jobForm, district: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-300" />
-                <input required type="date" value={jobForm.start_date} onChange={(e) => setJobForm({ ...jobForm, start_date: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-300" />
-                <input required type="date" value={jobForm.end_date} onChange={(e) => setJobForm({ ...jobForm, end_date: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-300" />
+
+            <form onSubmit={handleCreateJob} className="flex flex-col flex-1 min-h-0">
+              <div className="flex-1 overflow-y-auto bg-[#F4F8FD] p-5 sm:p-7">
+                <div className="bg-white rounded-2xl border border-slate-200/90 p-5 space-y-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Job Title (English) *</label>
+                      <input
+                        required
+                        placeholder="Job Title (English)"
+                        value={jobForm.title_en}
+                        onChange={(e) => setJobForm({ ...jobForm, title_en: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">பணித் தலைப்பு (தமிழ்) *</label>
+                      <input
+                        required
+                        placeholder="பணித் தலைப்பு (தமிழ்)"
+                        value={jobForm.title_ta}
+                        onChange={(e) => setJobForm({ ...jobForm, title_ta: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">URL Slug *</label>
+                      <input
+                        required
+                        placeholder="URL slug (e.g. tnpsc-group-2-2027)"
+                        value={jobForm.slug}
+                        onChange={(e) => setJobForm({ ...jobForm, slug: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base font-mono text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Recruitment Category *</label>
+                      <select
+                        value={jobForm.category}
+                        onChange={(e) => setJobForm({ ...jobForm, category: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      >
+                        <option value="tnpsc">TNPSC</option>
+                        <option value="tnusrb">TNUSRB Police</option>
+                        <option value="teachers">Teachers (TRB)</option>
+                        <option value="banking">Banking</option>
+                        <option value="central_govt">Central Govt</option>
+                        <option value="state_govt">TN State Govt</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Qualification *</label>
+                      <input
+                        required
+                        placeholder="Qualification (e.g. 12th / Graduate)"
+                        value={jobForm.qualification}
+                        onChange={(e) => setJobForm({ ...jobForm, qualification: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">District *</label>
+                      <input
+                        required
+                        placeholder="District (e.g. All Tamil Nadu)"
+                        value={jobForm.district}
+                        onChange={(e) => setJobForm({ ...jobForm, district: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Application Start Date *</label>
+                      <input
+                        required
+                        type="date"
+                        value={jobForm.start_date}
+                        onChange={(e) => setJobForm({ ...jobForm, start_date: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Application Closing Date *</label>
+                      <input
+                        required
+                        type="date"
+                        value={jobForm.end_date}
+                        onChange={(e) => setJobForm({ ...jobForm, end_date: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Original Summary (English) *</label>
+                    <textarea
+                      required
+                      rows={3}
+                      placeholder="Original summary (English)"
+                      value={jobForm.summary_en}
+                      onChange={(e) => setJobForm({ ...jobForm, summary_en: e.target.value })}
+                      className="w-full min-h-[96px] px-4 py-3 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-[#172B4D] mb-1.5">தமிழ் விளக்கம் *</label>
+                    <textarea
+                      required
+                      rows={3}
+                      placeholder="தமிழ் விளக்கம்"
+                      value={jobForm.summary_ta}
+                      onChange={(e) => setJobForm({ ...jobForm, summary_ta: e.target.value })}
+                      className="w-full min-h-[96px] px-4 py-3 rounded-xl border border-slate-300 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                    />
+                  </div>
+                </div>
               </div>
-              <textarea required rows={2} placeholder="Original summary (English)" value={jobForm.summary_en} onChange={(e) => setJobForm({ ...jobForm, summary_en: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300" />
-              <textarea required rows={2} placeholder="தமிழ் விளக்கம்" value={jobForm.summary_ta} onChange={(e) => setJobForm({ ...jobForm, summary_ta: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300" />
-              <Button type="submit" className="w-full rounded-xl py-2.5 bg-[#07152D] text-white font-bold">
-                Publish Job Guide & Update /sitemap-jobs.xml
-              </Button>
+
+              {/* Sticky Footer */}
+              <div className="sticky bottom-0 z-10 bg-white border-t border-slate-200 px-5 sm:px-7 py-4 flex flex-col-reverse sm:flex-row justify-end gap-3 shrink-0">
+                <Button type="button" variant="outline" onClick={() => setJobModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" className="min-w-[260px]">
+                  Publish Job Guide &amp; Update /sitemap-jobs.xml
+                </Button>
+              </div>
             </form>
           </div>
         </div>

@@ -326,19 +326,20 @@ export default function AdminKnowledgeBasePage() {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        badge="AI Knowledge Base"
         title={editingItem ? "Edit Knowledge Record" : "Add Knowledge Record"}
         description="Ground the assistant on official citizen circulars."
-        maxWidth="xl"
+        maxWidth="3xl"
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSave} className="space-y-5 bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6">
           {errorMsg && (
-            <div role="alert" className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold">
+            <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700 font-semibold">
               {errorMsg}
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
+            <label className="block text-sm font-bold text-[#172B4D] mb-1.5">
               Query Pattern / Citizen Question *
             </label>
             <Input
@@ -350,42 +351,42 @@ export default function AdminKnowledgeBasePage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">
                 Verified Answer (Tamil) *
               </label>
               <textarea
-                rows={3}
+                rows={4}
                 value={answerTa}
                 onChange={(e) => setAnswerTa(e.target.value)}
                 required
                 minLength={5}
-                className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+                className="w-full min-h-[112px] rounded-xl border border-slate-300 p-3.5 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">
                 Verified Answer (English) *
               </label>
               <textarea
-                rows={3}
+                rows={4}
                 value={answerEn}
                 onChange={(e) => setAnswerEn(e.target.value)}
                 required
                 minLength={5}
-                className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+                className="w-full min-h-[112px] rounded-xl border border-slate-300 p-3.5 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Language</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Language</label>
               <select
                 value={lang}
                 onChange={(e) => setLang(e.target.value as any)}
-                className="w-full h-11 px-3 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-secondary"
+                className="w-full min-h-[48px] sm:min-h-[52px] px-4 rounded-xl border border-slate-300 text-base text-[#172B4D] bg-white focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
               >
                 <option value="Tamil">Tamil</option>
                 <option value="English">English</option>
@@ -393,7 +394,7 @@ export default function AdminKnowledgeBasePage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Related Service *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Related Service *</label>
               <Input
                 value={relService}
                 onChange={(e) => setRelService(e.target.value)}
@@ -403,9 +404,9 @@ export default function AdminKnowledgeBasePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Official Reference *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Official Reference *</label>
               <Input
                 value={sourceRef}
                 onChange={(e) => setSourceRef(e.target.value)}
@@ -414,7 +415,7 @@ export default function AdminKnowledgeBasePage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Official URL *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Official URL *</label>
               <Input
                 type="url"
                 value={officialUrl}
@@ -425,11 +426,11 @@ export default function AdminKnowledgeBasePage() {
             </div>
           </div>
 
-          <div className="pt-3 flex items-center justify-end space-x-2 border-t border-slate-100">
-            <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)}>
+          <div className="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 border-t border-slate-200">
+            <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="default" className="bg-primary hover:bg-primary-light" disabled={saving}>
+            <Button type="submit" variant="default" disabled={saving}>
               {saving ? "Saving..." : editingItem ? "Update Record" : "Save Record"}
             </Button>
           </div>

@@ -418,36 +418,37 @@ export default function AdminSourcesPage() {
       <Modal
         isOpen={editorOpen}
         onClose={() => setEditorOpen(false)}
+        badge="Admin Official Sources"
         title={editingSource ? "Edit Government Source" : "Register Government Source"}
-        maxWidth="lg"
+        maxWidth="xl"
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSave} className="space-y-5 bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6">
           {formError && (
-            <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+            <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700">
               {formError}
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Source Portal Name *</label>
+            <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Source Portal Name *</label>
             <Input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Nodal Department *</label>
+            <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Nodal Department *</label>
             <Input value={form.department} onChange={(e) => setForm((f) => ({ ...f, department: e.target.value }))} required />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-slate-700 mb-1">Official Portal URL *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Official Portal URL *</label>
               <Input type="url" value={form.official_url} onChange={(e) => setForm((f) => ({ ...f, official_url: e.target.value }))} required />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Status</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Status</label>
               <select
                 value={form.status}
                 onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as any }))}
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+                className="w-full min-h-[48px] sm:min-h-[52px] px-4 rounded-xl border border-slate-300 bg-white text-base font-semibold text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
               >
                 <option value="active">Active</option>
                 <option value="needs_review">Needs Review</option>
@@ -456,11 +457,11 @@ export default function AdminSourcesPage() {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <div className="pt-4 border-t border-slate-200 flex flex-col-reverse sm:flex-row justify-end gap-3">
             <Button type="button" variant="outline" onClick={() => setEditorOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={saving} className="bg-primary hover:bg-primary-light">
+            <Button type="submit" disabled={saving}>
               {saving ? "Saving..." : editingSource ? "Save Changes" : "Register Source"}
             </Button>
           </div>

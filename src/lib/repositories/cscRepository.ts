@@ -10,9 +10,14 @@ import {
   DateAvailabilitySummary,
   PublicCscCenter,
   SLOT_HOLD_DURATION_MS,
-  SLOT_TIME_GROUPS,
   SlotHold,
 } from "@/types/csc";
+import {
+  getEffectiveCenterSlotGroups,
+  getNowIST,
+  isTimeSlotPassedIST,
+  parseTimeSlotMinutes,
+} from "@/lib/utils/slot-timing";
 import { buildInitialCscBookings, INITIAL_CSC_CENTERS } from "@/lib/data/csc-centers";
 import { hashPassword, verifyPassword } from "@/lib/security/password";
 import {
@@ -25,11 +30,17 @@ import {
   withDevFirestoreTimeout,
 } from "./firestore-helpers";
 import { AuditRepository } from "./auditRepository";
+import { invalidateHomePayloadCache } from "@/lib/services/home-payload";
 
+const CSC_CACHE_TTL_MS = 12_000;
 const globalForCsc = globalThis as unknown as {
   __makkalCscCenters?: CscCenter[];
   __makkalCscBookings?: CscBooking[];
   __makkalSlotHolds?: Map<string, SlotHold>;
+  __makkalCscCentersDbCache?: { docs: CscCenter[]; expiresAt: number };
+  __makkalCscBookingsDbCache?: { docs: CscBooking[]; expiresAt: number };
+  __makkalCscCentersInflight?: Promise<CscCenter[] | null> | null;
+  __makkalCscBookingsInflight?: Promise<CscBooking[] | null> | null;
 };
 
 function getMemHolds(): Map<string, SlotHold> {
@@ -98,60 +109,108 @@ export function maskPhoneNumber(phone: string): string {
 }
 
 export class CscRepository {
+  static invalidateCentersCache(): void {
+    globalForCsc.__makkalCscCentersDbCache = undefined;
+    globalForCsc.__makkalCscCentersInflight = null;
+    invalidateHomePayloadCache();
+  }
+
+  static invalidateBookingsCache(): void {
+    globalForCsc.__makkalCscBookingsDbCache = undefined;
+    globalForCsc.__makkalCscBookingsInflight = null;
+  }
+
   private static async loadCentersFromDb(): Promise<CscCenter[] | null> {
     const db = getActiveAdminDb();
     if (!db) return null;
-    try {
-      const snap = await withDevFirestoreTimeout(
-        db.collection("cscCenters").get(),
-        "CscRepository.loadCentersFromDb"
-      );
-      if (!snap.empty) {
-        return snap.docs.map((d) => d.data() as CscCenter);
-      }
-      const initialized = await isCollectionInitialized("cscCenters");
-      if (initialized) return [];
-
-      // Seed initial centers on first Firestore access
-      const batch = db.batch();
-      for (const center of INITIAL_CSC_CENTERS) {
-        batch.set(db.collection("cscCenters").doc(center.id), stripUndefined(center));
-      }
-      await withDevFirestoreTimeout(batch.commit(), "CscRepository.seedCenters");
-      await markCollectionInitialized("cscCenters");
-      return INITIAL_CSC_CENTERS.map((c) => ({ ...c }));
-    } catch (err) {
-      handleFirestoreError("CscRepository.loadCentersFromDb", err);
-      return null;
+    const cached = globalForCsc.__makkalCscCentersDbCache;
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.docs;
     }
+    if (globalForCsc.__makkalCscCentersInflight) {
+      return globalForCsc.__makkalCscCentersInflight;
+    }
+    globalForCsc.__makkalCscCentersInflight = (async () => {
+      try {
+        const snap = await withDevFirestoreTimeout(
+          db.collection("cscCenters").get(),
+          "CscRepository.loadCentersFromDb"
+        );
+        if (!snap.empty) {
+          const docs = snap.docs.map((d) => d.data() as CscCenter);
+          globalForCsc.__makkalCscCentersDbCache = { docs, expiresAt: Date.now() + CSC_CACHE_TTL_MS };
+          return docs;
+        }
+        const initialized = await isCollectionInitialized("cscCenters");
+        if (initialized) {
+          globalForCsc.__makkalCscCentersDbCache = { docs: [], expiresAt: Date.now() + CSC_CACHE_TTL_MS };
+          return [];
+        }
+
+        // Seed initial centers on first Firestore access
+        const batch = db.batch();
+        for (const center of INITIAL_CSC_CENTERS) {
+          batch.set(db.collection("cscCenters").doc(center.id), stripUndefined(center));
+        }
+        await withDevFirestoreTimeout(batch.commit(), "CscRepository.seedCenters");
+        await markCollectionInitialized("cscCenters");
+        const docs = INITIAL_CSC_CENTERS.map((c) => ({ ...c }));
+        globalForCsc.__makkalCscCentersDbCache = { docs, expiresAt: Date.now() + CSC_CACHE_TTL_MS };
+        return docs;
+      } catch (err) {
+        handleFirestoreError("CscRepository.loadCentersFromDb", err);
+        return null;
+      } finally {
+        globalForCsc.__makkalCscCentersInflight = null;
+      }
+    })();
+    return globalForCsc.__makkalCscCentersInflight;
   }
 
   private static async loadBookingsFromDb(): Promise<CscBooking[] | null> {
     const db = getActiveAdminDb();
     if (!db) return null;
-    try {
-      const snap = await withDevFirestoreTimeout(
-        db.collection("cscBookings").get(),
-        "CscRepository.loadBookingsFromDb"
-      );
-      if (!snap.empty) {
-        return snap.docs.map((d) => d.data() as CscBooking);
-      }
-      const initialized = await isCollectionInitialized("cscBookings");
-      if (initialized) return [];
-
-      const seeded = buildInitialCscBookings();
-      const batch = db.batch();
-      for (const bkg of seeded) {
-        batch.set(db.collection("cscBookings").doc(bkg.id), stripUndefined(bkg));
-      }
-      await withDevFirestoreTimeout(batch.commit(), "CscRepository.seedBookings");
-      await markCollectionInitialized("cscBookings");
-      return seeded;
-    } catch (err) {
-      handleFirestoreError("CscRepository.loadBookingsFromDb", err);
-      return null;
+    const cached = globalForCsc.__makkalCscBookingsDbCache;
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.docs;
     }
+    if (globalForCsc.__makkalCscBookingsInflight) {
+      return globalForCsc.__makkalCscBookingsInflight;
+    }
+    globalForCsc.__makkalCscBookingsInflight = (async () => {
+      try {
+        const snap = await withDevFirestoreTimeout(
+          db.collection("cscBookings").get(),
+          "CscRepository.loadBookingsFromDb"
+        );
+        if (!snap.empty) {
+          const docs = snap.docs.map((d) => d.data() as CscBooking);
+          globalForCsc.__makkalCscBookingsDbCache = { docs, expiresAt: Date.now() + CSC_CACHE_TTL_MS };
+          return docs;
+        }
+        const initialized = await isCollectionInitialized("cscBookings");
+        if (initialized) {
+          globalForCsc.__makkalCscBookingsDbCache = { docs: [], expiresAt: Date.now() + CSC_CACHE_TTL_MS };
+          return [];
+        }
+
+        const seeded = buildInitialCscBookings();
+        const batch = db.batch();
+        for (const bkg of seeded) {
+          batch.set(db.collection("cscBookings").doc(bkg.id), stripUndefined(bkg));
+        }
+        await withDevFirestoreTimeout(batch.commit(), "CscRepository.seedBookings");
+        await markCollectionInitialized("cscBookings");
+        globalForCsc.__makkalCscBookingsDbCache = { docs: seeded, expiresAt: Date.now() + CSC_CACHE_TTL_MS };
+        return seeded;
+      } catch (err) {
+        handleFirestoreError("CscRepository.loadBookingsFromDb", err);
+        return null;
+      } finally {
+        globalForCsc.__makkalCscBookingsInflight = null;
+      }
+    })();
+    return globalForCsc.__makkalCscBookingsInflight;
   }
 
   static async listPublicCenters(filters?: {
@@ -240,6 +299,10 @@ export class CscRepository {
     photoUrl?: string;
     mapUrl?: string;
     countersCount: number;
+    slotDurationMinutes?: number;
+    openTime?: string;
+    closeTime?: string;
+    servicesOffered?: string[];
     supportsOnline: boolean;
     supportsOffline: boolean;
     password: string;
@@ -275,13 +338,18 @@ export class CscRepository {
       photoUrl: input.photoUrl?.trim() || "/assets/icon-192x192.png",
       mapUrl: input.mapUrl?.trim(),
       countersCount: input.countersCount,
+      slotDurationMinutes: input.slotDurationMinutes || 30,
       supportsOnline: input.supportsOnline,
       supportsOffline: input.supportsOffline,
-      openTime: "09:30 AM",
-      closeTime: "06:30 PM",
-      servicesOffered: ["all"],
+      openTime: input.openTime?.trim() || "09:30 AM",
+      closeTime: input.closeTime?.trim() || "06:30 PM",
+      servicesOffered:
+        input.servicesOffered && input.servicesOffered.length > 0
+          ? input.servicesOffered
+          : ["all"],
       approvalStatus: "pending_approval",
-      rating: 4.5,
+      rating: 0,
+      reviewCount: 0,
       passwordHash: hashPassword(input.password),
       createdAt: now,
       updatedAt: now,
@@ -315,6 +383,7 @@ export class CscRepository {
       actionResult: "SUCCESS",
     });
 
+    this.invalidateCentersCache();
     return sanitizeSafeCenter(newCenter);
   }
 
@@ -403,6 +472,7 @@ export class CscRepository {
       actionResult: "SUCCESS",
     });
 
+    this.invalidateCentersCache();
     return sanitizeSafeCenter(updated);
   }
 
@@ -461,6 +531,7 @@ export class CscRepository {
       if (idx >= 0) list[idx] = updated;
     }
 
+    this.invalidateCentersCache();
     return sanitizeSafeCenter(updated);
   }
 
@@ -505,6 +576,35 @@ export class CscRepository {
       }
     }
     return Array.from(keys);
+  }
+
+  private static async listActiveHoldsForCenter(
+    centerId: string,
+    mode?: BookingMode
+  ): Promise<SlotHold[]> {
+    const now = Date.now();
+    const db = getActiveAdminDb();
+    if (db) {
+      try {
+        const snap = await withDevFirestoreTimeout(
+          db.collection("cscSlotHolds").where("centerId", "==", centerId).get(),
+          "CscRepository.listActiveHoldsForCenter"
+        );
+        return snap.docs
+          .map((d) => d.data() as SlotHold)
+          .filter((h) => h.expiresAt > now && (!mode || h.mode === mode));
+      } catch (err) {
+        handleFirestoreError("CscRepository.listActiveHoldsForCenter", err);
+      }
+    }
+    assertFirestoreForProduction("CscRepository.listActiveHoldsForCenter");
+    const results: SlotHold[] = [];
+    for (const hold of getMemHolds().values()) {
+      if (hold.centerId === centerId && hold.expiresAt > now && (!mode || hold.mode === mode)) {
+        results.push(hold);
+      }
+    }
+    return results;
   }
 
   private static async listActiveHoldsForCenterDate(
@@ -597,6 +697,9 @@ export class CscRepository {
     }
     if (input.mode === "offline" && !center.supportsOffline) {
       throw new Error("OFFLINE_MODE_UNSUPPORTED");
+    }
+    if (isTimeSlotPassedIST(input.bookingDate, input.timeSlot)) {
+      throw new Error("SLOT_TIME_PASSED");
     }
 
     const seatUpper = input.seatLabel.toUpperCase();
@@ -763,6 +866,13 @@ export class CscRepository {
     if (input.mode === "offline" && !center.supportsOffline) {
       throw new Error("OFFLINE_MODE_UNSUPPORTED");
     }
+    if (isTimeSlotPassedIST(input.bookingDate, input.timeSlot)) {
+      throw new Error("SLOT_TIME_PASSED");
+    }
+
+    if (input.bookingSource === "online_customer" && isTimeSlotPassedIST(input.bookingDate, input.timeSlot)) {
+      throw new Error("SLOT_TIME_PASSED");
+    }
 
     const phoneDigits = input.customerPhone.replace(/\D/g, "").slice(-10);
     const existingForCenter = await this.listBookingsForCenter(center.id);
@@ -910,6 +1020,7 @@ export class CscRepository {
       list.unshift(record);
     }
 
+    this.invalidateBookingsCache();
     return record;
   }
 
@@ -998,6 +1109,7 @@ export class CscRepository {
       if (idx >= 0) list[idx] = updated;
     }
 
+    this.invalidateBookingsCache();
     return updated;
   }
 
@@ -1064,29 +1176,39 @@ export class CscRepository {
     const center = await this.getCenterById(centerId);
     if (!center || center.approvalStatus !== "approved") return [];
 
-    const [bookings] = await Promise.all([this.listBookingsForCenter(centerId)]);
+    const [bookings, allCenterHolds] = await Promise.all([
+      this.listBookingsForCenter(centerId),
+      this.listActiveHoldsForCenter(centerId, "online"),
+    ]);
+    return this.computeCalendarAvailabilityFromData(center, bookings, allCenterHolds, daysCount);
+  }
+
+  private static computeCalendarAvailabilityFromData(
+    center: Pick<CscCenter, "id" | "approvalStatus" | "blockedDates" | "countersCount" | "openTime" | "closeTime" | "slotDurationMinutes" | "customTimeSlots">,
+    bookings: CscBooking[],
+    allCenterHolds: SlotHold[],
+    daysCount: number
+  ): DateAvailabilitySummary[] {
+    if (center.approvalStatus !== "approved") return [];
     const blockedSet = new Set(center.blockedDates || []);
-    const slots =
-      center.customTimeSlots && center.customTimeSlots.length > 0
-        ? center.customTimeSlots
-        : SLOT_TIME_GROUPS.flatMap((g) => [...g.slots]);
+    const slots = getEffectiveCenterSlotGroups(center as CscCenter).flatMap((g) => g.slots);
     const desksCount = Math.min(Math.max(center.countersCount || 3, 1), 6);
     const deskLabels = Array.from({ length: desksCount }, (_, i) => `V${i + 1}`);
 
-    const nowDate = new Date();
-    const todayStr = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(
-      2,
-      "0"
-    )}-${String(nowDate.getDate()).padStart(2, "0")}`;
-    const nowMinutes = nowDate.getHours() * 60 + nowDate.getMinutes();
+    const holdsByDate = new Map<string, SlotHold[]>();
+    for (const h of allCenterHolds) {
+      const arr = holdsByDate.get(h.bookingDate) || [];
+      arr.push(h);
+      holdsByDate.set(h.bookingDate, arr);
+    }
+
+    const { dateStr: todayStr, minutesOfDay: nowMinutes } = getNowIST();
+    const baseMs = new Date(`${todayStr}T00:00:00+05:30`).getTime();
 
     const summaries: DateAvailabilitySummary[] = [];
     for (let i = 0; i < daysCount; i++) {
-      const d = new Date(Date.now() + i * 86_400_000);
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, "0");
-      const dd = String(d.getDate()).padStart(2, "0");
-      const dateStr = `${yyyy}-${mm}-${dd}`;
+      const istShifted = new Date(baseMs + i * 86_400_000 + 5.5 * 3600_000);
+      const dateStr = `${istShifted.getUTCFullYear()}-${String(istShifted.getUTCMonth() + 1).padStart(2, "0")}-${String(istShifted.getUTCDate()).padStart(2, "0")}`;
 
       if (blockedSet.has(dateStr)) {
         summaries.push({
@@ -1109,7 +1231,7 @@ export class CscRepository {
         if (digits) occupiedDeskKeys.add(`${b.timeSlot}|V${digits}`);
       }
 
-      const activeHolds = await this.listActiveHoldsForCenterDate(centerId, dateStr, "online");
+      const activeHolds = holdsByDate.get(dateStr) || [];
       for (const h of activeHolds) {
         const digits = h.seatLabel.replace(/\D/g, "");
         if (digits) occupiedDeskKeys.add(`${h.timeSlot}|V${digits}`);
@@ -1121,14 +1243,8 @@ export class CscRepository {
 
       for (const slot of slots) {
         if (dateStr === todayStr) {
-          const match = slot.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-          if (match) {
-            let hh = parseInt(match[1], 10);
-            const mins = parseInt(match[2], 10);
-            if (match[3].toUpperCase() === "PM" && hh !== 12) hh += 12;
-            if (match[3].toUpperCase() === "AM" && hh === 12) hh = 0;
-            if (hh * 60 + mins <= nowMinutes + 15) continue;
-          }
+          const slotMins = parseTimeSlotMinutes(slot);
+          if (slotMins >= 0 && slotMins <= nowMinutes + 15) continue;
         }
         for (const desk of deskLabels) {
           totalDesks += 1;
@@ -1164,10 +1280,27 @@ export class CscRepository {
     mode?: BookingMode;
     search?: string;
   }): Promise<PublicCscCenter[]> {
-    const centers = await this.listPublicCenters(filters);
+    const [centers, allBookings] = await Promise.all([
+      this.listPublicCenters(filters),
+      this.listAllBookings(),
+    ]);
+    const bookingsByCenter = new Map<string, CscBooking[]>();
+    for (const b of allBookings) {
+      const list = bookingsByCenter.get(b.centerId) || [];
+      list.push(b);
+      bookingsByCenter.set(b.centerId, list);
+    }
+
     const enriched = await Promise.all(
       centers.map(async (center) => {
-        const cal = await this.getCenterCalendarAvailability(center.id, 3);
+        const centerBookings = bookingsByCenter.get(center.id) || [];
+        const centerHolds = await this.listActiveHoldsForCenter(center.id, "online");
+        const cal = this.computeCalendarAvailabilityFromData(
+          center,
+          centerBookings,
+          centerHolds,
+          3
+        );
         const today = cal[0];
         const tomorrow = cal[1];
         const firstDayWithSlot = cal.find((d) => d.availableDesks > 0 && d.nextAvailableSlot);
@@ -1230,6 +1363,7 @@ export class CscRepository {
         const idx = mem.findIndex((x) => x.id === match.id);
         if (idx >= 0) mem[idx] = finalRecord;
       }
+      this.invalidateBookingsCache();
       return finalRecord;
     }
     return null;

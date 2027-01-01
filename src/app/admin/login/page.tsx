@@ -148,7 +148,7 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
           <input type="hidden" {...register("challengeToken")} />
 
           {/* Administrator Email */}
@@ -162,7 +162,7 @@ export default function AdminLoginPage() {
                 autoComplete="off"
                 spellCheck={false}
                 placeholder="Enter administrator email"
-                className="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 bg-slate-50/50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent transition-all"
+                className="w-full min-h-[48px] sm:min-h-[52px] pl-10 pr-4 rounded-xl border border-slate-300 bg-white text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15 transition-all"
               />
             </div>
           </FormField>
@@ -177,13 +177,13 @@ export default function AdminLoginPage() {
                 aria-label="Security Password"
                 autoComplete="current-password"
                 placeholder="Enter security password"
-                className="w-full h-11 pl-10 pr-11 rounded-xl border border-slate-200 bg-slate-50/50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent transition-all"
+                className="w-full min-h-[48px] sm:min-h-[52px] pl-10 pr-12 rounded-xl border border-slate-300 bg-white text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15 transition-all"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-slate-500 hover:text-[#172B4D] hover:bg-slate-100 flex items-center justify-center transition-colors"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -203,27 +203,27 @@ export default function AdminLoginPage() {
                   autoComplete="one-time-code"
                   maxLength={6}
                   placeholder="Enter 6-digit authenticator code"
-                  className="w-full h-11 pl-10 pr-4 rounded-xl border border-emerald-300 bg-emerald-50/40 text-sm font-mono font-bold tracking-[0.2em] text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+                  className="w-full min-h-[48px] sm:min-h-[52px] pl-10 pr-4 rounded-xl border border-emerald-300 bg-emerald-50/40 text-base font-mono font-bold tracking-[0.2em] text-[#172B4D] placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 transition-all"
                 />
               </div>
             </FormField>
           )}
 
           {/* Human Verification Security Challenge */}
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3 sm:p-3.5 space-y-2.5">
+          <div className="rounded-2xl border border-slate-200 bg-[#F4F8FD] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-800">
-                <ShieldAlert className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <div className="flex items-center space-x-1.5 text-sm font-bold text-[#172B4D]">
+                <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>Human Verification</span>
                 <span className="text-rose-500">*</span>
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-secondary border border-blue-200/70 whitespace-nowrap">
+              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0066CC] border border-blue-200/70 whitespace-nowrap">
                 Anti-Brute-Force
               </span>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-              <div className="flex-1 min-w-0 h-[54px] sm:h-[58px] px-1 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden shadow-sm select-none">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex-1 min-w-0 h-[56px] sm:h-[60px] px-2 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden shadow-xs select-none">
                 {isLoadingChallenge ? (
                   <div className="flex items-center space-x-2 text-xs text-slate-400 font-medium">
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -251,7 +251,7 @@ export default function AdminLoginPage() {
                 disabled={isLoadingChallenge}
                 title="Generate new verification code"
                 aria-label="Refresh human verification code"
-                className="h-[54px] sm:h-[58px] w-11 sm:w-12 shrink-0 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 active:scale-95 text-slate-600 hover:text-primary flex items-center justify-center transition-all shadow-sm disabled:opacity-50"
+                className="h-[56px] sm:h-[60px] w-12 shrink-0 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-95 text-slate-600 hover:text-[#0066CC] flex items-center justify-center transition-all shadow-xs disabled:opacity-50"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoadingChallenge ? "animate-spin" : ""}`} />
               </button>
@@ -266,15 +266,15 @@ export default function AdminLoginPage() {
                 spellCheck={false}
                 maxLength={8}
                 placeholder="Enter 6-character code"
-                className="w-full h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-mono font-bold tracking-[0.18em] uppercase text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:normal-case placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent transition-all"
+                className="w-full min-h-[48px] sm:min-h-[52px] px-4 rounded-xl border border-slate-300 bg-white text-base font-mono font-bold tracking-[0.18em] uppercase text-[#172B4D] placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:normal-case placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15 transition-all"
               />
               {errors.challengeAnswer?.message && (
-                <p className="mt-1 text-xs font-medium text-rose-600">
+                <p className="mt-1.5 text-xs font-medium text-rose-600">
                   {errors.challengeAnswer.message}
                 </p>
               )}
               {!errors.challengeAnswer?.message && errors.challengeToken?.message && (
-                <p className="mt-1 text-xs font-medium text-rose-600">
+                <p className="mt-1.5 text-xs font-medium text-rose-600">
                   {errors.challengeToken.message}
                 </p>
               )}
@@ -286,7 +286,7 @@ export default function AdminLoginPage() {
               type="submit"
               variant="default"
               size="lg"
-              className="w-full rounded-xl bg-primary hover:bg-primary-light text-white font-bold h-12 shadow-md shadow-primary/20 flex items-center justify-center space-x-2 transition-all"
+              className="w-full rounded-xl font-bold shadow-md flex items-center justify-center space-x-2"
               disabled={isSubmitting || isLoadingChallenge}
             >
               <span>{isSubmitting ? "Verifying & Signing In..." : "Sign In to Admin Portal"}</span>
@@ -317,7 +317,7 @@ export default function AdminLoginPage() {
             </Link>
           </div>
           <div className="text-[11px] text-slate-400">
-            © 2026 MAKKAL AI. All Rights Reserved.
+            © 2027 MAKKAL AI • Powered by <strong className="text-slate-600">SAISNOVA Technologies</strong>
           </div>
         </div>
       </div>

@@ -2,13 +2,14 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
-import { buttonVariants } from "@/components/ui/Button";
+import { MakkalWordmark } from "@/components/shared/MakkalWordmark";
 import {
+  ArrowRight,
   Bell,
   Building2,
+  CheckCircle2,
   ChevronDown,
   HelpCircle,
   Info,
@@ -90,46 +91,34 @@ export const Header: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200/90 bg-white/95 backdrop-blur-md shadow-sm transition-all">
-      {/* Top Civic Banner */}
-      <div className="bg-[#07152D] text-white text-[11px] sm:text-xs py-1.5 px-3 sm:px-4 text-center font-medium tracking-wide flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
-        <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#FFB800] shrink-0" aria-hidden="true" />
-        <span className="min-w-0 break-words">
-          {language === "ta"
-            ? "தமிழ்நாடு மக்களுக்கான தன்னாட்சி AI தகவல் தளம் • அரசு சேவைகள் & CSC ஸ்லாட் முன்பதிவு"
-            : "MAKKAL AI Digital Citizen Platform • Verified Guides & Nearby CSC Slot Booking"}
-        </span>
+    <header className="sticky top-0 z-40 w-full border-b border-slate-200/90 bg-white/98 backdrop-blur-md shadow-[0_2px_12px_rgba(11,45,85,0.06)] transition-all">
+      {/* Slim Civic Authority Top Bar */}
+      <div className="bg-[#0B2D55] text-white text-[11px] leading-normal py-2 px-3 sm:px-6 border-b border-white/10">
+        <div className="max-w-[1400px] mx-auto flex items-center justify-center text-center">
+          <div className="inline-flex items-center justify-center gap-2 min-w-0">
+            <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#FFB800] shrink-0" aria-hidden="true" />
+            <span className="font-medium text-blue-100">
+              {language === "ta"
+                ? "தமிழ்நாடு மக்களுக்கான தன்னாட்சி AI தகவல் தளம் • அரசு சேவைகள் & CSC ஸ்லாட் முன்பதிவு"
+                : "MAKKAL AI Digital Citizen Platform • Verified Guides & Nearby CSC Slot Booking"}
+            </span>
+          </div>
+        </div>
       </div>
 
       <div className="max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-3 h-16 sm:h-[68px]">
-          {/* Logo & Clean Brand Identity */}
-          <Link href="/" className="shrink-0 flex items-center space-x-2.5 group min-w-0">
-            <div className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-[1.03]">
-              <Image
-                src="/assets/icon-192x192.png"
-                alt="MAKKAL AI – Tamil Nadu Public Service AI Assistant Logo"
-                width={44}
-                height={44}
-                className="w-full h-full object-contain rounded-full drop-shadow-[0_2px_8px_rgba(7,21,45,0.22)]"
-                priority
-              />
-            </div>
-
-            <div className="flex flex-col min-w-0 justify-center">
-              <span className="font-extrabold text-base sm:text-xl tracking-tight text-[#07152D] whitespace-nowrap leading-none">
-                MAKKAL <span className="text-[#0066CC]">AI</span>
-              </span>
-              <span className="text-[10.5px] font-medium text-slate-500 tracking-tight whitespace-nowrap hidden lg:block mt-0.5">
-                {language === "ta"
-                  ? "கண்டறியுங்கள். புரிந்துகொள்ளுங்கள். அணுகுங்கள்."
-                  : "Discover. Understand. Access."}
-              </span>
-            </div>
+        <div className="flex items-center justify-between gap-2 sm:gap-3 h-16 sm:h-[68px]">
+          {/* Responsive Makkal AI Wordmark */}
+          <Link
+            href="/"
+            className="shrink-0 flex items-center group min-w-0 py-1 transition-transform duration-200 hover:scale-[1.02]"
+          >
+            <MakkalWordmark variant="dark" size="sm" className="sm:hidden" />
+            <MakkalWordmark variant="dark" size="md" className="hidden sm:inline-flex" />
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav aria-label="Main navigation" className="hidden xl:flex items-center space-x-1">
+          {/* Desktop Navigation Links (xl+ avoids Tamil crowding on 1024px–1279px) */}
+          <nav aria-label="Main navigation" className="hidden xl:flex items-center space-x-0.5 2xl:space-x-1">
             {navLinks.map((link) => {
               const active = isActive(link.href);
               return (
@@ -137,7 +126,7 @@ export const Header: React.FC = () => {
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${
+                  className={`px-2.5 2xl:px-3 py-2 rounded-lg text-[12.5px] 2xl:text-[13px] font-semibold whitespace-nowrap transition-all flex items-center space-x-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${
                     active
                       ? "text-[#0066CC] bg-blue-50 font-bold"
                       : "text-slate-700 hover:text-[#07152D] hover:bg-slate-100/80"
@@ -157,43 +146,43 @@ export const Header: React.FC = () => {
                 type="button"
                 onClick={() => setMoreMenuOpen((v) => !v)}
                 aria-expanded={moreMenuOpen}
-                className="px-3 py-1.5 rounded-lg text-[13px] font-semibold text-slate-700 hover:text-[#07152D] hover:bg-slate-100/80 inline-flex items-center gap-1 transition-colors"
+                className="px-2.5 2xl:px-3 py-2 rounded-lg text-[12.5px] 2xl:text-[13px] font-semibold text-slate-700 hover:text-[#07152D] hover:bg-slate-100/80 inline-flex items-center gap-1 transition-colors whitespace-nowrap"
               >
                 <span>{language === "ta" ? "மேலும்" : "More"}</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreMenuOpen ? "rotate-180" : ""}`} />
               </button>
               {moreMenuOpen && (
-                <div className="absolute left-0 mt-2 w-56 bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-50">
+                <div className="absolute left-0 mt-2 w-60 bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-50 animate-scale-in origin-top-left">
                   <Link
                     href="/daily-updates"
                     onClick={() => setMoreMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-[#0066CC] hover:bg-blue-50"
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-[#0066CC] hover:bg-blue-50"
                   >
-                    <Bell className="w-4 h-4" />
+                    <Bell className="w-4 h-4 shrink-0" />
                     <span>{language === "ta" ? "தினசரி அறிவிப்புகள் (My Day)" : "Daily Updates (My Day)"}</span>
                   </Link>
                   <Link
                     href="/track"
                     onClick={() => setMoreMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0066CC]"
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0066CC]"
                   >
-                    <Search className="w-4 h-4" />
+                    <Search className="w-4 h-4 shrink-0" />
                     <span>{language === "ta" ? "முன்பதிவு நிலை அறிய" : "Track CSC Booking"}</span>
                   </Link>
                   <Link
                     href="/about"
                     onClick={() => setMoreMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0066CC]"
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0066CC]"
                   >
-                    <Info className="w-4 h-4" />
+                    <Info className="w-4 h-4 shrink-0" />
                     <span>{t("about")}</span>
                   </Link>
                   <Link
                     href="/help"
                     onClick={() => setMoreMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0066CC]"
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0066CC]"
                   >
-                    <HelpCircle className="w-4 h-4" />
+                    <HelpCircle className="w-4 h-4 shrink-0" />
                     <span>{t("help")}</span>
                   </Link>
                 </div>
@@ -201,8 +190,8 @@ export const Header: React.FC = () => {
             </div>
           </nav>
 
-          {/* Right Action: Language Switcher, Track Ticket & Portal Login Dropdown */}
-          <div className="hidden xl:flex items-center space-x-2.5 shrink-0">
+          {/* Right Action: Language Switcher, Track Ticket & Portal Login Dropdown (xl+) */}
+          <div className="hidden xl:flex items-center space-x-2 2xl:space-x-2.5 shrink-0">
             <div
               role="group"
               aria-label="Language switcher"
@@ -240,67 +229,157 @@ export const Header: React.FC = () => {
               <span>{language === "ta" ? "டிக்கெட்" : "Track"}</span>
             </Link>
 
-            {/* CSC & Admin Login Dropdown */}
+            {/* Unique CSC & Admin Governance Portal Hub */}
             <div ref={loginRef} className="relative">
               <button
                 type="button"
                 onClick={() => setLoginMenuOpen((v) => !v)}
                 aria-expanded={loginMenuOpen}
-                className="px-3.5 py-2 rounded-xl bg-[#07152D] hover:bg-[#102A56] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
+                className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-2 shadow-sm border transition-all active:scale-95 ${
+                  loginMenuOpen
+                    ? "bg-[#07152D] border-[#07152D] text-white"
+                    : "bg-gradient-to-r from-[#0B2D55] to-[#00529B] hover:from-[#07152D] hover:to-[#004488] border-[#00529B]/40 text-white"
+                }`}
               >
-                <Lock className="w-3.5 h-3.5 text-[#FFB800]" />
-                <span>{language === "ta" ? "உள்நுழைவு" : "Login"}</span>
-                <ChevronDown className={`w-3.5 h-3.5 opacity-80 transition-transform ${loginMenuOpen ? "rotate-180" : ""}`} />
+                <span className="relative flex items-center justify-center">
+                  <Lock className="w-3.5 h-3.5 text-[#FFB800]" />
+                  {isAdminLoggedIn && (
+                    <span
+                      aria-hidden="true"
+                      className="w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#0B2D55] absolute -top-1 -right-1"
+                    />
+                  )}
+                </span>
+                <span>{language === "ta" ? "போர்டல் உள்நுழைவு" : "Login / Portal"}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-blue-200 transition-transform duration-200 ${
+                    loginMenuOpen ? "rotate-180" : ""
+                  }`}
+                />
               </button>
 
               {loginMenuOpen && (
-                <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-2xl p-2 z-50 space-y-1">
-                  <Link
-                    href="/csc/login"
-                    onClick={() => setLoginMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-amber-50 text-xs font-bold text-slate-900"
-                  >
-                    <Building2 className="w-4 h-4 text-amber-600 shrink-0" />
+                <div className="absolute right-0 mt-2.5 w-[350px] bg-white rounded-2xl border border-slate-200 shadow-[0_20px_50px_rgba(7,21,45,0.18)] overflow-hidden z-50 animate-scale-in origin-top-right">
+                  {/* Top Navy Authority Header */}
+                  <div className="bg-gradient-to-r from-[#07152D] to-[#0B2D55] text-white px-4 py-3 flex items-center justify-between gap-2">
                     <div>
-                      <div>{language === "ta" ? "CSC மையம் உள்நுழைவு" : "CSC Center Login"}</div>
-                      <div className="text-[10px] font-medium text-slate-500">
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#FFB800]">
+                        {language === "ta" ? "MAKKAL AI கூட்டாளர் & நிர்வாகம்" : "MAKKAL AI PORTAL ACCESS"}
+                      </div>
+                      <div className="text-[11px] text-blue-100/90 mt-0.5">
                         {language === "ta"
-                          ? "ஆன்லைன் & நேரடி வரிசை ஒப்புதல்"
-                          : "Approve slots, online queue & walk-ins"}
+                          ? "₹0 கட்டணம் • சரிபார்க்கப்பட்ட உள்நுழைவு"
+                          : "₹0 Platform Fee • Verified Role Consoles"}
                       </div>
                     </div>
-                  </Link>
-                  <Link
-                    href="/csc/register"
-                    onClick={() => setLoginMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-blue-50 text-xs font-semibold text-[#0066CC]"
-                  >
-                    <Sparkles className="w-4 h-4 text-[#0066CC] shrink-0" />
-                    <div>
-                      <div>{language === "ta" ? "புதிய CSC மையம் பதிவு" : "Register New CSC Center"}</div>
-                    </div>
-                  </Link>
-                  <Link
-                    href={isAdminLoggedIn ? "/admin/dashboard" : "/admin/login"}
-                    onClick={() => setLoginMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-900 border-t border-slate-100"
-                  >
-                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <div>
-                      <div>
-                        {isAdminLoggedIn
-                          ? t("adminDashboard")
-                          : language === "ta"
-                          ? "நிர்வாகி உள்நுழைவு (Admin)"
-                          : "Admin Login"}
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-extrabold shrink-0">
+                      LIVE
+                    </span>
+                  </div>
+
+                  {/* Two Distinct Role Cards */}
+                  <div className="p-3 space-y-2.5 bg-[#F8FAFC]">
+                    {/* Role 1: CSC Partner Console + Register CTA */}
+                    <div className="rounded-xl bg-white border border-amber-200/90 p-3 shadow-2xs hover:border-amber-400 transition-colors space-y-2.5">
+                      <Link
+                        href="/csc/login"
+                        onClick={() => setLoginMenuOpen(false)}
+                        className="flex items-start gap-3 group"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0 group-hover:bg-amber-100 transition-colors">
+                          <Building2 className="w-5 h-5 text-amber-700" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-extrabold text-[#07152D] group-hover:text-[#00529B]">
+                              {language === "ta" ? "CSC மையம் உள்நுழைவு" : "CSC Center Login"}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[9.5px] font-extrabold">
+                              {language === "ta" ? "₹0 இலவசம்" : "FREE PARTNER"}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+                            {language === "ta"
+                              ? "ஆன்லைன் ஸ்லாட் ஒப்புதல், நேரடி வரிசை & ரசீது"
+                              : "Approve citizen slots, manage walk-ins & counters"}
+                          </p>
+                        </div>
+                      </Link>
+                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                        <span className="text-slate-500 font-medium">
+                          {language === "ta" ? "புதிய CSC மையமா?" : "New CSC Centre?"}
+                        </span>
+                        <Link
+                          href="/csc/register"
+                          onClick={() => setLoginMenuOpen(false)}
+                          className="font-extrabold text-[#0066CC] hover:text-[#07152D] inline-flex items-center gap-1"
+                        >
+                          <span>{language === "ta" ? "இலவசப் பதிவு செய்" : "Register Free"}</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </Link>
                       </div>
-                      <div className="text-[10px] font-medium text-slate-500">
+                    </div>
+
+                    {/* Role 2: Admin Governance Console */}
+                    <Link
+                      href={isAdminLoggedIn ? "/admin/dashboard" : "/admin/login"}
+                      onClick={() => setLoginMenuOpen(false)}
+                      className="flex items-start gap-3 rounded-xl bg-white border border-slate-200 hover:border-[#00529B] p-3 shadow-2xs transition-colors group"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-[#EAF3FF] border border-blue-200 flex items-center justify-center shrink-0 group-hover:bg-blue-100 transition-colors">
+                        <ShieldCheck className="w-5 h-5 text-[#00529B]" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-[#07152D] group-hover:text-[#00529B]">
+                            {isAdminLoggedIn
+                              ? t("adminDashboard")
+                              : language === "ta"
+                              ? "நிர்வாகி உள்நுழைவு (Admin)"
+                              : "Admin Governance Login"}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${
+                              isAdminLoggedIn
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-slate-100 text-slate-700"
+                            }`}
+                          >
+                            {isAdminLoggedIn
+                              ? language === "ta"
+                                ? "செயலில்"
+                                : "ACTIVE"
+                              : "ADMIN"}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+                          {language === "ta"
+                            ? "CSC ஒப்புதல், சேவைகள், திட்டங்கள் & தினசரி செய்திகள்"
+                            : "Approve CSCs, publish services, schemes & daily updates"}
+                        </p>
+                      </div>
+                    </Link>
+                  </div>
+
+                  {/* Citizen Reassurance Bottom Bar (No Citizen Login Needed!) */}
+                  <div className="bg-emerald-50/90 border-t border-emerald-200/80 px-4 py-2.5 flex items-center justify-between gap-2 text-[11px]">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-emerald-900">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span>
                         {language === "ta"
-                          ? "CSC ஒப்புதல் & நேரடி கண்காணிப்பு"
-                          : "Approve CSCs & monitor wait queue"}
-                      </div>
-                    </div>
-                  </Link>
+                          ? "மக்களுக்கு Login தேவையில்லை"
+                          : "Citizens: No Login Needed"}
+                      </span>
+                    </span>
+                    <Link
+                      href="/track"
+                      onClick={() => setLoginMenuOpen(false)}
+                      className="font-extrabold text-[#00529B] hover:underline whitespace-nowrap inline-flex items-center gap-1"
+                    >
+                      <span>{language === "ta" ? "டிக்கெட் நிலை" : "Track Ticket"}</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
                 </div>
               )}
             </div>
@@ -310,7 +389,7 @@ export const Header: React.FC = () => {
           <div className="flex items-center space-x-1.5 sm:space-x-2 xl:hidden shrink-0">
             <Link
               href="/book"
-              className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-[#FFB800] text-[#050505] whitespace-nowrap"
+              className="min-h-[40px] px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs font-extrabold rounded-xl bg-[#FFB800] hover:bg-[#eab308] text-[#07152D] whitespace-nowrap inline-flex items-center"
             >
               {language === "ta" ? "ஸ்லாட் புக்" : "Book Slot"}
             </Link>
@@ -318,7 +397,7 @@ export const Header: React.FC = () => {
               type="button"
               onClick={() => setLanguage(language === "ta" ? "en" : "ta")}
               aria-label={language === "ta" ? "Switch language to English" : "Switch language to Tamil"}
-              className="px-2 sm:px-2.5 py-1.5 text-xs font-bold rounded-lg border border-slate-300 bg-slate-50 text-slate-800 whitespace-nowrap"
+              className="min-h-[40px] px-2.5 sm:px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-slate-50 text-slate-800 whitespace-nowrap"
             >
               {language === "ta" ? "EN" : "தமிழ்"}
             </button>
@@ -326,7 +405,7 @@ export const Header: React.FC = () => {
               ref={menuBtnRef}
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-slate-700 hover:bg-slate-100"
+              className="w-11 h-11 rounded-xl text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-drawer-nav"
@@ -341,7 +420,7 @@ export const Header: React.FC = () => {
       {mobileMenuOpen && (
         <div
           id="mobile-drawer-nav"
-          className="xl:hidden bg-white border-b border-slate-200 px-4 pt-3 pb-6 shadow-lg"
+          className="xl:hidden bg-white border-b border-slate-200 px-4 pt-3 pb-6 shadow-xl max-h-[calc(100dvh-5.5rem)] overflow-y-auto animate-slide-down"
         >
           <nav aria-label="Mobile navigation" className="flex flex-col space-y-1.5">
             {navLinks.map((link) => {
@@ -352,7 +431,7 @@ export const Header: React.FC = () => {
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between ${
+                  className={`min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between active:scale-[0.99] transition-all ${
                     active ? "bg-blue-50 text-secondary font-bold" : "text-slate-700 hover:bg-slate-50"
                   }`}
                 >
@@ -386,29 +465,47 @@ export const Header: React.FC = () => {
               </Link>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <Link
-                href="/csc/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className={buttonVariants({
-                  variant: "outline",
-                  className: "w-full flex items-center justify-center space-x-2 border-amber-300 bg-amber-50 text-amber-900",
-                })}
-              >
-                <Building2 className="w-4 h-4" />
-                <span>{language === "ta" ? "CSC மையம்" : "CSC Partner Panel"}</span>
-              </Link>
-              <Link
-                href={isAdminLoggedIn ? "/admin/dashboard" : "/admin/login"}
-                onClick={() => setMobileMenuOpen(false)}
-                className={buttonVariants({
-                  variant: "outline",
-                  className: "w-full flex items-center justify-center space-x-2",
-                })}
-              >
-                <ShieldCheck className="w-4 h-4" />
-                <span>{isAdminLoggedIn ? t("adminDashboard") : t("login")}</span>
-              </Link>
+            <div className="pt-3 border-t border-slate-200 mt-3 space-y-2.5">
+              <div className="flex items-center justify-between px-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                <span>{language === "ta" ? "போர்டல் உள்நுழைவு" : "Partner & Admin Portals"}</span>
+                <span className="text-emerald-700 font-bold normal-case">
+                  {language === "ta" ? "மக்களுக்கு Login தேவையில்லை" : "No Citizen Login Needed"}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-2">
+                  <Link
+                    href="/csc/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center justify-between gap-2 text-xs font-extrabold text-amber-950"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-amber-700" />
+                      <span>{language === "ta" ? "CSC மையம் உள்நுழைவு" : "CSC Center Login"}</span>
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/csc/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block text-[11px] font-bold text-[#0066CC] hover:underline"
+                  >
+                    {language === "ta" ? "+ புதிய CSC மையம் பதிவு (₹0)" : "+ Register New CSC Centre (Free)"}
+                  </Link>
+                </div>
+
+                <Link
+                  href={isAdminLoggedIn ? "/admin/dashboard" : "/admin/login"}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-xl border border-blue-200 bg-[#EAF3FF]/70 p-3 flex items-center justify-between gap-2 text-xs font-extrabold text-[#07152D]"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-[#00529B]" />
+                    <span>{isAdminLoggedIn ? t("adminDashboard") : language === "ta" ? "நிர்வாகி (Admin)" : "Admin Portal"}</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#00529B]" />
+                </Link>
+              </div>
             </div>
           </nav>
         </div>

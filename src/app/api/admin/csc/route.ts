@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { authorizeAdmin, guardAdminMutation } from "@/lib/security/admin-guard";
 import { CscRepository } from "@/lib/repositories/cscRepository";
 import { adminBookingActionSchema, cscApprovalActionSchema } from "@/lib/validations/csc-schemas";
@@ -43,6 +44,10 @@ export async function PATCH(req: NextRequest) {
       return apiNotFound("CSC center not found.");
     }
 
+    revalidatePath("/");
+    revalidatePath("/book");
+    revalidatePath("/csc-centres");
+    revalidatePath("/districts");
     return apiSuccess(updated, `CSC center status updated to ${updated.approvalStatus}.`);
   } catch (err) {
     return apiServerError("Failed to update CSC center approval status", err);

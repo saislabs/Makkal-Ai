@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const page = parsePositiveInt(searchParams.get("page"), 1, 1000);
-    const pageSize = parsePositiveInt(searchParams.get("pageSize"), 10, 100);
+    const pageSize = parsePositiveInt(searchParams.get("pageSize"), 10, 500);
     const search = (searchParams.get("search") || searchParams.get("q") || "").trim() || undefined;
     const category = searchParams.get("category") || undefined;
     const department = searchParams.get("department") || undefined;
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
         : "Published services retrieved successfully",
       result.meta
     );
-    response.headers.set("Cache-Control", "public, s-maxage=15, stale-while-revalidate=60");
+    response.headers.set("Cache-Control", "no-store, max-age=0");
     return response;
   } catch (err: any) {
     return apiServerError("Failed to retrieve services", err?.message);

@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
 
     const schemes = await getPublicSchemesCatalog({ search, department });
     const response = apiSuccess(schemes, "Published welfare schemes retrieved successfully");
-    response.headers.set("Cache-Control", "public, s-maxage=15, stale-while-revalidate=60");
+    response.headers.set("Cache-Control", "no-store, max-age=0");
     return response;
   } catch (err: any) {
     return apiServerError("Failed to retrieve schemes", err?.message);

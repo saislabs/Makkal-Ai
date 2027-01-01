@@ -13,12 +13,11 @@ import {
 import type { GovernmentScheme, GovernmentService, ServiceCategory } from "@/types/service";
 import {
   ArrowRight,
-  CalendarCheck2,
   CheckCircle2,
   Clock,
-  FileCheck2,
   Gift,
   IndianRupee,
+  Info,
   Search,
   Sparkles,
 } from "lucide-react";
@@ -185,31 +184,31 @@ export const PopularServicesGrid: React.FC<PopularServicesGridProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto">
+            <div className="relative w-full sm:w-72">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={isTa ? "சேவை தேடுக..." : "Filter services or schemes..."}
-                className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-300 text-xs font-medium text-[#172B4D] bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1267C5]"
+                className="w-full min-h-[48px] pl-10 pr-4 rounded-xl border border-slate-300 text-base font-medium text-[#172B4D] placeholder:text-slate-400 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
               />
             </div>
 
             <Link
               href="/services"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-[#0B2D55] transition-colors shrink-0"
+              className="min-h-[48px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs sm:text-sm font-bold text-[#0B2D55] transition-colors shrink-0"
             >
               <span>{isTa ? "அனைத்து சேவைகளும்" : "Full Directory"}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
 
         {/* Dynamic Category Filter Pills */}
         {categoryTabs.length > 1 && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth snap-x pb-1">
             {categoryTabs.map((tab) => {
               const active = activeCategory === tab.id;
               return (
@@ -220,7 +219,7 @@ export const PopularServicesGrid: React.FC<PopularServicesGridProps> = ({
                     setActiveCategory(tab.id);
                     setShowAll(false);
                   }}
-                  className={`px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap border transition-all inline-flex items-center gap-1.5 ${
+                  className={`snap-start px-3.5 py-2 min-h-[40px] rounded-full text-xs font-bold whitespace-nowrap border transition-all active:scale-95 inline-flex items-center gap-1.5 ${
                     active
                       ? "bg-[#0B2D55] text-white border-[#0B2D55] shadow-xs"
                       : "bg-slate-50 text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-white"
@@ -248,49 +247,53 @@ export const PopularServicesGrid: React.FC<PopularServicesGridProps> = ({
               : "No matching services or schemes found in this filter."}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          <div key={activeCategory} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 animate-fade-up">
             {visibleEntries.map((entry) => {
               const svc = entry.asService;
               const isScheme = entry.kind === "scheme";
               const detailHref = isScheme ? `/schemes/${svc.slug}` : `/services/${svc.slug}`;
-              const directBookHref = isScheme
-                ? `/book?service=${encodeURIComponent(svc.slug)}&kind=scheme`
-                : `/book?service=${encodeURIComponent(svc.slug)}`;
 
               return (
                 <article
                   key={`${entry.kind}-${svc.id || svc.slug}`}
-                  className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-blue-300 transition-all flex flex-col justify-between gap-4"
+                  className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs card-hover-shadow hover:border-[#00529B] flex flex-col justify-between gap-3 relative overflow-hidden"
                 >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
                       <span
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider truncate max-w-[170px] ${
+                        className={`px-2.5 py-1 rounded text-[10px] font-extrabold uppercase tracking-wider leading-snug line-clamp-1 min-w-0 ${
                           isScheme
-                            ? "bg-amber-50 text-amber-800 border border-amber-200"
-                            : "bg-[#EAF3FF] text-[#1267C5]"
+                            ? "bg-[#D97706] text-white"
+                            : svc.is_popular
+                            ? "bg-[#EA580C] text-white"
+                            : "bg-[#EAF3FF] text-[#00529B]"
                         }`}
                       >
                         {isScheme ? (
                           <span className="inline-flex items-center gap-1">
                             <Gift className="w-3 h-3" />
-                            <span>{isTa ? "நலத்திட்டம்" : "Welfare Scheme"}</span>
+                            <span>{isTa ? "நலத்திட்டம்" : "SCHEME"}</span>
                           </span>
+                        ) : svc.is_popular ? (
+                          <span>{isTa ? "பிரபலமானது" : "POPULAR"}</span>
                         ) : (
-                          isTa ? svc.category_ta || svc.category_en : svc.category_en
+                          <span>{isTa ? svc.category_ta || svc.category_en : svc.category_en}</span>
                         )}
                       </span>
-                      <span className="text-[10px] font-bold text-slate-500 inline-flex items-center gap-1 shrink-0">
-                        <Clock className="w-3 h-3 text-slate-400" />
-                        <span className="truncate max-w-[90px]">
-                          {isTa ? svc.processing_time_ta : svc.processing_time_en}
-                        </span>
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openModal(svc, "eligibility")}
+                        aria-label={isTa ? "சேவை விவரம் மற்றும் தகுதி" : "Quick service info & eligibility"}
+                        title={isTa ? "தகுதி & விவரம்" : "Quick Info & Eligibility"}
+                        className="w-9 h-9 rounded-full bg-slate-100 hover:bg-[#EAF3FF] text-slate-600 hover:text-[#00529B] inline-flex items-center justify-center transition-colors shrink-0"
+                      >
+                        <Info className="w-4 h-4" />
+                      </button>
                     </div>
 
                     <div>
                       <Link href={detailHref} className="group/title block">
-                        <h3 className="text-base font-extrabold text-[#172B4D] group-hover/title:text-[#1267C5] transition-colors leading-snug line-clamp-2">
+                        <h3 className="text-[15px] font-extrabold text-[#0B2D55] group-hover/title:text-[#00529B] transition-colors leading-snug line-clamp-2">
                           {isTa ? svc.title_ta : svc.title_en}
                         </h3>
                       </Link>
@@ -300,47 +303,33 @@ export const PopularServicesGrid: React.FC<PopularServicesGridProps> = ({
                     </div>
                   </div>
 
-                  <div className="space-y-3 pt-2 border-t border-slate-100">
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600">
-                      <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
-                        <IndianRupee className="w-3 h-3" />
-                        <span className="truncate max-w-[115px]">
+                  <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] font-semibold text-slate-600">
+                      <span className="inline-flex items-center gap-1 text-emerald-700 font-bold min-w-0">
+                        <IndianRupee className="w-3 h-3 shrink-0" />
+                        <span className="leading-snug line-clamp-1">
                           {isTa ? svc.fee_ta : svc.fee_en}
                         </span>
                       </span>
-                      <span className="text-slate-500">
-                        {svc.required_documents?.length || 0} {isTa ? "ஆவணங்கள்" : "docs"}
+                      <span className="text-slate-500 inline-flex items-center gap-1 shrink-0">
+                        <Clock className="w-3 h-3 text-slate-400" />
+                        <span>{svc.required_documents?.length || 0} {isTa ? "ஆவணம்" : "docs"}</span>
                       </span>
                     </div>
 
-                    {/* 3 Direct Actions: Eligibility, Docs, Direct CSC Book (no service picker!) */}
-                    <div className="grid grid-cols-3 gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openModal(svc, "eligibility")}
-                        className="px-2 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-[11px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>{isTa ? "தகுதி" : "Eligibility"}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => openModal(svc, "documents")}
-                        className="px-2 py-2 rounded-xl bg-[#EAF3FF] hover:bg-blue-100 border border-blue-200 text-[#0B2D55] text-[11px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors"
-                      >
-                        <FileCheck2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>{isTa ? "ஆவணம்" : "Docs"}</span>
-                      </button>
-
-                      <Link
-                        href={directBookHref}
-                        className="px-2 py-2 rounded-xl bg-[#FFB800] hover:bg-amber-400 text-[#0B2D55] text-[11px] font-extrabold inline-flex items-center justify-center gap-1 shadow-xs transition-colors"
-                      >
-                        <CalendarCheck2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>{isTa ? "Book" : "Book CSC"}</span>
-                      </Link>
-                    </div>
+                    {/* Unified Scheme-Style Action Bar for BOTH Services & Welfare Schemes */}
+                    <Link
+                      href={isScheme ? `/schemes/${svc.slug}#scheme-workflow` : `/services/${svc.slug}#service-workflow`}
+                      className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-[#00529B] hover:bg-[#0B2D55] active:scale-[0.98] text-white text-xs font-extrabold inline-flex items-center justify-center text-center leading-snug gap-2 shadow-2xs transition-all"
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-[#FFB800] shrink-0" />
+                      <span>
+                        {isTa
+                          ? "தகுதி & ஆவணம் சரிபார்த்து Book செய்க"
+                          : "Check Eligibility & Book CSC"}
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#FFB800] shrink-0" />
+                    </Link>
                   </div>
                 </article>
               );

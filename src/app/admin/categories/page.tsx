@@ -7,6 +7,7 @@ import { AdminFooter } from "@/components/admin/AdminFooter";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { notifyAdminCatalogUpdated } from "@/lib/admin/broadcast-sync";
 import {
   Plus,
   Search,
@@ -167,6 +168,7 @@ export default function AdminCategoriesPage() {
         setCategories((prev) => [json.data, ...prev]);
         showToast("Category created successfully.");
       }
+      notifyAdminCatalogUpdated("categories");
       setEditorOpen(false);
     } catch (err: any) {
       setFormError(err?.message || "Failed to save category");
@@ -186,6 +188,7 @@ export default function AdminCategoriesPage() {
         throw new Error(json?.message || "Failed to delete category");
       }
       setCategories((prev) => prev.filter((c) => c.id !== deleteTarget.id));
+      notifyAdminCatalogUpdated("categories");
       showToast(`Deleted "${deleteTarget.name_en}".`);
       setDeleteTarget(null);
     } catch (err: any) {
@@ -335,20 +338,21 @@ export default function AdminCategoriesPage() {
       <Modal
         isOpen={editorOpen}
         onClose={() => setEditorOpen(false)}
+        badge="Admin Categories"
         title={editingCat ? "Edit Category" : "Add Service Category"}
         description="Categories organize citizen services in public directories and filters."
-        maxWidth="lg"
+        maxWidth="xl"
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSave} className="space-y-5 bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6">
           {formError && (
-            <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+            <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700">
               {formError}
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Name (English) *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Name (English) *</label>
               <Input
                 value={form.name_en}
                 onChange={(e) => setForm((f) => ({ ...f, name_en: e.target.value }))}
@@ -356,7 +360,7 @@ export default function AdminCategoriesPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Name (Tamil) *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Name (Tamil) *</label>
               <Input
                 value={form.name_ta}
                 onChange={(e) => setForm((f) => ({ ...f, name_ta: e.target.value }))}
@@ -365,9 +369,9 @@ export default function AdminCategoriesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Slug (lowercase/hyphens)</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Slug (lowercase/hyphens)</label>
               <Input
                 value={form.slug}
                 onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
@@ -376,7 +380,7 @@ export default function AdminCategoriesPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Icon Key</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Icon Key</label>
               <Input
                 value={form.icon_name}
                 onChange={(e) => setForm((f) => ({ ...f, icon_name: e.target.value }))}
@@ -386,7 +390,7 @@ export default function AdminCategoriesPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Description (English) *</label>
+            <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Description (English) *</label>
             <Input
               value={form.description_en}
               onChange={(e) => setForm((f) => ({ ...f, description_en: e.target.value }))}
@@ -395,18 +399,18 @@ export default function AdminCategoriesPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Description (Tamil)</label>
+            <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Description (Tamil)</label>
             <Input
               value={form.description_ta}
               onChange={(e) => setForm((f) => ({ ...f, description_ta: e.target.value }))}
             />
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <div className="pt-4 border-t border-slate-200 flex flex-col-reverse sm:flex-row justify-end gap-3">
             <Button type="button" variant="outline" onClick={() => setEditorOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={saving} className="bg-primary hover:bg-primary-light">
+            <Button type="submit" disabled={saving}>
               {saving ? "Saving..." : editingCat ? "Save Changes" : "Create Category"}
             </Button>
           </div>

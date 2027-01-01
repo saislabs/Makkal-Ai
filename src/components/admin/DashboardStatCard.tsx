@@ -26,37 +26,42 @@ export const DashboardStatCard: React.FC<DashboardStatCardProps> = ({
   return (
     <div
       className={cn(
-        "bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-sm space-y-3",
+        "bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs hover:border-[#00529B]/40 transition-colors space-y-3",
         className
       )}
     >
-      <div className="flex items-center justify-between">
-        <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center", iconBgColor)}>
-          {icon}
-        </div>
-        {change && (
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-xs font-bold text-slate-500">{label}</div>
+        {change ? (
           <span
             className={cn(
-              "flex items-center space-x-1 text-xs font-bold px-2 py-0.5 rounded-md",
+              "flex items-center space-x-1 text-[10.5px] font-bold px-2 py-0.5 rounded-full",
               trend === "up" ? "text-emerald-700 bg-emerald-50" : "text-rose-700 bg-rose-50"
             )}
           >
             {trend === "up" ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
             <span>{change}</span>
           </span>
-        )}
-        {badgeText && !change && (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+        ) : badgeText ? (
+          <span className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-[#EAF3FF] text-[#00529B]">
             {badgeText}
           </span>
+        ) : (
+          <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", iconBgColor)}>
+            {icon}
+          </div>
         )}
       </div>
 
-      <div>
-        <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+      <div className="flex items-end justify-between gap-3">
+        <div className="text-2xl sm:text-3xl font-black text-[#0B2D55] tracking-tight">
           {value}
         </div>
-        <div className="text-xs font-semibold text-slate-500 mt-0.5">{label}</div>
+        {(change || badgeText) && (
+          <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center shrink-0", iconBgColor)}>
+            {icon}
+          </div>
+        )}
       </div>
     </div>
   );

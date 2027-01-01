@@ -1,10 +1,17 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { NavigationProgress } from "@/components/shared/NavigationProgress";
 import { SiteTelemetryTracker } from "@/components/shared/SiteTelemetryTracker";
 import { safeJsonLd } from "@/lib/security/sanitize";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#07152D",
+};
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://makkal-ai.vercel.app";
 const RAW_GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || "";

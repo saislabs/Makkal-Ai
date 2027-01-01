@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { ServiceCategory } from "@/types/service";
 import { CATEGORIES } from "@/data/mock";
 import { ServiceRepository } from "./serviceRepository";
+import { invalidateHomePayloadCache } from "@/lib/services/home-payload";
 import {
   assertFirestoreForProduction,
   getActiveAdminDb,
@@ -13,23 +14,34 @@ import {
 } from "./firestore-helpers";
 
 let inMemoryCategories = CATEGORIES.map((c) => ({ ...c, service_count: 0 }));
+let firestoreCategoriesCache: { docs: ServiceCategory[]; expiresAt: number } | null = null;
 
 export class CategoryRepository {
+  static invalidateCache(): void {
+    firestoreCategoriesCache = null;
+    invalidateHomePayloadCache();
+  }
+
   static async list(): Promise<ServiceCategory[]> {
     assertFirestoreForProduction("CategoryRepository.list");
     let cats = inMemoryCategories;
     const db = getActiveAdminDb();
     if (db) {
-      try {
-        const [snap, initialized] = await Promise.all([
-          withDevFirestoreTimeout(db.collection("categories").get(), "CategoryRepository.list"),
-          isCollectionInitialized("categories"),
-        ]);
-        if (!snap.empty || initialized) {
-          cats = snap.docs.map((d) => d.data() as ServiceCategory);
+      if (firestoreCategoriesCache && firestoreCategoriesCache.expiresAt > Date.now()) {
+        cats = firestoreCategoriesCache.docs;
+      } else {
+        try {
+          const [snap, initialized] = await Promise.all([
+            withDevFirestoreTimeout(db.collection("categories").get(), "CategoryRepository.list"),
+            isCollectionInitialized("categories"),
+          ]);
+          if (!snap.empty || initialized) {
+            cats = snap.docs.map((d) => d.data() as ServiceCategory);
+            firestoreCategoriesCache = { docs: cats, expiresAt: Date.now() + 15_000 };
+          }
+        } catch (err) {
+          handleFirestoreError("CategoryRepository.list", err);
         }
-      } catch (err) {
-        handleFirestoreError("CategoryRepository.list", err);
       }
     }
 
@@ -65,6 +77,7 @@ export class CategoryRepository {
       }
     }
     inMemoryCategories.push(newCat);
+    this.invalidateCache();
     return newCat;
   }
 
@@ -85,6 +98,7 @@ export class CategoryRepository {
       }
     }
     inMemoryCategories = inMemoryCategories.map((c) => (c.id === id ? updated : c));
+    this.invalidateCache();
     return updated;
   }
 
@@ -103,6 +117,7 @@ export class CategoryRepository {
       }
     }
     inMemoryCategories = inMemoryCategories.filter((c) => c.id !== id);
+    this.invalidateCache();
     return true;
   }
 }

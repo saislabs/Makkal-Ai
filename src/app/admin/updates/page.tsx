@@ -5,6 +5,7 @@ import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AdminFooter } from "@/components/admin/AdminFooter";
 import { Button } from "@/components/ui/Button";
+import { notifyAdminCatalogUpdated } from "@/lib/admin/broadcast-sync";
 import {
   DAILY_UPDATE_CATEGORY_META,
   DailyUpdateCategory,
@@ -158,6 +159,7 @@ export default function AdminDailyUpdatesPage() {
         setItems((prev) => [json.data, ...prev]);
         setBannerMsg("New daily update published! It stays live until you edit or delete it.");
       }
+      notifyAdminCatalogUpdated("updates");
       setModalOpen(false);
     } catch {
       setErrorMsg("Network error saving update.");
@@ -181,6 +183,7 @@ export default function AdminDailyUpdatesPage() {
       const json = await res.json();
       if (res.ok && json?.success && json.data) {
         setItems((prev) => prev.map((x) => (x.id === id ? json.data : x)));
+        notifyAdminCatalogUpdated("updates");
       }
     } finally {
       setBusyId(null);
@@ -199,6 +202,7 @@ export default function AdminDailyUpdatesPage() {
       const json = await res.json();
       if (res.ok && json?.success) {
         setItems((prev) => prev.filter((x) => x.id !== item.id));
+        notifyAdminCatalogUpdated("updates");
         setBannerMsg(`Deleted "${item.title_en}".`);
       }
     } finally {
@@ -482,172 +486,194 @@ export default function AdminDailyUpdatesPage() {
 
       {/* Create / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto">
-            <div className="bg-[#07152D] text-white px-6 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-2 font-extrabold text-sm">
-                <BellRing className="w-4 h-4 text-[#FFB800]" />
-                <span>{editingId ? "Edit Daily Update" : "Upload New Daily Update / Alert"}</span>
+        <div
+          className="fixed inset-0 z-50 bg-[#07152D]/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-white w-full sm:max-w-[840px] h-[100dvh] sm:h-auto sm:max-h-[90dvh] rounded-none sm:rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+            {/* Sticky Header */}
+            <div className="sticky top-0 z-10 bg-white border-b border-slate-200 px-5 sm:px-7 py-4 flex items-center justify-between gap-4 shrink-0">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0066CC]">
+                  <BellRing className="w-3.5 h-3.5" />
+                  <span>Admin Daily Feed</span>
+                </span>
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#07152D] truncate mt-0.5">
+                  {editingId ? "Edit Daily Update" : "Upload New Daily Update / Alert"}
+                </h2>
               </div>
-              <button type="button" onClick={() => setModalOpen(false)}>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                aria-label="Close modal"
+                className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-[#07152D] flex items-center justify-center shrink-0 transition-colors"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-6 space-y-4 text-xs">
-              {errorMsg && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 shrink-0" />
-                  <span>{errorMsg}</span>
-                </div>
-              )}
+            <form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0">
+              <div className="flex-1 overflow-y-auto bg-[#F4F8FD] p-5 sm:p-7 space-y-5">
+                {errorMsg && (
+                  <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800 font-bold flex items-center gap-2">
+                    <ShieldAlert className="w-4 h-4 shrink-0" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Update Category *</label>
-                  <select
-                    value={form.category}
-                    onChange={(e) => setForm({ ...form, category: e.target.value as DailyUpdateCategory })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold"
-                  >
-                    <option value="daily_update">Daily Govt Update</option>
-                    <option value="opportunity_radar">Opportunity Radar (Jobs/Exams)</option>
-                    <option value="scam_alert">Scam Alert (Safety Warning)</option>
-                    <option value="smart_reminder">Smart Reminder (Deadline)</option>
-                    <option value="my_district">My District Alert</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Target District</label>
-                  <select
-                    value={form.district}
-                    onChange={(e) => setForm({ ...form, district: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold"
-                  >
-                    {TN_DISTRICTS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Deadline Date (Optional)</label>
-                  <input
-                    type="date"
-                    value={form.deadlineDate}
-                    onChange={(e) => setForm({ ...form, deadlineDate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
+                <div className="bg-white rounded-2xl border border-slate-200/90 p-5 space-y-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Update Category *</label>
+                      <select
+                        value={form.category}
+                        onChange={(e) => setForm({ ...form, category: e.target.value as DailyUpdateCategory })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base font-semibold text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      >
+                        <option value="daily_update">Daily Govt Update</option>
+                        <option value="opportunity_radar">Opportunity Radar (Jobs/Exams)</option>
+                        <option value="scam_alert">Scam Alert (Safety Warning)</option>
+                        <option value="smart_reminder">Smart Reminder (Deadline)</option>
+                        <option value="my_district">My District Alert</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Target District</label>
+                      <select
+                        value={form.district}
+                        onChange={(e) => setForm({ ...form, district: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base font-semibold text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      >
+                        {TN_DISTRICTS.map((d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Deadline Date (Optional)</label>
+                      <input
+                        type="date"
+                        value={form.deadlineDate}
+                        onChange={(e) => setForm({ ...form, deadlineDate: e.target.value })}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Title (English) *</label>
+                      <input
+                        required
+                        minLength={4}
+                        value={form.title_en}
+                        onChange={(e) => setForm({ ...form, title_en: e.target.value })}
+                        placeholder="e.g. TNPSC Group 4 Hall Ticket Released"
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">தலைப்பு (தமிழ்) *</label>
+                      <input
+                        required
+                        minLength={2}
+                        value={form.title_ta}
+                        onChange={(e) => setForm({ ...form, title_ta: e.target.value })}
+                        placeholder="எ.கா. TNPSC குரூப் 4 ஹால் டிக்கெட் வெளியீடு"
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Summary / Details (English) *</label>
+                      <textarea
+                        required
+                        rows={3}
+                        minLength={8}
+                        value={form.summary_en}
+                        onChange={(e) => setForm({ ...form, summary_en: e.target.value })}
+                        placeholder="Clear citizen-friendly summary with verified official guidance..."
+                        className="w-full min-h-[104px] px-4 py-3 rounded-xl border border-slate-300 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">விளக்கம் (தமிழ்) *</label>
+                      <textarea
+                        required
+                        rows={3}
+                        minLength={4}
+                        value={form.summary_ta}
+                        onChange={(e) => setForm({ ...form, summary_ta: e.target.value })}
+                        placeholder="மக்களுக்கு எளிதாகப் புரியும் தமிழ் விளக்கம்..."
+                        className="w-full min-h-[104px] px-4 py-3 rounded-xl border border-slate-300 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Action URL (Internal or https://)</label>
+                      <input
+                        value={form.actionUrl}
+                        onChange={(e) => setForm({ ...form, actionUrl: e.target.value })}
+                        placeholder="/book or /services/... or https://..."
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Button Text (EN)</label>
+                      <input
+                        value={form.actionLabel_en}
+                        onChange={(e) => setForm({ ...form, actionLabel_en: e.target.value })}
+                        placeholder="Check Eligibility & Book"
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">பட்டன் பெயர் (தமிழ்)</label>
+                      <input
+                        value={form.actionLabel_ta}
+                        onChange={(e) => setForm({ ...form, actionLabel_ta: e.target.value })}
+                        placeholder="விவரம் பார்க்க"
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-4 pt-1">
+                    <label className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#F4F8FD] border border-slate-200 text-sm font-bold text-[#172B4D] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={form.isPinned}
+                        onChange={(e) => setForm({ ...form, isPinned: e.target.checked })}
+                        className="w-5 h-5 rounded accent-[#0066CC]"
+                      />
+                      <span>Pin to &ldquo;My Day&rdquo; Spotlight on Homepage</span>
+                    </label>
+                    <label className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#F4F8FD] border border-slate-200 text-sm font-bold text-[#172B4D] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={form.isPublished}
+                        onChange={(e) => setForm({ ...form, isPublished: e.target.checked })}
+                        className="w-5 h-5 rounded accent-[#0066CC]"
+                      />
+                      <span>Publish Immediately</span>
+                    </label>
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Title (English) *</label>
-                  <input
-                    required
-                    minLength={4}
-                    value={form.title_en}
-                    onChange={(e) => setForm({ ...form, title_en: e.target.value })}
-                    placeholder="e.g. TNPSC Group 4 Hall Ticket Released"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">தலைப்பு (தமிழ்) *</label>
-                  <input
-                    required
-                    minLength={2}
-                    value={form.title_ta}
-                    onChange={(e) => setForm({ ...form, title_ta: e.target.value })}
-                    placeholder="எ.கா. TNPSC குரூப் 4 ஹால் டிக்கெட் வெளியீடு"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Summary / Details (English) *</label>
-                  <textarea
-                    required
-                    rows={3}
-                    minLength={8}
-                    value={form.summary_en}
-                    onChange={(e) => setForm({ ...form, summary_en: e.target.value })}
-                    placeholder="Clear citizen-friendly summary with verified official guidance..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">விளக்கம் (தமிழ்) *</label>
-                  <textarea
-                    required
-                    rows={3}
-                    minLength={4}
-                    value={form.summary_ta}
-                    onChange={(e) => setForm({ ...form, summary_ta: e.target.value })}
-                    placeholder="மக்களுக்கு எளிதாகப் புரியும் தமிழ் விளக்கம்..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Action URL (Internal or https://)</label>
-                  <input
-                    value={form.actionUrl}
-                    onChange={(e) => setForm({ ...form, actionUrl: e.target.value })}
-                    placeholder="/book or /services/... or https://..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Button Text (EN)</label>
-                  <input
-                    value={form.actionLabel_en}
-                    onChange={(e) => setForm({ ...form, actionLabel_en: e.target.value })}
-                    placeholder="Check Eligibility & Book"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">பட்டன் பெயர் (தமிழ்)</label>
-                  <input
-                    value={form.actionLabel_ta}
-                    onChange={(e) => setForm({ ...form, actionLabel_ta: e.target.value })}
-                    placeholder="விவரம் பார்க்க"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-4 pt-1">
-                <label className="inline-flex items-center gap-2 font-bold text-slate-800">
-                  <input
-                    type="checkbox"
-                    checked={form.isPinned}
-                    onChange={(e) => setForm({ ...form, isPinned: e.target.checked })}
-                  />
-                  <span>Pin to &ldquo;My Day&rdquo; Spotlight on Homepage</span>
-                </label>
-                <label className="inline-flex items-center gap-2 font-bold text-slate-800">
-                  <input
-                    type="checkbox"
-                    checked={form.isPublished}
-                    onChange={(e) => setForm({ ...form, isPublished: e.target.checked })}
-                  />
-                  <span>Publish Immediately</span>
-                </label>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
-                <Button type="button" variant="outline" onClick={() => setModalOpen(false)} className="rounded-xl">
+              {/* Sticky Footer */}
+              <div className="sticky bottom-0 z-10 bg-white border-t border-slate-200 px-5 sm:px-7 py-4 flex flex-col-reverse sm:flex-row justify-end gap-3 shrink-0">
+                <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={saving} className="rounded-xl bg-[#07152D] text-white font-bold">
+                <Button type="submit" disabled={saving} className="min-w-[200px]">
                   {saving ? "Saving..." : editingId ? "Save Changes" : "Publish Daily Update"}
                 </Button>
               </div>

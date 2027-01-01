@@ -368,47 +368,48 @@ export default function AdminDocumentsPage() {
       <Modal
         isOpen={editorOpen}
         onClose={() => setEditorOpen(false)}
+        badge="Admin Documents"
         title={editingDoc ? "Edit Master Document" : "Add Master Document"}
-        maxWidth="lg"
+        maxWidth="xl"
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSave} className="space-y-5 bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6">
           {formError && (
-            <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+            <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700">
               {formError}
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Document Name (English) *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Document Name (English) *</label>
               <Input value={form.name_en} onChange={(e) => setForm((f) => ({ ...f, name_en: e.target.value }))} required />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Document Name (Tamil) *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Document Name (Tamil) *</label>
               <Input value={form.name_ta} onChange={(e) => setForm((f) => ({ ...f, name_ta: e.target.value }))} required />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Proof Type *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Proof Type *</label>
               <Input value={form.type} onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))} required />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Formats *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Formats *</label>
               <Input value={form.formats} onChange={(e) => setForm((f) => ({ ...f, formats: e.target.value }))} required />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Max Size (KB) *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Max Size (KB) *</label>
               <Input type="number" min={10} max={51200} value={form.max_size_kb} onChange={(e) => setForm((f) => ({ ...f, max_size_kb: e.target.value }))} required />
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <div className="pt-4 border-t border-slate-200 flex flex-col-reverse sm:flex-row justify-end gap-3">
             <Button type="button" variant="outline" onClick={() => setEditorOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={saving} className="bg-primary hover:bg-primary-light">
+            <Button type="submit" disabled={saving}>
               {saving ? "Saving..." : editingDoc ? "Save Changes" : "Add Document"}
             </Button>
           </div>

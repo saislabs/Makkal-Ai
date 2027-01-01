@@ -9,9 +9,11 @@ interface ModalProps {
   onClose: () => void;
   title?: string;
   description?: string;
+  badge?: string;
   children: React.ReactNode;
+  footer?: React.ReactNode;
   className?: string;
-  maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl";
+  maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -19,9 +21,11 @@ export const Modal: React.FC<ModalProps> = ({
   onClose,
   title,
   description,
+  badge,
   children,
+  footer,
   className,
-  maxWidth = "lg",
+  maxWidth = "2xl",
 }) => {
   const titleId = useId();
   const descId = useId();
@@ -89,23 +93,25 @@ export const Modal: React.FC<ModalProps> = ({
   if (!isOpen) return null;
 
   const maxWidthClass = {
-    sm: "max-w-sm",
-    md: "max-w-md",
-    lg: "max-w-lg",
-    xl: "max-w-xl",
-    "2xl": "max-w-2xl",
+    sm: "sm:max-w-md",
+    md: "sm:max-w-xl",
+    lg: "sm:max-w-2xl",
+    xl: "sm:max-w-3xl",
+    "2xl": "sm:max-w-[780px]",
+    "3xl": "sm:max-w-[860px]",
+    "4xl": "sm:max-w-[920px]",
   }[maxWidth];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center p-0 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
         aria-hidden="true"
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm animate-fade-in"
         onClick={onClose}
       />
 
-      {/* Modal Dialog */}
+      {/* Spacious Dialog Window (Full-screen on Mobile, 760-900px max on Desktop) */}
       <div
         ref={dialogRef}
         role="dialog"
@@ -114,20 +120,26 @@ export const Modal: React.FC<ModalProps> = ({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         className={cn(
-          "relative w-full rounded-2xl bg-white shadow-2xl z-10 overflow-hidden transform transition-all border border-slate-200/80 my-8 outline-none",
+          "relative w-full h-[100dvh] sm:h-auto sm:max-h-[90dvh] rounded-none sm:rounded-2xl bg-[#F4F8FD] shadow-2xl z-10 overflow-hidden border-0 sm:border sm:border-slate-200 flex flex-col outline-none animate-scale-in",
           maxWidthClass,
           className
         )}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-          <div>
+        {/* Sticky Header */}
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 px-5 sm:px-7 py-4 sm:py-5 bg-white border-b border-slate-200 shrink-0">
+          <div className="space-y-1 min-w-0">
+            {badge && (
+              <span className="inline-block px-3 py-0.5 rounded-full bg-[#EAF3FF] text-[#0066CC] text-xs font-bold">
+                {badge}
+              </span>
+            )}
             {title && (
-              <h2 id={titleId} className="text-lg font-bold text-slate-900">
+              <h2 id={titleId} className="text-lg sm:text-2xl font-extrabold text-[#07152D] leading-snug">
                 {title}
               </h2>
             )}
             {description && (
-              <p id={descId} className="text-xs text-slate-600 mt-0.5">
+              <p id={descId} className="text-sm text-slate-600 leading-relaxed">
                 {description}
               </p>
             )}
@@ -136,12 +148,21 @@ export const Modal: React.FC<ModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+            className="w-11 h-11 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-[#07152D] hover:bg-slate-100 flex items-center justify-center shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0066CC]/20"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-6 max-h-[80vh] overflow-y-auto">{children}</div>
+
+        {/* Scrollable Content Area */}
+        <div className="p-5 sm:p-7 overflow-y-auto flex-1 space-y-5">{children}</div>
+
+        {/* Optional Sticky Footer */}
+        {footer && (
+          <div className="sticky bottom-0 z-10 px-5 sm:px-7 py-4 bg-white border-t border-slate-200 shrink-0">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

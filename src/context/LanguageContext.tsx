@@ -157,8 +157,8 @@ const translations: Record<string, { en: string; ta: string }> = {
     ta: "உதவி தேவையா?",
   },
   helpline: {
-    en: "CM Helpline: 1100",
-    ta: "முதல்வர் உதவி எண்: 1100",
+    en: "Help & Citizen FAQs",
+    ta: "உதவி & கேள்வி-பதில்",
   },
   officialPortal: {
     en: "Official TN Portal: tn.gov.in",

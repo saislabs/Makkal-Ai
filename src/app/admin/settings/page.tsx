@@ -176,52 +176,52 @@ export default function AdminSettingsPage() {
                 ))}
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Platform Name</label>
+                    <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Platform Name</label>
                     <Input value={platformName} onChange={(e) => setPlatformName(e.target.value)} required />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Verification Authority Label</label>
+                    <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Verification Authority Label</label>
                     <Input value={verificationAuthority} onChange={(e) => setVerificationAuthority(e.target.value)} required />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Tagline (English)</label>
+                    <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Tagline (English)</label>
                     <Input value={taglineEn} onChange={(e) => setTaglineEn(e.target.value)} />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Tagline (Tamil)</label>
+                    <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Tagline (Tamil)</label>
                     <Input value={taglineTa} onChange={(e) => setTaglineTa(e.target.value)} />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">AI Temperature (0–1)</label>
+                    <label className="block text-sm font-bold text-[#172B4D] mb-1.5">AI Temperature (0–1)</label>
                     <Input type="number" step="0.05" min="0" max="1" value={aiTemperature} onChange={(e) => setAiTemperature(e.target.value)} />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Grounding Threshold (0–1)</label>
+                    <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Grounding Threshold (0–1)</label>
                     <Input type="number" step="0.05" min="0" max="1" value={aiThreshold} onChange={(e) => setAiThreshold(e.target.value)} />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Max Upload Size (MB)</label>
+                    <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Max Upload Size (MB)</label>
                     <Input type="number" min="1" max="20" value={maxUploadMb} onChange={(e) => setMaxUploadMb(e.target.value)} />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">State Helpline Reference</label>
+                    <label className="block text-sm font-bold text-[#172B4D] mb-1.5">State Helpline Reference</label>
                     <Input value={defaultHelpline} onChange={(e) => setDefaultHelpline(e.target.value)} />
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4">
+                <div className="p-4 rounded-xl bg-[#F4F8FD] border border-slate-200 flex items-center justify-between gap-4">
                   <div>
-                    <div className="text-xs font-bold text-slate-800">Maintenance Mode</div>
-                    <p className="text-[11px] text-slate-500">
+                    <div className="text-sm font-bold text-[#172B4D]">Maintenance Mode</div>
+                    <p className="text-xs text-slate-500">
                       Temporarily flag platform maintenance status for scheduled catalog updates.
                     </p>
                   </div>
@@ -230,14 +230,14 @@ export default function AdminSettingsPage() {
                     aria-label="Enable maintenance mode"
                     checked={maintenanceMode}
                     onChange={(e) => setMaintenanceMode(e.target.checked)}
-                    className="w-4 h-4 accent-primary rounded"
+                    className="w-5 h-5 accent-[#0066CC] rounded"
                   />
                 </div>
               </div>
             )}
 
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-end">
-              <Button type="submit" disabled={saving || loading} variant="default" className="bg-primary hover:bg-primary-light">
+            <div className="pt-4 border-t border-slate-200 flex items-center justify-end">
+              <Button type="submit" disabled={saving || loading} variant="default" className="min-w-[180px]">
                 {saving ? "Saving..." : "Save Changes"}
               </Button>
             </div>

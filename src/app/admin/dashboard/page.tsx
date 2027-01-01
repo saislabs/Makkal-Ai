@@ -8,7 +8,6 @@ import { AdminCharts } from "@/components/admin/AdminCharts";
 import { RecentActivityList } from "@/components/admin/RecentActivityList";
 import { AdminFooter } from "@/components/admin/AdminFooter";
 import Link from "next/link";
-import { Button } from "@/components/ui/Button";
 import {
   FileText,
   CheckCircle2,
@@ -46,7 +45,7 @@ export default function AdminDashboardPage() {
   const counts = analyticsData?.counts;
 
   return (
-    <div className="flex h-screen bg-[#F8FAFC] overflow-hidden">
+    <div className="flex h-screen bg-[#F4F7FB] overflow-hidden">
       <div className="hidden lg:block">
         <AdminSidebar />
       </div>
@@ -65,7 +64,7 @@ export default function AdminDashboardPage() {
 
       <div className="flex-1 flex flex-col h-full overflow-hidden">
         <AdminHeader
-          title="Dashboard"
+          title="Admin & Governance Console"
           subtitle="Overview of MAKKAL AI Public Service Catalog"
           onToggleSidebar={() => setMobileSidebarOpen(true)}
         />
@@ -76,62 +75,58 @@ export default function AdminDashboardPage() {
               {loadError}
             </div>
           )}
-          {/* Operational Status Banner */}
-          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-xs text-emerald-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 shadow-sm">
-            <div className="flex items-center space-x-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>
-                <strong>System Status:</strong> Ephemeral AI RAG & Verified Catalog Active. Zero citizen query history is stored.
-              </span>
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-200/60 text-emerald-900 px-2.5 py-0.5 rounded-full shrink-0">
-              Live Catalog
-            </span>
-          </div>
 
-          {/* Quick Action Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <div>
-              <h2 className="text-base font-extrabold text-slate-900">
-                Tamil Nadu Public Service Catalog Governance
+          {/* DPI Blue Admin & Governance Banner */}
+          <div className="rounded-2xl bg-gradient-to-r from-[#0B3A75] via-[#00529B] to-[#005FB8] text-white p-5 sm:p-7 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>Live Operations • Ephemeral AI RAG &amp; Verified Catalog Active</span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                Makkal AI Admin &amp; Governance Console
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs sm:text-sm text-blue-100/90 leading-relaxed">
                 {isLoading || !counts
                   ? "Loading verified catalog metrics..."
-                  : `Monitoring ${counts.publishedServices} published services (${counts.totalServices} total), ${counts.totalSchemes} state schemes, and ${counts.totalSources} verified portals.`}
+                  : `Monitoring ${counts.publishedServices} published services (${counts.totalServices} total), ${counts.totalSchemes} state schemes, and ${counts.totalSources} verified portals. Zero citizen query history is stored.`}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link href="/admin/updates">
-                <Button variant="outline" size="sm" className="border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-bold flex items-center space-x-1.5 h-10 rounded-xl">
-                  <Megaphone className="w-4 h-4 text-amber-700" aria-hidden="true" />
-                  <span>Daily Updates</span>
-                </Button>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Link
+                href="/admin/updates"
+                className="px-3.5 h-10 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Megaphone className="w-4 h-4 text-[#FFB800]" aria-hidden="true" />
+                <span>Daily Updates</span>
               </Link>
               <a
                 href="/api/admin/export?format=xlsx&resource=services"
                 download
-                className="inline-flex items-center space-x-1.5 px-3.5 h-10 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition-colors"
+                className="px-3.5 h-10 rounded-xl bg-white hover:bg-blue-50 text-[#0B2D55] text-xs font-bold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
               >
-                <Download className="w-4 h-4" aria-hidden="true" />
+                <Download className="w-4 h-4 text-[#00529B]" aria-hidden="true" />
                 <span>Export Excel</span>
               </a>
-              <Link href="/admin/services/import">
-                <Button variant="outline" size="sm" className="border-slate-300 hover:border-primary text-slate-700 hover:text-primary font-bold flex items-center space-x-1.5 h-10 rounded-xl">
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-600" aria-hidden="true" />
-                  <span>Upload Excel</span>
-                </Button>
+              <Link
+                href="/admin/services/import"
+                className="px-3.5 h-10 rounded-xl bg-white hover:bg-blue-50 text-[#0B2D55] text-xs font-bold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+                <span>Upload Excel</span>
               </Link>
-              <Link href="/admin/services">
-                <Button variant="default" size="sm" className="bg-primary hover:bg-primary-light font-bold flex items-center space-x-1.5 h-10 rounded-xl">
-                  <FileText className="w-4 h-4" />
-                  <span>Manage Services</span>
-                </Button>
+              <Link
+                href="/admin/services"
+                className="px-4 h-10 rounded-xl bg-[#D97706] hover:bg-amber-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
+              >
+                <FileText className="w-4 h-4" />
+                <span>Manage Services</span>
               </Link>
             </div>
           </div>
 
-          {/* 4 Live Catalog Stat Cards (Zero Fake Numbers / Trends) */}
+          {/* 4 Live Catalog Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <DashboardStatCard
               label="Published Services"
@@ -150,8 +145,8 @@ export default function AdminDashboardPage() {
                     : "All Verified"
                   : undefined
               }
-              icon={<Clock className="w-5 h-5 text-blue-600" />}
-              iconBgColor="bg-blue-50"
+              icon={<Clock className="w-5 h-5 text-[#00529B]" />}
+              iconBgColor="bg-[#EAF3FF]"
             />
             <DashboardStatCard
               label="Welfare Schemes"
@@ -175,112 +170,120 @@ export default function AdminDashboardPage() {
             />
           </div>
 
-          {/* Daily Website Visitors & Time Spent Analytics */}
-          {analyticsData?.visitorAnalytics && (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
-                    Daily Website Visitors & Time Spent (Anonymous)
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    How many users visit MAKKAL AI per day and average time spent (zero personal data stored)
-                  </p>
-                </div>
-                <Link
-                  href="/admin/analytics"
-                  className="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0066CC] text-xs font-bold"
-                >
-                  Full Traffic Analytics →
-                </Link>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="text-[11px] font-bold text-slate-500">Today&apos;s Visitors</div>
-                  <div className="text-2xl font-black text-slate-900 mt-1">
-                    {analyticsData.visitorAnalytics.todayVisitors}
+          {/* Two-Column DPI Governance Panels: CSC Queue + Daily Visitors */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Left 7 Cols: Live CSC Customer Queue & Partner Approvals */}
+            {analyticsData?.cscQueue && (
+              <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-2xs p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#EAF3FF] text-[#00529B] flex items-center justify-center">
+                      <Users className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm sm:text-base font-extrabold text-[#0B2D55]">
+                        Live CSC Customer Wait Queue &amp; Partner Approvals
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        {analyticsData.cscQueue.waitingCustomersCount} waiting •{" "}
+                        {analyticsData.cscQueue.inProgressCustomersCount} in service • Avg wait{" "}
+                        <strong>{analyticsData.cscQueue.avgWaitMinutes} mins</strong> •{" "}
+                        {analyticsData.cscQueue.pendingCenters} CSC login approvals pending
+                      </p>
+                    </div>
                   </div>
+                  <Link
+                    href="/admin/csc"
+                    className="px-3.5 py-2 rounded-lg bg-[#00529B] hover:bg-[#0B2D55] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Building2 className="w-3.5 h-3.5 text-[#FFB800]" />
+                    <span>Open CSC Console</span>
+                  </Link>
                 </div>
-                <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
-                  <div className="text-[11px] font-bold text-[#0066CC]">Avg Time Spent</div>
-                  <div className="text-2xl font-black text-[#07152D] mt-1">
-                    {analyticsData.visitorAnalytics.avgTimeSpentFormatted}
-                  </div>
-                </div>
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                  <div className="text-[11px] font-bold text-emerald-700">Active Users Now</div>
-                  <div className="text-2xl font-black text-emerald-900 mt-1">
-                    {analyticsData.visitorAnalytics.activeVisitorsNow}
-                  </div>
-                </div>
-                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
-                  <div className="text-[11px] font-bold text-amber-800">Today&apos;s Page Views</div>
-                  <div className="text-2xl font-black text-amber-950 mt-1">
-                    {analyticsData.visitorAnalytics.todayPageViews}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
 
-          {/* Live CSC Customer Queue & Wait-Time Monitor */}
-          {analyticsData?.cscQueue && (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#0066CC] flex items-center justify-center">
-                    <Users className="w-5 h-5" />
+                {analyticsData.cscQueue.liveQueue?.length > 0 ? (
+                  <div className="space-y-2.5">
+                    {analyticsData.cscQueue.liveQueue.slice(0, 4).map((q: any) => (
+                      <div
+                        key={q.bookingId}
+                        className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200/80 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-extrabold text-[#0B2D55] truncate">{q.customerName}</div>
+                          <div className="text-[11px] text-slate-600 truncate">
+                            {q.serviceTitle_en} • {q.centerName}
+                          </div>
+                        </div>
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${
+                            q.waitMinutes >= 20
+                              ? "bg-rose-100 text-rose-800"
+                              : q.waitMinutes >= 10
+                              ? "bg-amber-100 text-amber-900"
+                              : "bg-emerald-100 text-emerald-800"
+                          }`}
+                        >
+                          {q.waitMinutes}m
+                        </span>
+                      </div>
+                    ))}
                   </div>
+                ) : (
+                  <div className="p-6 rounded-xl bg-[#F8FAFC] border border-dashed border-slate-200 text-center text-xs text-slate-500">
+                    No active checked-in citizens waiting at counters right now.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Right 5 Cols: Daily Website Visitors & Time Spent Analytics */}
+            {analyticsData?.visitorAnalytics && (
+              <div className={`${analyticsData?.cscQueue ? "lg:col-span-5" : "lg:col-span-12"} bg-white rounded-2xl border border-slate-200 shadow-2xs p-5 space-y-4`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <div>
-                    <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
-                      Live CSC Customer Wait Queue & Partner Approvals
+                    <h3 className="text-sm sm:text-base font-extrabold text-[#0B2D55]">
+                      Daily Website Visitors &amp; Time Spent
                     </h3>
                     <p className="text-xs text-slate-500">
-                      {analyticsData.cscQueue.waitingCustomersCount} waiting •{" "}
-                      {analyticsData.cscQueue.inProgressCustomersCount} in service • Avg wait{" "}
-                      <strong>{analyticsData.cscQueue.avgWaitMinutes} mins</strong> •{" "}
-                      {analyticsData.cscQueue.pendingCenters} CSC login approvals pending
+                      Anonymous real-time engagement metrics
                     </p>
                   </div>
+                  <Link
+                    href="/admin/analytics"
+                    className="px-3 py-1.5 rounded-lg bg-[#EAF3FF] hover:bg-blue-100 text-[#00529B] text-xs font-bold"
+                  >
+                    Full Analytics →
+                  </Link>
                 </div>
-                <Link
-                  href="/admin/csc"
-                  className="px-4 py-2 rounded-xl bg-[#07152D] hover:bg-[#102A56] text-white text-xs font-bold inline-flex items-center gap-1.5"
-                >
-                  <Building2 className="w-4 h-4 text-[#FFB800]" />
-                  <span>Open CSC & Live Queue Monitor</span>
-                </Link>
-              </div>
-
-              {analyticsData.cscQueue.liveQueue?.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  {analyticsData.cscQueue.liveQueue.slice(0, 3).map((q: any) => (
-                    <div
-                      key={q.bookingId}
-                      className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-extrabold text-slate-900 truncate">{q.customerName}</div>
-                        <div className="text-[11px] text-slate-600 truncate">{q.serviceTitle_en}</div>
-                        <div className="text-[10px] text-slate-500 truncate">{q.centerName}</div>
-                      </div>
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${
-                          q.waitMinutes >= 20
-                            ? "bg-rose-100 text-rose-800"
-                            : q.waitMinutes >= 10
-                            ? "bg-amber-100 text-amber-900"
-                            : "bg-emerald-100 text-emerald-800"
-                        }`}
-                      >
-                        {q.waitMinutes}m
-                      </span>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200">
+                    <div className="text-[11px] font-bold text-slate-500">Today&apos;s Visitors</div>
+                    <div className="text-2xl font-black text-[#0B2D55] mt-1">
+                      {analyticsData.visitorAnalytics.todayVisitors}
                     </div>
-                  ))}
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-[#EAF3FF]/70 border border-blue-200">
+                    <div className="text-[11px] font-bold text-[#00529B]">Avg Time Spent</div>
+                    <div className="text-2xl font-black text-[#0B2D55] mt-1">
+                      {analyticsData.visitorAnalytics.avgTimeSpentFormatted}
+                    </div>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <div className="text-[11px] font-bold text-emerald-700">Active Users Now</div>
+                    <div className="text-2xl font-black text-emerald-900 mt-1">
+                      {analyticsData.visitorAnalytics.activeVisitorsNow}
+                    </div>
+                  </div>
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                    <div className="text-[11px] font-bold text-amber-800">Today&apos;s Page Views</div>
+                    <div className="text-2xl font-black text-amber-950 mt-1">
+                      {analyticsData.visitorAnalytics.todayPageViews}
+                    </div>
+                  </div>
                 </div>
-              )}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
 
           {/* Live Charts & Real Audit Activity */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

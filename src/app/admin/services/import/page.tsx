@@ -8,6 +8,7 @@ import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AdminFooter } from "@/components/admin/AdminFooter";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { notifyAdminCatalogUpdated } from "@/lib/admin/broadcast-sync";
 import {
   UploadCloud,
   Download,
@@ -412,6 +413,7 @@ export default function BulkServiceImportPage() {
       });
 
       await fetchImportHistory();
+      notifyAdminCatalogUpdated("services");
       showToast(
         `Successfully imported ${data.data.importedCount} services as ${initialStatus.replace("_", " ")}!`,
         "success"

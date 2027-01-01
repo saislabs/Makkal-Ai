@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { ArrowLeft, Building2, Clock, Lock, ShieldAlert, Sparkles } from "lucide-react";
+import { ArrowLeft, Building2, Clock, Lock, ShieldAlert } from "lucide-react";
 
 export default function CscLoginPage() {
   const router = useRouter();
@@ -80,15 +80,15 @@ export default function CscLoginPage() {
             </div>
           </div>
 
-          <form onSubmit={handleLogin} className="p-6 space-y-4">
+          <form onSubmit={handleLogin} className="p-6 sm:p-8 space-y-5">
             {pendingNotice && (
-              <div className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs text-amber-950 space-y-2">
+              <div className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-sm text-amber-950 space-y-2.5">
                 <div className="flex items-start gap-2.5">
                   <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5 animate-pulse" />
                   <div>
-                    <div className="font-extrabold text-sm">Waiting for Admin Approval (Dashboard Locked)</div>
-                    <p className="mt-0.5">{pendingNotice}</p>
-                    <p className="mt-1 text-[11px] text-amber-900 font-semibold">
+                    <div className="font-extrabold text-base">Waiting for Admin Approval (Dashboard Locked)</div>
+                    <p className="mt-1">{pendingNotice}</p>
+                    <p className="mt-1 text-xs text-amber-900 font-semibold">
                       Admin ஒப்புதல் அளிக்கும் வரை CSC Dashboard திறக்கப்படாது.
                     </p>
                   </div>
@@ -96,7 +96,7 @@ export default function CscLoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold transition-colors"
                 >
                   Re-check Approval Status
                 </button>
@@ -104,67 +104,44 @@ export default function CscLoginPage() {
             )}
 
             {errorMsg && (
-              <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
-                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm text-rose-800 flex items-start gap-2.5">
+                <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
                 <span className="font-semibold">{errorMsg}</span>
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">CSC Registered Email</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">CSC Registered Email</label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="annanagar@csc.makkal.ai"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066CC]"
+                placeholder="partner@example.com"
+                className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Password</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Password</label>
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter CSC partner password"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0066CC]"
+                className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
               />
             </div>
 
             <Button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl py-3 bg-[#07152D] hover:bg-[#102A56] text-white font-bold flex items-center justify-center gap-2"
+              className="w-full min-h-[48px] sm:min-h-[52px] rounded-xl bg-[#0066CC] hover:bg-[#07152D] text-white text-base font-bold flex items-center justify-center gap-2"
             >
               <Lock className="w-4 h-4 text-[#FFB800]" />
               <span>{loading ? "Verifying CSC Account..." : "Sign In to CSC Panel"}</span>
             </Button>
-
-            {/* Demo Helper Box */}
-            <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-blue-950 inline-flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-[#0066CC]" />
-                  Demo Approved CSC Account
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail("annanagar@csc.makkal.ai");
-                    setPassword("MakkalCsc@2026");
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-[#0066CC] text-white text-[10px] font-bold hover:bg-[#004D99]"
-                >
-                  Auto-Fill Demo
-                </button>
-              </div>
-              <div className="text-[11px] text-blue-900">
-                Email: <code>annanagar@csc.makkal.ai</code> • Pass: <code>MakkalCsc@2026</code>
-              </div>
-            </div>
 
             <div className="pt-3 border-t border-slate-100 text-center text-xs text-slate-600">
               New CSC Center?{" "}

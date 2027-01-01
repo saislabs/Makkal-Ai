@@ -18,6 +18,7 @@ html {
   scroll-behavior: smooth;
   overflow-x: clip;
   max-width: 100%;
+  -webkit-tap-highlight-color: rgba(18, 103, 197, 0.12);
 }
 
 body {
@@ -32,9 +33,39 @@ body {
 
 .tamil-font {
   font-family: var(--font-noto-tamil), var(--font-inter), system-ui, -apple-system, sans-serif;
+  line-height: 1.55;
 }
 
-/* Custom subtle scrollbar */
+.tamil-font h1,
+.tamil-font h2,
+.tamil-font h3,
+.tamil-font h4 {
+  line-height: 1.38 !important;
+  letter-spacing: -0.01em;
+}
+
+.tamil-font p,
+.tamil-font li,
+.tamil-font label {
+  overflow-wrap: break-word;
+}
+
+.tamil-font button,
+.tamil-font a {
+  line-height: 1.35;
+}
+
+/* Hide scrollbars cleanly for mobile touch carousels & category strips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Custom subtle scrollbar on desktop */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -50,6 +81,79 @@ body {
   background: #94a3b8;
 }
 
+/* GPU-accelerated UI micro-animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes floatGentle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.2s ease-out both;
+}
+
+.animate-fade-up {
+  animation: fadeInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-slide-down {
+  animation: slideDown 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-float-gentle {
+  animation: floatGentle 4.5s ease-in-out infinite;
+}
+
 /* Subtle glow and utility styles */
 .badge-gold {
   background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
@@ -58,7 +162,9 @@ body {
 }
 
 .card-hover-shadow {
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s ease;
 }
 .card-hover-shadow:hover {
   transform: translateY(-2px);

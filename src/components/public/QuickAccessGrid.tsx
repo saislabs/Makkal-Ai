@@ -105,34 +105,43 @@ export const QuickAccessGrid: React.FC<QuickAccessGridProps> = ({
   return (
     <section
       aria-labelledby="quick-access-heading"
-      className="py-12 sm:py-16 bg-[#F3F6FA] border-b border-slate-200/80"
+      className="py-12 sm:py-14 bg-[#F5F8FC] border-b border-slate-200/80"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        {/* Clean Enterprise Heading */}
-        <div className="text-center max-w-3xl mx-auto space-y-2.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 text-[#0B2D55] text-[11px] font-bold shadow-xs">
-            <Layers className="w-3.5 h-3.5 text-[#1267C5]" />
-            <span>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
+        {/* UMANG-Style Section Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-blue-200/80 text-[#00529B] text-[11px] font-bold shadow-2xs">
+              <Layers className="w-3.5 h-3.5" />
+              <span>
+                {isTa
+                  ? "நிர்வாகத்தால் வெளியிடப்பட்ட நேரடி பிரிவுகள்"
+                  : "Browse by Citizen Category • Direct Eligibility & CSC Flow"}
+              </span>
+            </div>
+            <h2
+              id="quick-access-heading"
+              className="text-2xl sm:text-3xl font-extrabold text-[#0B2D55] tracking-tight"
+            >
+              {isTa ? `நமது ${totalCount} முக்கிய சேவைப் பிரிவுகள்` : `Our ${totalCount} Service Categories`}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
               {isTa
-                ? "நிர்வாகத்தால் வெளியிடப்பட்ட நேரடி பிரிவுகள்"
-                : "Live Admin-Managed Categories & Direct CSC Booking"}
-            </span>
+                ? "பிரிவில் உள்ள எந்த சேவையையும் கிளிக் செய்து தகுதி சரிபார்த்து நேரடியாக CSC ஸ்லாட் முன்பதிவு செய்யுங்கள்."
+                : "Click Explore on any category to start with Eligibility & Required Documents, or pick a live service below."}
+            </p>
           </div>
-          <h2
-            id="quick-access-heading"
-            className="text-2xl sm:text-3xl font-extrabold text-[#0B2D55] tracking-tight"
+          <Link
+            href="/services"
+            className="self-start md:self-auto px-4 py-2 rounded-lg bg-white hover:bg-[#EAF3FF] border border-slate-300 hover:border-[#00529B] text-[#0B2D55] text-xs font-bold inline-flex items-center gap-1.5 transition-all shrink-0 shadow-2xs"
           >
-            {isTa ? `நமது ${totalCount} முக்கிய சேவைப் பிரிவுகள்` : `Our ${totalCount} Service Categories`}
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-600">
-            {isTa
-              ? "பிரிவில் உள்ள எந்த சேவையையும் கிளிக் செய்து நேரடியாக CSC ஸ்லாட் முன்பதிவு செய்யுங்கள்."
-              : "Click any listed service inside a category to jump straight to CSC center & slot booking."}
-          </p>
+            <span>{isTa ? "அனைத்து பிரிவுகளும்" : "Explore All Categories"}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#00529B]" />
+          </Link>
         </div>
 
         {/* Dynamic Category Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {coreTilesWithLiveServices.map(({ tile, liveServices }) => {
             const visual = CATEGORY_VISUALS[tile.id] || CATEGORY_VISUALS.services;
             const Icon = visual.icon;
@@ -154,9 +163,9 @@ export const QuickAccessGrid: React.FC<QuickAccessGridProps> = ({
             return (
               <div
                 key={tile.id}
-                className="group bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md hover:border-blue-300 transition-all flex flex-col justify-between gap-4"
+                className="group bg-white rounded-xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs card-hover-shadow hover:border-[#00529B] flex flex-col justify-between gap-3.5"
               >
-                <div className="flex items-start gap-3.5">
+                <div className="flex items-start gap-3">
                   <div
                     className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${visual.iconBg}`}
                   >
@@ -164,45 +173,45 @@ export const QuickAccessGrid: React.FC<QuickAccessGridProps> = ({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1.5 mb-0.5">
-                      <span className="inline-block px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-extrabold leading-none">
+                      <span className="inline-block px-1.5 py-0.5 rounded bg-[#EAF3FF] text-[#00529B] text-[10px] font-extrabold leading-none">
                         {tile.num}
                       </span>
                       {hasLive && (
-                        <span className="text-[10px] font-bold text-[#1267C5] bg-[#EAF3FF] px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-bold text-[#00529B] bg-[#EAF3FF] px-2 py-0.5 rounded-full">
                           {liveServices.length} {isTa ? "நேரடி" : "live"}
                         </span>
                       )}
                     </div>
-                    <h3 className="text-[15px] font-extrabold text-[#172B4D] leading-snug line-clamp-1">
+                    <h3 className="text-[15px] font-extrabold text-[#0B2D55] leading-snug line-clamp-2">
                       {isTa ? tile.title_ta : tile.title_en}
                     </h3>
                     <p
                       lang={isTa ? "en" : "ta"}
-                      className="text-[11px] font-semibold text-slate-500 mt-0.5 line-clamp-1 font-tamil"
+                      className="text-[11px] font-semibold text-slate-500 mt-0.5 leading-snug line-clamp-1 font-tamil"
                     >
                       {isTa ? tile.title_en : tile.title_ta}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-end justify-between gap-2 pt-1">
+                <div className="flex items-end justify-between gap-2 pt-1.5 border-t border-slate-100">
                   <ul className="space-y-1.5 text-[11px] text-slate-600 min-w-0 flex-1">
                     {itemsToShow.map((item) => (
                       <li key={item.label} className="truncate">
                         <Link
                           href={item.href}
-                          className="inline-flex items-center gap-1.5 max-w-full hover:text-[#1267C5] transition-colors group/link"
+                          className="inline-flex items-center gap-1.5 max-w-full hover:text-[#00529B] transition-colors group/link"
                         >
                           <span
                             className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                              item.isDirectBook ? "bg-[#16A36A]" : "bg-[#1267C5]"
+                              item.isDirectBook ? "bg-[#16A36A]" : "bg-[#00529B]"
                             }`}
                           />
                           <span className="truncate font-medium group-hover/link:underline">
                             {item.label}
                           </span>
                           {item.isDirectBook && (
-                            <CalendarCheck2 className="w-3 h-3 text-[#1267C5] opacity-0 group-hover/link:opacity-100 shrink-0 transition-opacity" />
+                            <CalendarCheck2 className="w-3 h-3 text-[#00529B] opacity-0 group-hover/link:opacity-100 shrink-0 transition-opacity" />
                           )}
                         </Link>
                       </li>
@@ -210,10 +219,10 @@ export const QuickAccessGrid: React.FC<QuickAccessGridProps> = ({
                   </ul>
 
                   <Link
-                    href={tile.href}
-                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0B2D55] hover:bg-[#1267C5] text-white text-[11px] font-bold shadow-xs transition-colors"
+                    href={`/services?category=${encodeURIComponent(tile.id)}&flow=eligibility`}
+                    className="shrink-0 min-h-[40px] inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-[#00529B] hover:bg-[#0B2D55] active:scale-95 text-white text-xs font-bold shadow-2xs transition-all"
                   >
-                    <span>{isTa ? "பார்க்க" : "Explore"}</span>
+                    <span>{isTa ? "தகுதி பார்" : "Explore"}</span>
                     <ArrowRight className="w-3 h-3" />
                   </Link>
                 </div>
@@ -240,10 +249,10 @@ export const QuickAccessGrid: React.FC<QuickAccessGridProps> = ({
                       {liveServices.length} {isTa ? "சேவைகள்" : "services"}
                     </span>
                   </div>
-                  <h3 className="text-[15px] font-extrabold text-[#172B4D] leading-snug line-clamp-1">
+                  <h3 className="text-[15px] font-extrabold text-[#172B4D] leading-snug line-clamp-2">
                     {isTa ? category.name_ta || category.name_en : category.name_en}
                   </h3>
-                  <p className="text-[11px] font-semibold text-slate-500 mt-0.5 line-clamp-1 font-tamil">
+                  <p className="text-[11px] font-semibold text-slate-500 mt-0.5 leading-snug line-clamp-1 font-tamil">
                     {isTa ? category.name_en : category.name_ta || category.description_en}
                   </p>
                 </div>
@@ -279,10 +288,10 @@ export const QuickAccessGrid: React.FC<QuickAccessGridProps> = ({
                 </ul>
 
                 <Link
-                  href={`/services?category=${encodeURIComponent(category.id)}`}
-                  className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0B2D55] hover:bg-[#1267C5] text-white text-[11px] font-bold shadow-xs transition-colors"
+                  href={`/services?category=${encodeURIComponent(category.id)}&flow=eligibility`}
+                  className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0B2D55] hover:bg-[#1267C5] active:scale-95 text-white text-[11px] font-bold shadow-xs transition-all"
                 >
-                  <span>{isTa ? "பார்க்க" : "Explore"}</span>
+                  <span>{isTa ? "தகுதி பார்" : "Explore"}</span>
                   <ArrowRight className="w-3 h-3" />
                 </Link>
               </div>
@@ -298,10 +307,10 @@ export const QuickAccessGrid: React.FC<QuickAccessGridProps> = ({
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-extrabold leading-tight">
+                <div className="text-xs font-extrabold leading-snug">
                   {isTa ? "நம்பகமான தளம்" : "Secure & Trusted"}
                 </div>
-                <div className="text-[10px] text-blue-200 truncate">
+                <div className="text-[10px] text-blue-200 leading-snug line-clamp-2">
                   {isTa ? "சரிபார்க்கப்பட்ட அரசு தகவல்" : "Verified Official Data"}
                 </div>
               </div>
@@ -312,10 +321,10 @@ export const QuickAccessGrid: React.FC<QuickAccessGridProps> = ({
                 <Zap className="w-4 h-4 text-amber-400" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-extrabold leading-tight">
+                <div className="text-xs font-extrabold leading-snug">
                   {isTa ? "அதிவேக சேவை" : "Super Fast"}
                 </div>
-                <div className="text-[10px] text-blue-200 truncate">
+                <div className="text-[10px] text-blue-200 leading-snug line-clamp-2">
                   {isTa ? "உடனடி தகுதி & ஆவண சரிபார்ப்பு" : "Instant Eligibility & Docs"}
                 </div>
               </div>
@@ -326,10 +335,10 @@ export const QuickAccessGrid: React.FC<QuickAccessGridProps> = ({
                 <Users className="w-4 h-4 text-sky-400" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-extrabold leading-tight">
+                <div className="text-xs font-extrabold leading-snug">
                   {isTa ? "மக்கள் மையம்" : "Citizen First"}
                 </div>
-                <div className="text-[10px] text-blue-200 truncate">
+                <div className="text-[10px] text-blue-200 leading-snug line-clamp-2">
                   {isTa ? "ஆன்லைன் & நேரடி ஸ்லாட்கள்" : "Online & Walk-In Slots"}
                 </div>
               </div>
@@ -340,10 +349,10 @@ export const QuickAccessGrid: React.FC<QuickAccessGridProps> = ({
                 <CheckCircle2 className="w-4 h-4 text-amber-300" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-extrabold leading-tight">
+                <div className="text-xs font-extrabold leading-snug">
                   {isTa ? "தமிழ் & ஆங்கிலம்" : "Proudly Tamil"}
                 </div>
-                <div className="text-[10px] text-blue-200 truncate">
+                <div className="text-[10px] text-blue-200 leading-snug line-clamp-2">
                   {isTa ? "இருமொழி வழிகாட்டுதல்" : "Tamil & English Support"}
                 </div>
               </div>

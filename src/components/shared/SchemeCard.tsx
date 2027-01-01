@@ -97,11 +97,11 @@ export const SchemeCard: React.FC<SchemeCardProps> = ({
             <span>{language === "ta" ? "AI வழிகாட்டி" : "Ask AI"}</span>
           </Link>
           <Link
-            href={`/book?service=${encodeURIComponent(scheme.slug)}&kind=scheme`}
-            className="px-3 py-1.5 rounded-xl bg-[#FFB800] hover:bg-amber-400 text-[#0B2D55] text-xs font-extrabold inline-flex items-center gap-1 shadow-xs transition-colors"
+            href={`/schemes/${scheme.slug}#scheme-workflow`}
+            className="px-3.5 py-2 rounded-xl bg-[#FFB800] hover:bg-amber-400 active:scale-95 text-[#0B2D55] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition-all"
           >
             <CalendarCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{language === "ta" ? "Book CSC" : "Book CSC"}</span>
+            <span>{language === "ta" ? "தகுதி சரிபார்த்து Book செய்க" : "Check Eligibility & Book"}</span>
           </Link>
         </div>
       </div>

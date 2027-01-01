@@ -72,6 +72,9 @@ export async function POST(req: NextRequest) {
     if (msg.includes("CENTER_HOLIDAY_BLOCKED")) {
       return apiError("Selected date is a CSC holiday/closed day.", "CENTER_HOLIDAY_BLOCKED", 400);
     }
+    if (msg.includes("SLOT_TIME_PASSED")) {
+      return apiError("Selected slot time has already passed. Please choose an upcoming time slot.", "SLOT_TIME_PASSED", 400);
+    }
     if (msg.includes("SLOT_ON_HOLD")) {
       const secs = msg.split(":")[1] || "300";
       return apiError(

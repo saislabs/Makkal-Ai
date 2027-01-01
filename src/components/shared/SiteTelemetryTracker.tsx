@@ -35,18 +35,20 @@ export function SiteTelemetryTracker() {
     const sid = sessionIdRef.current;
     lastPingRef.current = Date.now();
 
-    // Record initial page view
-    fetch("/api/public/telemetry", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sessionId: sid,
-        path: pathname,
-        deltaSeconds: 1,
-        isNewPageView: true,
-      }),
-      keepalive: true,
-    }).catch(() => {});
+    // Defer initial telemetry ping slightly so it never competes with page hydration/critical data
+    const initialTimer = setTimeout(() => {
+      fetch("/api/public/telemetry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: sid,
+          path: pathname,
+          deltaSeconds: 1,
+          isNewPageView: true,
+        }),
+        keepalive: true,
+      }).catch(() => {});
+    }, 2500);
 
     const sendDuration = (useBeacon = false) => {
       const now = Date.now();
@@ -81,7 +83,7 @@ export function SiteTelemetryTracker() {
       if (document.visibilityState === "visible") {
         sendDuration(false);
       }
-    }, 20_000);
+    }, 45_000);
 
     const onVisibility = () => {
       if (document.visibilityState === "hidden") {
@@ -97,6 +99,7 @@ export function SiteTelemetryTracker() {
     window.addEventListener("pagehide", onPageHide);
 
     return () => {
+      clearTimeout(initialTimer);
       sendDuration(true);
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibility);

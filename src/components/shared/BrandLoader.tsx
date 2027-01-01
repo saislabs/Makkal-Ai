@@ -14,7 +14,7 @@ export const BrandLoader: React.FC<BrandLoaderProps> = ({
   size = "md",
   fullscreen = false,
   label = "MAKKAL AI",
-  sublabel = "Discover. Understand. Access.",
+  sublabel = "",
 }) => {
   const dimensions = {
     sm: { wrapper: "w-12 h-12", logo: "w-9 h-9", px: 36, outerRing: "border-[2.5px]", innerInset: "inset-1" },

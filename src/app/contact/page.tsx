@@ -8,13 +8,10 @@ import { FeedbackModal } from "@/components/public/FeedbackModal";
 import { Button } from "@/components/ui/Button";
 import { useLanguage } from "@/context/LanguageContext";
 import {
-  ArrowRight,
   Building2,
   Clock,
   HelpCircle,
   MessageSquare,
-  PhoneCall,
-  ShieldAlert,
   ShieldCheck,
   Ticket,
 } from "lucide-react";
@@ -43,8 +40,8 @@ export default function ContactPage() {
           </h1>
           <p className="text-sm sm:text-base text-blue-100/90 max-w-3xl">
             {isTa
-              ? "தகவல் திருத்தங்கள், போலி இணையதளப் புகார்கள், CSC மைய கூட்டாளர் இணைப்பு அல்லது அரசு உதவி எண்களுக்கான முழுமையான தொடர்பு வழிகாட்டி."
-              : "Submit portal corrections, report suspicious links, manage CSC partner onboarding inquiries, or reach official Tamil Nadu citizen helplines."}
+              ? "தகவல் திருத்தங்கள், போலி இணையதளப் புகார்கள் அல்லது CSC மைய கூட்டாளர் இணைப்பு விவரங்களுக்கான தொடர்பு வழிகாட்டி."
+              : "Submit portal corrections, report suspicious links, manage CSC partner onboarding inquiries, or track your CSC appointment."}
           </p>
         </div>
       </section>
@@ -137,72 +134,8 @@ export default function ContactPage() {
             </div>
           </div>
 
-          {/* Official Government Helplines & Cyber Scam Reporting */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2.5">
-                <PhoneCall className="w-5 h-5 text-emerald-600" />
-                <h2 className="text-lg font-extrabold text-slate-900">
-                  {isTa ? "அதிகாரப்பூர்வ அரசு குறைதீர்ப்பு & பாதுகாப்பு எண்கள்" : "Official Tamil Nadu Grievances & Safety Numbers"}
-                </h2>
-              </div>
-              <Link href="/help" className="text-xs font-extrabold text-[#0066CC] hover:underline inline-flex items-center gap-1">
-                <span>{isTa ? "அனைத்து உதவி எண்கள் & FAQs" : "All Helplines & FAQs"}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="font-extrabold text-slate-900">
-                  {isTa ? "தமிழ்நாடு குடிமக்கள் உதவி" : "TN Citizen Helpline"}
-                </div>
-                <a href="tel:1100" className="inline-block text-lg font-extrabold text-[#0066CC] hover:underline">
-                  1100
-                </a>
-                <p className="text-slate-600">
-                  {isTa ? "அரசு சேவைகள் & சான்றிதழ் தாமதப் புகார்கள்" : "Certificate delays & department grievances"}
-                </p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="font-extrabold text-slate-900">
-                  {isTa ? "இ-சேவை தொழில்நுட்ப உதவி" : "TNeGA e-Sevai Support"}
-                </div>
-                <a href="tel:04440154000" className="inline-block text-base font-extrabold text-[#0066CC] hover:underline">
-                  044-40154000
-                </a>
-                <p className="text-slate-600">
-                  {isTa ? "tnesevai.tn.gov.in இணையதள உதவி" : "Official e-Sevai portal technical help"}
-                </p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="font-extrabold text-slate-900">
-                  {isTa ? "மகளிர் பாதுகாப்பு உதவி" : "Women Helpline"}
-                </div>
-                <a href="tel:181" className="inline-block text-lg font-extrabold text-[#0066CC] hover:underline">
-                  181
-                </a>
-                <p className="text-slate-600">
-                  {isTa ? "24 மணி நேர மகளிர் நலன் & பாதுகாப்பு" : "24x7 women welfare & emergency support"}
-                </p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-1.5">
-                <div className="font-extrabold text-rose-900 flex items-center gap-1.5">
-                  <ShieldAlert className="w-4 h-4 text-rose-600" />
-                  <span>{isTa ? "சைபர் மோசடி புகார்" : "Cyber Fraud Helpline"}</span>
-                </div>
-                <a href="tel:1930" className="inline-block text-lg font-extrabold text-rose-700 hover:underline">
-                  1930
-                </a>
-                <p className="text-rose-800/80">
-                  {isTa ? "போலி APK / WhatsApp திட்ட மோசடி புகார்கள்" : "Report fake scheme links & APK scams"}
-                </p>
-              </div>
-            </div>
-
+          {/* Platform Editorial & FAQ Note */}
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
             <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-700">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#0066CC] shrink-0" />

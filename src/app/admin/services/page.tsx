@@ -14,6 +14,7 @@ import { AdminFooter } from "@/components/admin/AdminFooter";
 import { GovernmentService } from "@/types/service";
 import { Button } from "@/components/ui/Button";
 import { sanitizeUrl } from "@/lib/security/sanitize";
+import { notifyAdminCatalogUpdated } from "@/lib/admin/broadcast-sync";
 import {
   Plus,
   Edit2,
@@ -152,6 +153,7 @@ function ServicesContent() {
       setServices((prev) =>
         prev.map((s) => (s.id === verifyModalService.id ? data.data : s))
       );
+      notifyAdminCatalogUpdated("services");
       showToast(
         data.data?.status === "published"
           ? `Service "${verifyModalService.title_en}" verified and published!`
@@ -195,6 +197,7 @@ function ServicesContent() {
       setServices((prev) =>
         prev.map((s) => (s.id === rejectModalService.id ? data.data : s))
       );
+      notifyAdminCatalogUpdated("services");
       showToast(`Service "${rejectModalService.title_en}" marked as rejected.`);
       setRejectModalService(null);
     } catch (err: any) {
@@ -224,6 +227,7 @@ function ServicesContent() {
       setServices((prev) =>
         prev.map((s) => (s.id === id ? (json.data || { ...s, status: nextStatus }) : s))
       );
+      notifyAdminCatalogUpdated("services");
       showToast(`Status updated to ${nextStatus}.`);
     } catch (err: any) {
       showToast(err?.message || "Failed to change service status");
@@ -248,6 +252,7 @@ function ServicesContent() {
       setServices((prev) =>
         prev.map((s) => (s.id === id ? (json.data || { ...s, status: "archived" }) : s))
       );
+      notifyAdminCatalogUpdated("services");
       showToast(`Service "${serviceToArchive.title_en}" archived.`);
       setArchiveModalOpen(false);
       setServiceToArchive(null);
@@ -270,6 +275,7 @@ function ServicesContent() {
       }
 
       setServices((prev) => prev.filter((s) => s.id !== id));
+      notifyAdminCatalogUpdated("services");
       showToast(`Service "${serviceToDelete.title_en}" permanently deleted.`);
       setDeleteModalOpen(false);
       setServiceToDelete(null);

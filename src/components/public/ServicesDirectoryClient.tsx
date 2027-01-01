@@ -16,7 +16,22 @@ import { ServiceCard } from "@/components/shared/ServiceCard";
 import { ServiceActionModal, type ServiceModalTab } from "@/components/shared/ServiceActionModal";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/Button";
-import { Search, ChevronLeft, ChevronRight, CalendarCheck2, FileCheck2, Sparkles, CheckCircle2 } from "lucide-react";
+import {
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  CalendarCheck2,
+  FileCheck2,
+  Sparkles,
+  CheckCircle2,
+  LayoutGrid,
+  List as ListIcon,
+  Globe,
+  Clock,
+  MapPin,
+  Landmark,
+} from "lucide-react";
 
 interface ServicesDirectoryClientProps {
   initialServices?: GovernmentService[];
@@ -46,7 +61,15 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
   const [loadError, setLoadError] = useState("");
   const [modalService, setModalService] = useState<GovernmentService | null>(null);
   const [modalTab, setModalTab] = useState<ServiceModalTab>("eligibility");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const itemsPerPage = 12;
+
+  const toggleGroupCollapse = (groupId: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
+
+  const autoOpenedFlowRef = React.useRef<string>("");
 
   React.useEffect(() => {
     setSearchTerm(searchParams.get("q") || "");
@@ -60,7 +83,7 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
     let active = true;
     if (!silent) setIsLoading(true);
     setLoadError("");
-    fetch("/api/public/services?pageSize=100&includeUpcoming=true")
+    fetch("/api/public/services?pageSize=500&includeUpcoming=true", { cache: "no-store" })
       .then((res) => res.json())
       .then((res) => {
         if (!active) return;
@@ -83,9 +106,35 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
 
   React.useEffect(() => {
     if (!hasInitialData) {
-      return loadServices(false);
+      loadServices(false);
     }
-    return undefined;
+    const onFocus = () => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        loadServices(true);
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    let bc: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        bc = new BroadcastChannel("makkal-admin-sync");
+        bc.onmessage = () => loadServices(true);
+      } catch {
+        bc = null;
+      }
+    }
+    const poll = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        loadServices(true);
+      }
+    }, 60_000);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+      bc?.close();
+      clearInterval(poll);
+    };
   }, [hasInitialData, loadServices]);
 
   const isPubliclyListedStatus = (status?: string) =>
@@ -243,6 +292,26 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
     feeFilter === "all" &&
     !sectionFilter;
 
+  const activeCategorySwitchList = useMemo(() => {
+    const grp = serviceCategoryGroups.find((g) => g.id === selectedCategory);
+    if (grp && grp.items.length > 0) return grp.items;
+    return filteredServices.length > 0 ? filteredServices : publicServicesList;
+  }, [serviceCategoryGroups, selectedCategory, filteredServices, publicServicesList]);
+
+  React.useEffect(() => {
+    const flow = searchParams.get("flow");
+    const cat = searchParams.get("category") || "all";
+    if (flow !== "eligibility") return;
+    const flowKey = `${cat}:${flow}`;
+    if (autoOpenedFlowRef.current === flowKey) return;
+    const target = activeCategorySwitchList[0] || publicServicesList[0];
+    if (target) {
+      autoOpenedFlowRef.current = flowKey;
+      setModalService(target);
+      setModalTab("eligibility");
+    }
+  }, [searchParams, activeCategorySwitchList, publicServicesList]);
+
   const totalPages = Math.ceil(filteredServices.length / itemsPerPage) || 1;
   const paginatedServices = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage;
@@ -253,43 +322,61 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
     <div className="flex flex-col min-h-screen bg-[#F8FAFC]">
       <Header />
 
-      {/* Hero Header */}
-      <section className="bg-gradient-to-r from-[#07152D] via-[#102A56] to-[#0052B4] text-white py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="space-y-2.5 max-w-3xl">
-            <nav aria-label="Breadcrumb" className="text-xs font-semibold text-blue-200 uppercase tracking-wider flex items-center gap-1.5">
-              <Link href="/" className="hover:text-white">
-                {language === "ta" ? "முகப்பு" : "Home"}
+      {/* UMANG-Style Clean Civic Overview Header */}
+      <section className="bg-gradient-to-b from-[#EDF5FF] to-white border-b border-slate-200/80 py-7 sm:py-9">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl bg-white border border-blue-200/80 shadow-xs p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="flex items-start gap-4 min-w-0 max-w-3xl">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#EAF3FF] border border-blue-200 flex items-center justify-center shrink-0">
+                <Landmark className="w-6 h-6 sm:w-7 sm:h-7 text-[#00529B]" />
+              </div>
+              <div className="space-y-1.5 min-w-0">
+                <nav aria-label="Breadcrumb" className="text-[11px] font-bold text-[#00529B] uppercase tracking-wider flex items-center gap-1.5">
+                  <Link href="/" className="hover:underline">
+                    {language === "ta" ? "முகப்பு" : "Home"}
+                  </Link>
+                  <span aria-hidden="true">/</span>
+                  <span aria-current="page" className="text-slate-600">
+                    {language === "ta" ? "அரசு சேவைகள்" : "Government Services"}
+                  </span>
+                </nav>
+                <h1 className="text-xl sm:text-3xl font-extrabold text-[#0B2D55] tracking-tight break-words">
+                  {language === "ta" ? "தமிழ்நாடு அரசு சேவைகள் வழிகாட்டி" : "Tamil Nadu Government Services Directory"}
+                </h1>
+                <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
+                  {language === "ta"
+                    ? "வருவாய்த் துறை, சமூக நலம், விவசாயம், கல்வி மற்றும் அடையாள அட்டைகளுக்கான அதிகாரப்பூர்வ வழிமுறைகள், தேவையான ஆவணங்கள் மற்றும் CSC ஸ்லாட் முன்பதிவு."
+                    : "Verified eligibility rules, required documents checklists, step-by-step guides, and 5-minute held nearby CSC slot booking."}
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#EAF3FF] text-[#00529B] text-[10.5px] font-bold">
+                    {language === "ta" ? "தகுதி சரிபார்ப்பு" : "Eligibility Polls"}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10.5px] font-bold">
+                    {language === "ta" ? "ஆவணப் பட்டியல்" : "Document Readiness"}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 text-[10.5px] font-bold">
+                    {language === "ta" ? "CSC ஆன்லைன் ஸ்லாட்" : "5-Min Held CSC Slot"}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2.5 shrink-0">
+              <Link
+                href="/documents"
+                className="min-h-[40px] px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0B2D55] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <FileCheck2 className="w-4 h-4 text-[#00529B]" />
+                <span>{language === "ta" ? "ஆவணப் பட்டியல்கள்" : "Documents Guide"}</span>
               </Link>
-              <span aria-hidden="true">/</span>
-              <span aria-current="page" className="text-amber-300">
-                {language === "ta" ? "அரசு சேவைகள்" : "Government Services"}
-              </span>
-            </nav>
-            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight break-words">
-              {language === "ta" ? "தமிழ்நாடு அரசு சேவைகள் வழிகாட்டி" : "Tamil Nadu Government Services Directory"}
-            </h1>
-            <p className="text-blue-100/90 text-sm sm:text-base leading-relaxed">
-              {language === "ta"
-                ? "வருவாய்த் துறை, சமூக நலம், விவசாயம், கல்வி மற்றும் அடையாள அட்டைகளுக்கான அதிகாரப்பூர்வ வழிமுறைகள், தேவையான ஆவணங்கள் மற்றும் CSC ஸ்லாட் முன்பதிவு."
-                : "Verified application procedures, interactive eligibility checks, document checklists, and instant nearby CSC online slot booking."}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2.5 shrink-0">
-            <Link
-              href="/documents"
-              className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
-            >
-              <FileCheck2 className="w-4 h-4 text-emerald-300" />
-              <span>{language === "ta" ? "ஆவணப் பட்டியல்கள்" : "Documents Guide"}</span>
-            </Link>
-            <Link
-              href="/book"
-              className="px-4 py-2.5 rounded-xl bg-[#FFB800] hover:bg-amber-300 text-[#050505] text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors"
-            >
-              <CalendarCheck2 className="w-4 h-4" />
-              <span>{language === "ta" ? "CSC ஸ்லாட் முன்பதிவு" : "Book CSC Slot"}</span>
-            </Link>
+              <Link
+                href="/book"
+                className="min-h-[40px] px-4 py-2 rounded-lg bg-[#00529B] hover:bg-[#0B2D55] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition-colors"
+              >
+                <CalendarCheck2 className="w-4 h-4 text-[#FFB800]" />
+                <span>{language === "ta" ? "CSC ஸ்லாட் முன்பதிவு" : "Book CSC Slot"}</span>
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -314,7 +401,7 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                       ? "சேவை அல்லது சான்றிதழின் பெயரைத் தேடுக..."
                       : "Search by service name, certificate, or department..."
                   }
-                  className="w-full h-11 pl-11 pr-4 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
+                  className="w-full min-h-[50px] pl-11 pr-4 rounded-xl border border-slate-300 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[#0066CC]/15 focus:border-[#0066CC]"
                 />
               </div>
 
@@ -326,7 +413,7 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                     setSelectedCategory(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full h-11 px-3 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-secondary font-medium"
+                  className="w-full min-h-[50px] px-4 rounded-xl border border-slate-300 text-base text-[#172B4D] bg-white focus:outline-none focus:ring-4 focus:ring-[#0066CC]/15 font-medium"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -344,7 +431,7 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                     setSelectedDept(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full h-11 px-3 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-secondary font-medium"
+                  className="w-full min-h-[50px] px-4 rounded-xl border border-slate-300 text-base text-[#172B4D] bg-white focus:outline-none focus:ring-4 focus:ring-[#0066CC]/15 font-medium"
                 >
                   {departments.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -362,7 +449,7 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                     setFeeFilter(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full h-11 px-3 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-secondary font-medium"
+                  className="w-full min-h-[50px] px-4 rounded-xl border border-slate-300 text-base text-[#172B4D] bg-white focus:outline-none focus:ring-4 focus:ring-[#0066CC]/15 font-medium"
                 >
                   <option value="all">{language === "ta" ? "அனைத்து கட்டணங்களும்" : "All Fees"}</option>
                   <option value="free">{language === "ta" ? "இலவச சேவைகள் (₹0)" : "Free Services"}</option>
@@ -374,7 +461,7 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
             {/* Category Navigation Menu Bar */}
             <nav
               aria-label={language === "ta" ? "சேவை பிரிவுகள் பட்டியல்" : "Browse by Category"}
-              className="pt-3.5 border-t border-slate-100 flex items-center gap-2 overflow-x-auto pb-1"
+              className="pt-3.5 border-t border-slate-100 flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth snap-x pb-1"
             >
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 shrink-0 pr-1">
                 {language === "ta" ? "பிரிவுகள்:" : "Categories:"}
@@ -390,7 +477,7 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                       setSelectedCategory(c.id);
                       setCurrentPage(1);
                     }}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-all inline-flex items-center gap-1.5 shrink-0 ${
+                    className={`snap-start min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap border transition-all active:scale-95 inline-flex items-center gap-1.5 shrink-0 ${
                       isActive
                         ? "bg-[#0B2D55] text-white border-[#0B2D55] shadow-xs"
                         : "bg-slate-50 text-slate-700 border-slate-200 hover:border-[#1267C5] hover:bg-[#EAF3FF]/60 hover:text-[#0B2D55]"
@@ -415,28 +502,65 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
             </nav>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-600 mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-slate-600 mb-6">
             <span>
               {language === "ta"
                 ? `காட்டப்படும் சேவைகள்: ${filteredServices.length} சேவைகள் கண்டறியப்பட்டன`
                 : `Showing ${filteredServices.length} verified government services`}
             </span>
-            {(searchTerm || selectedCategory !== "all" || selectedDept !== "all" || feeFilter !== "all" || sectionFilter) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchTerm("");
-                  setSelectedCategory("all");
-                  setSelectedDept("all");
-                  setFeeFilter("all");
-                  setSectionFilter("");
-                  setCurrentPage(1);
-                }}
-                className="text-secondary hover:underline font-bold text-xs"
+
+            <div className="flex items-center gap-3">
+              {(searchTerm || selectedCategory !== "all" || selectedDept !== "all" || feeFilter !== "all" || sectionFilter) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm("");
+                    setSelectedCategory("all");
+                    setSelectedDept("all");
+                    setFeeFilter("all");
+                    setSectionFilter("");
+                    setCurrentPage(1);
+                  }}
+                  className="text-[#00529B] hover:underline font-bold text-xs"
+                >
+                  {language === "ta" ? "அனைத்து வடிகட்டிகளையும் அழிக்க" : "Reset Filters"}
+                </button>
+              )}
+
+              {/* UMANG-style Grid / List Switcher */}
+              <div
+                role="group"
+                aria-label={language === "ta" ? "காட்சி முறை" : "View layout"}
+                className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs"
               >
-                {language === "ta" ? "அனைத்து வடிகட்டிகளையும் அழிக்க" : "Reset Filters"}
-              </button>
-            )}
+                <button
+                  type="button"
+                  onClick={() => setViewMode("grid")}
+                  aria-pressed={viewMode === "grid"}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-bold inline-flex items-center gap-1 transition-colors ${
+                    viewMode === "grid"
+                      ? "bg-[#EAF3FF] text-[#00529B]"
+                      : "text-slate-600 hover:text-[#0B2D55]"
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span>{language === "ta" ? "கட்டம்" : "Grid"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("list")}
+                  aria-pressed={viewMode === "list"}
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-bold inline-flex items-center gap-1 transition-colors ${
+                    viewMode === "list"
+                      ? "bg-[#EAF3FF] text-[#00529B]"
+                      : "text-slate-600 hover:text-[#0B2D55]"
+                  }`}
+                >
+                  <ListIcon className="w-3.5 h-3.5" />
+                  <span>{language === "ta" ? "பட்டியல்" : "List"}</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           {isLoading ? (
@@ -458,66 +582,99 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
               onAction={() => loadServices(false)}
             />
           ) : showGroupedByCategory ? (
-            <div className="space-y-10">
+            <div className="space-y-8">
               {serviceCategoryGroups
                 .filter((group) => group.items.length > 0)
-                .map((group) => (
-                  <section
-                    key={group.id}
-                    aria-labelledby={`cat-heading-${group.id}`}
-                    className="space-y-4"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-slate-200">
-                      <div className="flex items-center gap-2.5">
-                        <span className="px-2 py-1 rounded-lg bg-[#0B2D55] text-white text-xs font-extrabold leading-none">
-                          {group.num}
-                        </span>
-                        <div>
-                          <h2
-                            id={`cat-heading-${group.id}`}
-                            className="text-lg sm:text-xl font-extrabold text-[#0B2D55]"
+                .map((group) => {
+                  const isCollapsed = Boolean(collapsedGroups[group.id]);
+                  return (
+                    <section
+                      key={group.id}
+                      aria-labelledby={`cat-heading-${group.id}`}
+                      className="space-y-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-slate-200">
+                        <div className="flex items-center gap-2.5">
+                          <span className="px-2 py-1 rounded-lg bg-[#00529B] text-white text-xs font-extrabold leading-none">
+                            {group.num}
+                          </span>
+                          <div>
+                            <h2
+                              id={`cat-heading-${group.id}`}
+                              className="text-base sm:text-lg font-extrabold text-[#0B2D55]"
+                            >
+                              {language === "ta" ? group.label_ta : group.label_en}
+                            </h2>
+                            <p className="text-[11px] font-medium text-slate-500 font-tamil">
+                              {language === "ta" ? group.label_en : group.label_ta}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2.5">
+                          <span className="px-2.5 py-1 rounded-full bg-[#EAF3FF] text-[#00529B] text-xs font-bold">
+                            {group.items.length}{" "}
+                            {language === "ta" ? "சேவைகள் & திட்டங்கள்" : "Services & Schemes"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedCategory(group.id);
+                              setCurrentPage(1);
+                            }}
+                            className="text-xs font-extrabold text-[#00529B] hover:underline"
                           >
-                            {language === "ta" ? group.label_ta : group.label_en}
-                          </h2>
-                          <p className="text-[11px] font-medium text-slate-500 font-tamil">
-                            {language === "ta" ? group.label_en : group.label_ta}
-                          </p>
+                            {language === "ta" ? "இதை மட்டும் பார் →" : "Focus →"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleGroupCollapse(group.id)}
+                            aria-expanded={!isCollapsed}
+                            className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1 transition-colors"
+                          >
+                            <span>
+                              {isCollapsed
+                                ? language === "ta"
+                                  ? "விரிவாக்கு"
+                                  : "Expand"
+                                : language === "ta"
+                                ? "சுருக்கு"
+                                : "Collapse"}
+                            </span>
+                            <ChevronDown
+                              className={`w-3.5 h-3.5 transition-transform ${
+                                isCollapsed ? "" : "rotate-180"
+                              }`}
+                            />
+                          </button>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2.5">
-                        <span className="px-2.5 py-1 rounded-full bg-[#EAF3FF] text-[#1267C5] text-xs font-bold">
-                          {group.items.length}{" "}
-                          {language === "ta" ? "சேவைகள் & திட்டங்கள்" : "Services & Schemes"}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedCategory(group.id);
-                            setCurrentPage(1);
-                          }}
-                          className="text-xs font-extrabold text-[#1267C5] hover:underline"
+                      {!isCollapsed && (
+                        <div
+                          className={
+                            viewMode === "list"
+                              ? "space-y-3"
+                              : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+                          }
                         >
-                          {language === "ta" ? "இதை மட்டும் பார் →" : "Focus Category →"}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-                      {group.items.map((service) => (
-                        <ServiceCard
-                          key={`${group.id}-${service.id || service.slug}`}
-                          service={service}
-                          language={language}
-                          onQuickAction={(srv, tab) => {
-                            setModalService(srv);
-                            setModalTab(tab);
-                          }}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ))}
+                          {group.items.map((service) => (
+                            <ServiceCard
+                              key={`${group.id}-${service.id || service.slug}`}
+                              service={service}
+                              language={language}
+                              viewMode={viewMode}
+                              onQuickAction={(srv, tab) => {
+                                setModalService(srv);
+                                setModalTab(tab);
+                              }}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
             </div>
           ) : filteredServices.length === 0 ? (
             <EmptyState
@@ -532,12 +689,19 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
             />
           ) : (
             <div className="space-y-8">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+              <div
+                className={
+                  viewMode === "list"
+                    ? "space-y-3"
+                    : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+                }
+              >
                 {paginatedServices.map((service) => (
                   <ServiceCard
                     key={service.id}
                     service={service}
                     language={language}
+                    viewMode={viewMode}
                     onQuickAction={(srv, tab) => {
                       setModalService(srv);
                       setModalTab(tab);
@@ -594,11 +758,11 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
           )}
 
           {/* Citizen 3-Step Service Workflow Strip */}
-          <div className="mt-10 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="mt-10 bg-white rounded-2xl border border-slate-200 shadow-2xs p-6 grid grid-cols-1 md:grid-cols-3 gap-5">
             <div className="flex items-start gap-3">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div className="text-xs">
-                <div className="font-extrabold text-slate-900 mb-0.5">
+                <div className="font-extrabold text-[#0B2D55] mb-0.5">
                   {language === "ta" ? "1. உடனடி தகுதி சரிபார்ப்பு" : "1. Check Service Eligibility"}
                 </div>
                 <p className="text-slate-600 leading-relaxed">
@@ -609,9 +773,9 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <FileCheck2 className="w-5 h-5 text-[#0066CC] shrink-0 mt-0.5" />
+              <FileCheck2 className="w-5 h-5 text-[#00529B] shrink-0 mt-0.5" />
               <div className="text-xs">
-                <div className="font-extrabold text-slate-900 mb-0.5">
+                <div className="font-extrabold text-[#0B2D55] mb-0.5">
                   {language === "ta" ? "2. தேவையான ஆவணங்கள் தயார்" : "2. Prepare Verified Checklist"}
                 </div>
                 <p className="text-slate-600 leading-relaxed">
@@ -624,14 +788,99 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
             <div className="flex items-start gap-3">
               <Sparkles className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
               <div className="text-xs">
-                <div className="font-extrabold text-slate-900 mb-0.5">
-                  {language === "ta" ? "3. CSC ஸ்லாட் அல்லது அதிகாரப்பூர்வ தளம்" : "3. Book CSC or Apply Online"}
+                <div className="font-extrabold text-[#0B2D55] mb-0.5">
+                  {language === "ta" ? "3. CSC ஸ்லாட் முன்பதிவு" : "3. Book Verified CSC Slot"}
                 </div>
                 <p className="text-slate-600 leading-relaxed">
                   {language === "ta"
-                    ? "அருகிலுள்ள CSC மையத்தில் 5 நிமிட ஆன்லைன் ஸ்லாட் பதிவு செய்யலாம் அல்லது tnesevai தளத்தில் விண்ணப்பிக்கலாம்."
-                    : "Hold a nearby CSC slot for 5 minutes or apply directly on the verified official portal."}
+                    ? "அருகிலுள்ள CSC மையத்தில் 5 நிமிட ஆன்லைன் ஸ்லாட் முன்பதிவு செய்யலாம்."
+                    : "Hold an approved nearby CSC desk seat for 5 minutes and track approval live."}
                 </p>
+              </div>
+            </div>
+          </div>
+
+          {/* UMANG-Style Department & Citizen Helpline Details Panel */}
+          <div className="mt-8 rounded-2xl bg-[#EDF5FF] border border-blue-200/80 p-5 sm:p-7">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div className="lg:col-span-7 space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="w-1.5 h-5 rounded-full bg-[#00529B]" />
+                  <h2 className="text-base sm:text-lg font-extrabold text-[#0B2D55]">
+                    {language === "ta"
+                      ? "அரசு சேவை & CSC உதவி விவரங்கள்"
+                      : "Citizen Helpdesk & Portal Details"}
+                  </h2>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <Link
+                    href="/book"
+                    className="bg-white rounded-xl border border-blue-100 p-3.5 flex items-center gap-3 hover:border-[#00529B] transition-colors"
+                  >
+                    <div className="w-9 h-9 rounded-lg bg-[#EAF3FF] flex items-center justify-center shrink-0">
+                      <CalendarCheck2 className="w-4 h-4 text-[#00529B]" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[10.5px] font-bold text-slate-500">
+                        {language === "ta" ? "CSC ஸ்லாட் முன்பதிவு" : "Online CSC Slot"}
+                      </div>
+                      <div className="font-extrabold text-[#0B2D55] truncate">
+                        {language === "ta" ? "5 நிமிட ஆன்லைன் ஹோல்ட்" : "5-Min Desk Hold (Free)"}
+                      </div>
+                    </div>
+                  </Link>
+                  <a
+                    href="https://www.tnesevai.tn.gov.in"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-white rounded-xl border border-blue-100 p-3.5 flex items-center gap-3 hover:border-[#00529B] transition-colors"
+                  >
+                    <div className="w-9 h-9 rounded-lg bg-[#EAF3FF] flex items-center justify-center shrink-0">
+                      <Globe className="w-4 h-4 text-[#00529B]" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[10.5px] font-bold text-slate-500">
+                        {language === "ta" ? "அதிகாரப்பூர்வ தளம்" : "Official Portal"}
+                      </div>
+                      <div className="font-extrabold text-[#00529B] truncate">tnesevai.tn.gov.in</div>
+                    </div>
+                  </a>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 bg-white rounded-2xl border border-blue-100 p-4 sm:p-5 shadow-xs space-y-3 text-xs">
+                <div className="flex items-start gap-2.5">
+                  <Clock className="w-4 h-4 text-[#00529B] shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-extrabold text-[#0B2D55]">
+                      {language === "ta" ? "CSC மைய வேலை நேரம்:" : "Standard CSC Working Hours:"}
+                    </div>
+                    <div className="text-slate-600 mt-0.5">
+                      {language === "ta"
+                        ? "திங்கள் முதல் சனி • காலை 09:30 – மாலை 06:30 (IST)"
+                        : "Monday to Saturday • 09:30 AM – 06:30 PM (IST)"}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5 pt-2 border-t border-slate-100">
+                  <MapPin className="w-4 h-4 text-[#00529B] shrink-0 mt-0.5" />
+                  <div className="flex-1 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-extrabold text-[#0B2D55]">
+                        {language === "ta" ? "அருகிலுள்ள CSC மையம்:" : "Find Approved CSC Centres:"}
+                      </div>
+                      <div className="text-slate-500 mt-0.5">
+                        {language === "ta" ? "தமிழ்நாடு முழுவதும் 38 மாவட்டங்கள்" : "All 38 Tamil Nadu Districts"}
+                      </div>
+                    </div>
+                    <Link
+                      href="/csc-centres"
+                      className="px-3 py-1.5 rounded-lg bg-[#00529B] hover:bg-[#0B2D55] text-white text-[11px] font-bold whitespace-nowrap transition-colors"
+                    >
+                      {language === "ta" ? "மையம் பார்" : "View Centres"}
+                    </Link>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -643,6 +892,8 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
         isOpen={Boolean(modalService)}
         initialTab={modalTab}
         language={language}
+        switchableServices={activeCategorySwitchList}
+        onSwitchService={(srv) => setModalService(srv)}
         onClose={() => setModalService(null)}
       />
 

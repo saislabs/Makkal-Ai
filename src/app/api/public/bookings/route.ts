@@ -225,6 +225,13 @@ export async function POST(req: NextRequest) {
         400
       );
     }
+    if (msg.includes("SLOT_TIME_PASSED")) {
+      return apiError(
+        "Selected appointment slot has already passed. Please pick an upcoming slot.",
+        "SLOT_TIME_PASSED",
+        400
+      );
+    }
     if (msg.includes("SLOT_ON_HOLD")) {
       return apiError(
         "This seat is temporarily held by another citizen (up to 5 mins). Please pick another green seat.",

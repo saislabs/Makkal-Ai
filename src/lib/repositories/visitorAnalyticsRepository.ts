@@ -92,43 +92,6 @@ export class VisitorAnalyticsRepository {
     const clampedDelta = Math.min(60, Math.max(0, Math.round(input.deltaSeconds)));
     const pageViewInc = input.isNewPageView ? 1 : 0;
 
-    const dbWrite = getActiveAdminDb();
-    if (dbWrite) {
-      try {
-        const ref = dbWrite.collection("visitorTelemetry").doc(docId);
-        await withDevFirestoreTimeout(
-          dbWrite.runTransaction(async (tx) => {
-            const snap = await tx.get(ref);
-            if (!snap.exists) {
-              tx.set(ref, {
-                id: docId,
-                date,
-                sessionHash,
-                pageViews: Math.max(1, pageViewInc),
-                durationSeconds: Math.max(5, clampedDelta),
-                lastPath: safePath,
-                firstSeenAt: now,
-                lastSeenAt: now,
-              });
-            } else {
-              const cur = snap.data() as VisitorSessionRecord;
-              tx.update(ref, {
-                pageViews: (cur.pageViews || 1) + pageViewInc,
-                durationSeconds: (cur.durationSeconds || 0) + clampedDelta,
-                lastPath: safePath,
-                lastSeenAt: now,
-              });
-            }
-          }),
-          "VisitorAnalyticsRepository.recordHeartbeat"
-        );
-        return;
-      } catch (err) {
-        handleFirestoreError("VisitorAnalyticsRepository.recordHeartbeat", err);
-      }
-    }
-
-    assertFirestoreForProduction("VisitorAnalyticsRepository.recordHeartbeat");
     const sessions = getMemSessions();
     const existing = sessions.get(docId);
     if (!existing) {
@@ -154,6 +117,41 @@ export class VisitorAnalyticsRepository {
       const dayMap = pageMap.get(date) || new Map<string, number>();
       dayMap.set(safePath, (dayMap.get(safePath) || 0) + 1);
       pageMap.set(date, dayMap);
+    }
+
+    const dbWrite = getActiveAdminDb();
+    if (dbWrite) {
+      const ref = dbWrite.collection("visitorTelemetry").doc(docId);
+      void withDevFirestoreTimeout(
+        dbWrite.runTransaction(async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists) {
+            tx.set(ref, {
+              id: docId,
+              date,
+              sessionHash,
+              pageViews: Math.max(1, pageViewInc),
+              durationSeconds: Math.max(5, clampedDelta),
+              lastPath: safePath,
+              firstSeenAt: now,
+              lastSeenAt: now,
+            });
+          } else {
+            const cur = snap.data() as VisitorSessionRecord;
+            tx.update(ref, {
+              pageViews: (cur.pageViews || 1) + pageViewInc,
+              durationSeconds: (cur.durationSeconds || 0) + clampedDelta,
+              lastPath: safePath,
+              lastSeenAt: now,
+            });
+          }
+        }),
+        "VisitorAnalyticsRepository.recordHeartbeat"
+      ).catch((err) => {
+        handleFirestoreError("VisitorAnalyticsRepository.recordHeartbeat", err);
+      });
+    } else {
+      assertFirestoreForProduction("VisitorAnalyticsRepository.recordHeartbeat");
     }
   }
 

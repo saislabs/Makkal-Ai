@@ -5,22 +5,17 @@ import { sanitizeUrl } from "@/lib/security/sanitize";
 import Link from "next/link";
 import { Header } from "@/components/public/Header";
 import { Footer } from "@/components/public/Footer";
-import { PollReadinessChecker } from "@/components/shared/PollReadinessChecker";
-import { CscSlotBookingWidget } from "@/components/shared/CscSlotBookingWidget";
-import { schemeToGovernmentService } from "@/lib/services/scheme-adapter";
+import { SchemeGuidedWorkflow } from "@/components/public/SchemeGuidedWorkflow";
 import { buttonVariants } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useLanguage } from "@/context/LanguageContext";
 import { GovernmentScheme } from "@/types/service";
 import {
   ArrowLeft,
-  CheckCircle2,
   ExternalLink,
   Gift,
   Sparkles,
-  Users,
   ShieldCheck,
-  FileText,
 } from "lucide-react";
 
 interface SchemeDetailClientProps {
@@ -34,7 +29,6 @@ export function SchemeDetailClient({ slug, initialScheme }: SchemeDetailClientPr
 
   const [scheme, setScheme] = useState<GovernmentScheme | null>(initialScheme ?? null);
   const [isLoading, setIsLoading] = useState(!hasSsrResolution);
-  const [showBookingSection, setShowBookingSection] = useState(false);
 
   useEffect(() => {
     if (hasSsrResolution || !slug) {
@@ -113,11 +107,6 @@ export function SchemeDetailClient({ slug, initialScheme }: SchemeDetailClientPr
     );
   }
 
-  const eligibilityList =
-    language === "ta"
-      ? scheme.eligibility_ta || scheme.eligibility_en || []
-      : scheme.eligibility_en || [];
-
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAFC]">
       <Header />
@@ -174,56 +163,16 @@ export function SchemeDetailClient({ slug, initialScheme }: SchemeDetailClientPr
               {language === "ta" ? scheme.short_desc_ta : scheme.short_desc_en}
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-3">
-                <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <Users className="w-4 h-4 text-secondary" aria-hidden="true" />
-                  <span>{language === "ta" ? "தகுதி நிபந்தனைகள்" : "Eligibility Rules"}</span>
-                </h2>
-                <ul className="space-y-2 text-xs sm:text-sm text-slate-700">
-                  {eligibilityList.map((item, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-3">
-                <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-secondary" aria-hidden="true" />
-                  <span>{language === "ta" ? "தேவையான ஆவணங்கள்" : "Required Documents"}</span>
-                </h2>
-                {scheme.required_documents?.length ? (
-                  <ul className="space-y-2 text-xs sm:text-sm text-slate-700">
-                    {scheme.required_documents.map((doc, idx) => (
-                      <li key={doc.id || idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
-                        <span>{language === "ta" ? doc.name_ta : doc.name_en}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-xs text-slate-600">
-                    {language === "ta"
-                      ? "ஆதார் அட்டை மற்றும் ஸ்மார்ட் குடும்ப அட்டை விவரங்கள் அதிகாரப்பூர்வ தளத்தில் தேவைப்படும்."
-                      : "Check Aadhaar and Smart Family Card requirements on the official portal."}
-                  </p>
-                )}
-              </div>
-            </div>
-
             <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-slate-700 flex items-start gap-2">
               <ShieldCheck className="w-4 h-4 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
               <span>
                 {language === "ta"
-                  ? "சுயாதீன தகவல் தளம்: MAKKAL AI அரசு இணையதளம் அல்ல. அதிகாரப்பூர்வ விண்ணப்பத்திற்கு கீழே உள்ள இணையதளத்தைப் பயன்படுத்தவும்."
-                  : "Independent Guidance Notice: MAKKAL AI is not an official government portal. Submit applications only on the official portal linked below."}
+                  ? "சுயாதீன தகவல் தளம்: MAKKAL AI அரசு இணையதளம் அல்ல. கீழே 1) தகுதி விதிகள் → 2) தகுதி Poll → 3) ஆவணங்கள் Poll → 4) CSC ஸ்லாட் முன்பதிவு வழியாகத் தொடரவும்."
+                  : "Independent Guidance: Follow the 4-step workflow below — 1) Eligibility Criteria → 2) Eligibility Poll → 3) Documents Poll → 4) Free CSC Slot Booking."}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
               {sanitizeUrl(scheme.official_url) && (
                 <a
                   href={sanitizeUrl(scheme.official_url)!}
@@ -256,38 +205,8 @@ export function SchemeDetailClient({ slug, initialScheme }: SchemeDetailClientPr
             </div>
           </section>
 
-          {/* Poll-Style Scheme Eligibility & Documents Checker -> Free CSC Slot Booking */}
-          <section className="space-y-4">
-            <PollReadinessChecker
-              title={language === "ta" ? scheme.title_ta : scheme.title_en}
-              eligibilityRules={eligibilityList}
-              requiredDocuments={scheme.required_documents || []}
-              officialUrl={scheme.official_url}
-              bookCscHref={`/book?service=${encodeURIComponent(scheme.slug)}&kind=scheme`}
-              language={language}
-              onBookCscClick={() => setShowBookingSection(true)}
-            />
-
-            {showBookingSection && (
-              <div className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-amber-300 shadow-lg space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
-                    {language === "ta"
-                      ? "இலவச அருகிலுள்ள CSC மையம் ஸ்லாட் முன்பதிவு"
-                      : "Book Free Nearby CSC Center Slot"}
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setShowBookingSection(false)}
-                    className="text-xs font-bold text-slate-500 hover:text-slate-900"
-                  >
-                    Hide ✕
-                  </button>
-                </div>
-                <CscSlotBookingWidget initialService={schemeToGovernmentService(scheme)} compact />
-              </div>
-            )}
-          </section>
+          {/* 4-Stage Guided Government Scheme Workflow: Rules -> Eligibility Poll -> Docs Poll -> CSC Booking */}
+          <SchemeGuidedWorkflow scheme={scheme} language={language} />
         </div>
       </main>
 

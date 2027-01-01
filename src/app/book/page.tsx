@@ -12,20 +12,24 @@ import type { GovernmentService } from "@/types/service";
 export const dynamic = "force-dynamic";
 
 interface BookCscSlotPageProps {
-  searchParams?: Promise<{ service?: string; kind?: string }>;
+  searchParams?: Promise<{ service?: string; kind?: string; district?: string; centerId?: string }>;
 }
 
 export default async function BookCscSlotPage({ searchParams }: BookCscSlotPageProps) {
   let initialCenters: PublicCscCenter[] | undefined;
   let initialServices: GovernmentService[] | undefined;
   let initialSelectedService: GovernmentService | undefined;
+  let initialDistrict: string | undefined;
+  let initialCenterId: string | undefined;
 
   try {
     const resolvedSearchParams = searchParams ? await searchParams : {};
     const requestedSlug = (resolvedSearchParams.service || "").trim().toLowerCase();
+    initialDistrict = (resolvedSearchParams.district || "").trim() || undefined;
+    initialCenterId = (resolvedSearchParams.centerId || "").trim() || undefined;
 
     const [centers, servicesResult, schemes] = await Promise.all([
-      CscRepository.listPublicCenters({ mode: "online" }),
+      CscRepository.listPublicCentersWithAvailability({ mode: "online" }),
       getPublicServicesCatalog({ page: 1, pageSize: 200, includeUpcoming: false }),
       getPublicSchemesCatalog(),
     ]);
@@ -59,6 +63,8 @@ export default async function BookCscSlotPage({ searchParams }: BookCscSlotPageP
       initialCenters={initialCenters}
       initialServices={initialServices}
       initialSelectedService={initialSelectedService}
+      initialDistrict={initialDistrict}
+      initialCenterId={initialCenterId}
     />
   );
 }

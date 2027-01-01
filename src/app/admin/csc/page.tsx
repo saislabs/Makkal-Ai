@@ -5,6 +5,7 @@ import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AdminFooter } from "@/components/admin/AdminFooter";
 import { CscBooking, CscCenter, CscQueueAnalytics } from "@/types/csc";
+import { notifyAdminCatalogUpdated } from "@/lib/admin/broadcast-sync";
 import {
   Building2,
   Calendar,
@@ -92,6 +93,7 @@ export default function AdminCscGovernancePage() {
       if (json?.success && json.data) {
         setCenters((prev) => prev.map((c) => (c.id === centerId ? json.data : c)));
         setFeedbackMsg(`CSC Center "${json.data.centerName}" updated to ${status.toUpperCase()}.`);
+        notifyAdminCatalogUpdated("csc");
         loadCscGovernance();
       }
     } finally {
@@ -123,6 +125,7 @@ export default function AdminCscGovernancePage() {
       const json = await res.json();
       if (json?.success && json.data) {
         setFeedbackMsg(json.message || `Booking ${booking.ticketCode} updated.`);
+        notifyAdminCatalogUpdated("csc");
         loadCscGovernance();
       }
     } finally {
@@ -183,7 +186,7 @@ export default function AdminCscGovernancePage() {
   );
 
   return (
-    <div className="flex h-screen bg-[#F8FAFC] overflow-hidden">
+    <div className="flex h-screen bg-[#F4F7FB] overflow-hidden">
       <div className="hidden lg:block">
         <AdminSidebar />
       </div>
@@ -214,37 +217,53 @@ export default function AdminCscGovernancePage() {
             </div>
           )}
 
+          {/* Clean DPI Blue CSC Governance Header Card */}
+          <div className="rounded-2xl bg-gradient-to-r from-[#0B3A75] via-[#00529B] to-[#005FB8] text-white p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10.5px] font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>CSC Partner Governance &amp; Live Queue Monitor</span>
+              </div>
+              <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">
+                Approved e-Sevai CSC Network &amp; Citizen Appointment Oversight
+              </h2>
+            </div>
+            <div className="text-xs font-bold bg-white/15 border border-white/20 px-4 py-2 rounded-xl shrink-0">
+              {centers.length} Centers • {bookingKpis.total} Total Bookings
+            </div>
+          </div>
+
           {/* 6 Requested Appointment KPIs */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
               <div className="text-[11px] font-bold text-slate-600">Total Appointments</div>
               <div className="text-2xl font-black text-[#0B2D55] mt-1">{bookingKpis.total}</div>
             </div>
-            <div className="bg-white p-4 rounded-2xl border border-blue-200 shadow-sm">
-              <div className="text-[11px] font-bold text-[#1267C5]">Today&apos;s Appointments</div>
+            <div className="bg-white p-4 rounded-2xl border border-blue-200 shadow-2xs">
+              <div className="text-[11px] font-bold text-[#00529B]">Today&apos;s Appointments</div>
               <div className="text-2xl font-black text-[#0B2D55] mt-1">{bookingKpis.today}</div>
             </div>
-            <div className="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
-              <div className="text-[11px] font-bold text-[#E8A317]">Pending Approvals</div>
-              <div className="text-2xl font-black text-slate-900 mt-1">{bookingKpis.pending}</div>
+            <div className="bg-white p-4 rounded-2xl border border-amber-200 shadow-2xs">
+              <div className="text-[11px] font-bold text-amber-700">Pending Approvals</div>
+              <div className="text-2xl font-black text-[#0B2D55] mt-1">{bookingKpis.pending}</div>
             </div>
-            <div className="bg-white p-4 rounded-2xl border border-indigo-200 shadow-sm">
+            <div className="bg-white p-4 rounded-2xl border border-indigo-200 shadow-2xs">
               <div className="text-[11px] font-bold text-indigo-700">Confirmed / Active</div>
               <div className="text-2xl font-black text-indigo-900 mt-1">{bookingKpis.confirmed}</div>
             </div>
-            <div className="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm">
+            <div className="bg-white p-4 rounded-2xl border border-emerald-200 shadow-2xs">
               <div className="text-[11px] font-bold text-[#16A36A]">Completed</div>
               <div className="text-2xl font-black text-emerald-900 mt-1">{bookingKpis.completed}</div>
             </div>
-            <div className="bg-white p-4 rounded-2xl border border-rose-200 shadow-sm">
+            <div className="bg-white p-4 rounded-2xl border border-rose-200 shadow-2xs">
               <div className="text-[11px] font-bold text-[#DC4545]">Cancelled / Rejected</div>
               <div className="text-2xl font-black text-rose-900 mt-1">{bookingKpis.cancelled}</div>
             </div>
           </div>
 
           {/* LIVE CUSTOMER WAIT DURATION TABLE */}
-          <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-[#0B2D55] text-white">
+          <section className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-[#00529B] text-white">
               <div className="flex items-center gap-2.5">
                 <Users className="w-5 h-5 text-[#FFB800]" />
                 <div>

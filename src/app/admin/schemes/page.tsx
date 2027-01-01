@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { notifyAdminCatalogUpdated } from "@/lib/admin/broadcast-sync";
 import {
   Plus,
   Search,
@@ -219,6 +220,7 @@ export default function AdminSchemesPage() {
         setSchemes((prev) => [json.data, ...prev]);
         showToast("Welfare scheme created successfully.");
       }
+      notifyAdminCatalogUpdated("schemes");
       setEditorOpen(false);
     } catch (err: any) {
       setFormError(err?.message || "Failed to save scheme");
@@ -238,6 +240,7 @@ export default function AdminSchemesPage() {
         throw new Error(json?.message || "Failed to delete scheme");
       }
       setSchemes((prev) => prev.filter((s) => s.id !== deleteTarget.id));
+      notifyAdminCatalogUpdated("schemes");
       showToast(`Deleted "${deleteTarget.title_en}".`);
       setDeleteTarget(null);
     } catch (err: any) {
@@ -441,20 +444,21 @@ export default function AdminSchemesPage() {
       <Modal
         isOpen={editorOpen}
         onClose={() => setEditorOpen(false)}
+        badge="Admin Welfare Schemes"
         title={editingScheme ? "Edit Welfare Scheme" : "Add Welfare Scheme"}
         description="Non-Super Admins save as draft or pending_verification; Super Admins can publish."
-        maxWidth="2xl"
+        maxWidth="3xl"
       >
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSave} className="space-y-5 bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6">
           {formError && (
-            <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+            <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm font-semibold text-rose-700">
               {formError}
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Title (English) *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Title (English) *</label>
               <Input
                 value={form.title_en}
                 onChange={(e) => setForm((f) => ({ ...f, title_en: e.target.value }))}
@@ -462,7 +466,7 @@ export default function AdminSchemesPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Title (Tamil) *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Title (Tamil) *</label>
               <Input
                 value={form.title_ta}
                 onChange={(e) => setForm((f) => ({ ...f, title_ta: e.target.value }))}
@@ -471,9 +475,9 @@ export default function AdminSchemesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Department (English) *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Department (English) *</label>
               <Input
                 value={form.department_en}
                 onChange={(e) => setForm((f) => ({ ...f, department_en: e.target.value }))}
@@ -481,7 +485,7 @@ export default function AdminSchemesPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Department (Tamil)</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Department (Tamil)</label>
               <Input
                 value={form.department_ta}
                 onChange={(e) => setForm((f) => ({ ...f, department_ta: e.target.value }))}
@@ -489,9 +493,9 @@ export default function AdminSchemesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Benefit (English) *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Benefit (English) *</label>
               <Input
                 value={form.benefit_en}
                 onChange={(e) => setForm((f) => ({ ...f, benefit_en: e.target.value }))}
@@ -499,7 +503,7 @@ export default function AdminSchemesPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Benefit (Tamil)</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Benefit (Tamil)</label>
               <Input
                 value={form.benefit_ta}
                 onChange={(e) => setForm((f) => ({ ...f, benefit_ta: e.target.value }))}
@@ -507,16 +511,16 @@ export default function AdminSchemesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Summary (English)</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Summary (English)</label>
               <Input
                 value={form.short_desc_en}
                 onChange={(e) => setForm((f) => ({ ...f, short_desc_en: e.target.value }))}
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Summary (Tamil)</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Summary (Tamil)</label>
               <Input
                 value={form.short_desc_ta}
                 onChange={(e) => setForm((f) => ({ ...f, short_desc_ta: e.target.value }))}
@@ -524,9 +528,9 @@ export default function AdminSchemesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Target Audience (English)</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Target Audience (English)</label>
               <Input
                 value={form.target_audience_en}
                 onChange={(e) => setForm((f) => ({ ...f, target_audience_en: e.target.value }))}
@@ -534,7 +538,7 @@ export default function AdminSchemesPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Target Audience (Tamil)</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Target Audience (Tamil)</label>
               <Input
                 value={form.target_audience_ta}
                 onChange={(e) => setForm((f) => ({ ...f, target_audience_ta: e.target.value }))}
@@ -543,30 +547,30 @@ export default function AdminSchemesPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Eligibility Criteria (EN, one per line)</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Eligibility Criteria (EN, one per line)</label>
               <textarea
                 rows={3}
                 value={form.eligibility_en_text}
                 onChange={(e) => setForm((f) => ({ ...f, eligibility_en_text: e.target.value }))}
-                className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+                className="w-full min-h-[104px] rounded-xl border border-slate-300 p-3.5 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Eligibility Criteria (TA, one per line)</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Eligibility Criteria (TA, one per line)</label>
               <textarea
                 rows={3}
                 value={form.eligibility_ta_text}
                 onChange={(e) => setForm((f) => ({ ...f, eligibility_ta_text: e.target.value }))}
-                className="w-full rounded-xl border border-slate-300 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+                className="w-full min-h-[104px] rounded-xl border border-slate-300 p-3.5 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-slate-700 mb-1">Official Portal URL *</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Official Portal URL *</label>
               <Input
                 type="url"
                 value={form.official_url}
@@ -575,11 +579,11 @@ export default function AdminSchemesPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Status</label>
+              <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Status</label>
               <select
                 value={form.status}
                 onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as any }))}
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+                className="w-full min-h-[48px] sm:min-h-[52px] px-4 rounded-xl border border-slate-300 bg-white text-base font-semibold text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
               >
                 <option value="pending_verification">Pending Verification</option>
                 <option value="draft">Draft</option>
@@ -590,18 +594,18 @@ export default function AdminSchemesPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Government Order / Source Reference</label>
+            <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Government Order / Source Reference</label>
             <Input
               value={form.source_reference}
               onChange={(e) => setForm((f) => ({ ...f, source_reference: e.target.value }))}
             />
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <div className="pt-4 border-t border-slate-200 flex flex-col-reverse sm:flex-row justify-end gap-3">
             <Button type="button" variant="outline" onClick={() => setEditorOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={saving} className="bg-primary hover:bg-primary-light">
+            <Button type="submit" disabled={saving} className="min-w-[180px]">
               {saving ? "Saving..." : editingScheme ? "Save Changes" : "Create Scheme"}
             </Button>
           </div>

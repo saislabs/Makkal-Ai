@@ -30,7 +30,9 @@ export async function GET(req: NextRequest) {
       district,
     });
 
-    return apiSuccess(items);
+    const res = apiSuccess(items);
+    res.headers.set("Cache-Control", "no-store, max-age=0");
+    return res;
   } catch (err) {
     return apiServerError("Failed to load daily updates", err);
   }

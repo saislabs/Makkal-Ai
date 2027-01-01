@@ -110,6 +110,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
+      maxWidth="lg"
       title={language === "ta" ? "பொதுமக்கள் கருத்துப் படிவம்" : "Citizen Feedback"}
       description={
         language === "ta"
@@ -118,25 +119,25 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
       }
     >
       {submitted ? (
-        <div className="py-8 text-center flex flex-col items-center">
-          <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mb-4">
+        <div className="py-10 text-center flex flex-col items-center">
+          <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mb-4">
             <CheckCircle2 className="w-8 h-8" aria-hidden="true" />
           </div>
-          <h4 className="text-lg font-bold text-slate-900">
+          <h4 className="text-xl font-extrabold text-[#172B4D]">
             {language === "ta" ? "நன்றி! உங்கள் கருத்து பதிவு செய்யப்பட்டது." : "Thank you for your feedback!"}
           </h4>
-          <p className="text-xs text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 mt-1.5 max-w-md">
             {language === "ta"
               ? "எங்கள் குழுவினர் இதனைப் பரிசீலித்து தகவல்களை மேலும் மேம்படுத்துவர்."
               : "Our team will review your submission to enhance our public guidance."}
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs">
           {errorMsg && (
             <div
               role="alert"
-              className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold flex items-center gap-2"
+              className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700 font-semibold flex items-center gap-2"
             >
               <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{errorMsg}</span>
@@ -144,7 +145,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
           )}
 
           <div>
-            <span id="fb-rating-label" className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <span id="fb-rating-label" className="block text-sm font-bold text-[#172B4D] mb-2">
               {language === "ta" ? "உங்கள் மதிப்பீடு (Rating)" : "Overall Experience"}
             </span>
             <div role="radiogroup" aria-labelledby="fb-rating-label" className="flex items-center space-x-2">
@@ -156,10 +157,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                   aria-checked={rating === star}
                   aria-label={`Rate ${star} out of 5 stars`}
                   onClick={() => setRating(star)}
-                  className="p-1.5 rounded-lg transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
+                  className="p-2 rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-amber-50 transition-all hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0066CC]/15"
                 >
                   <Star
-                    className={`w-6 h-6 ${
+                    className={`w-7 h-7 ${
                       star <= rating ? "fill-amber-400 text-amber-500" : "text-slate-300"
                     }`}
                   />
@@ -168,9 +169,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="fb-name" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor="fb-name" className="block text-sm font-bold text-[#172B4D] mb-1.5">
                 {language === "ta" ? "உங்கள் பெயர் *" : "Your Name *"}
               </label>
               <Input
@@ -182,7 +183,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
               />
             </div>
             <div>
-              <label htmlFor="fb-contact" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor="fb-contact" className="block text-sm font-bold text-[#172B4D] mb-1.5">
                 {language === "ta" ? "மின்னஞ்சல் அல்லது தொலைபேசி *" : "Email or Phone *"}
               </label>
               <Input
@@ -196,14 +197,14 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
           </div>
 
           <div>
-            <label htmlFor="fb-topic" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="fb-topic" className="block text-sm font-bold text-[#172B4D] mb-1.5">
               {language === "ta" ? "கருத்து தெரிவிக்கும் தலைப்பு" : "Service / Topic"}
             </label>
             <select
               id="fb-topic"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
-              className="w-full h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-secondary"
+              className="w-full min-h-[48px] sm:min-h-[52px] rounded-xl border border-slate-300 bg-white px-4 text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
             >
               <option value="General Feedback">{language === "ta" ? "பொதுவான கருத்து" : "General Feedback"}</option>
               <option value="Income Certificate">{language === "ta" ? "வருமானச் சான்றிதழ்" : "Income Certificate"}</option>
@@ -215,32 +216,31 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
           </div>
 
           <div>
-            <label htmlFor="fb-message" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="fb-message" className="block text-sm font-bold text-[#172B4D] mb-1.5">
               {language === "ta" ? "உங்கள் கருத்து / பரிந்துரை *" : "Feedback & Suggestions *"}
             </label>
             <textarea
               id="fb-message"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              rows={3}
+              rows={4}
               placeholder={
                 language === "ta"
                   ? "எந்த தகவல் உங்களுக்கு பயனுள்ளதாக இருந்தது? உங்கள் கருத்துக்களைப் பகிரவும்."
                   : "How was your experience finding information?"
               }
-              className="w-full rounded-xl border border-slate-300 p-3 text-sm text-slate-800 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-secondary"
+              className="w-full min-h-[112px] rounded-xl border border-slate-300 p-4 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
               required
             />
           </div>
 
-          <div className="pt-2 flex items-center justify-end space-x-2">
-            <Button type="button" variant="ghost" onClick={handleClose} disabled={isSubmitting}>
+          <div className="pt-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
+            <Button type="button" variant="outline" onClick={handleClose} disabled={isSubmitting}>
               {language === "ta" ? "ரத்து" : "Cancel"}
             </Button>
             <Button
               type="submit"
               variant="default"
-              className="bg-primary hover:bg-primary-light"
               disabled={isSubmitting}
             >
               {isSubmitting

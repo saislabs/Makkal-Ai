@@ -1,18 +1,21 @@
 "use client";
 
 import React, { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   Bot,
+  Building2,
   CalendarCheck2,
   CheckCircle2,
   ClipboardList,
+  Gift,
   Headphones,
+  Layers,
   MapPin,
   Search,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -24,11 +27,20 @@ export interface HeroQuickChip {
   kind: "service" | "scheme";
 }
 
-interface HeroProps {
-  initialQuickChips?: HeroQuickChip[];
+export interface HeroPlatformMetrics {
+  servicesCount: number;
+  schemesCount: number;
+  centersCount: number;
+  districtsCount: number;
+  dailyUpdatesCount?: number;
 }
 
-export const Hero: React.FC<HeroProps> = ({ initialQuickChips }) => {
+interface HeroProps {
+  initialQuickChips?: HeroQuickChip[];
+  metrics?: HeroPlatformMetrics;
+}
+
+export const Hero: React.FC<HeroProps> = ({ initialQuickChips, metrics }) => {
   const { language, t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
   const [emptySearchHint, setEmptySearchHint] = useState(false);
@@ -90,61 +102,108 @@ export const Hero: React.FC<HeroProps> = ({ initialQuickChips }) => {
       title_en: "Get Help",
       title_ta: "உதவி பெறுக",
       sub_en: "We're Here for You",
-      sub_ta: "உதவி எண் 1100",
+      sub_ta: "உதவி & வழிகாட்டல்",
+    },
+  ];
+
+  const metricItems = [
+    {
+      href: "/#live-catalog",
+      icon: Layers,
+      iconColor: "text-[#00529B]",
+      iconBg: "bg-[#EAF3FF]",
+      value: metrics ? `${metrics.servicesCount}` : "0",
+      label_en: "Verified Services",
+      label_ta: "சரிபார்க்கப்பட்ட சேவைகள்",
+      sub_en: "Certificates & Citizen Guides",
+      sub_ta: "சான்றிதழ்கள் & வழிகாட்டிகள்",
+    },
+    {
+      href: "/schemes",
+      icon: Gift,
+      iconColor: "text-amber-600",
+      iconBg: "bg-amber-50",
+      value: metrics ? `${metrics.schemesCount}` : "0",
+      label_en: "Welfare Schemes",
+      label_ta: "அரசு நலத்திட்டங்கள்",
+      sub_en: "4-Step Guided Eligibility",
+      sub_ta: "4-படி தகுதி & ஆவணச் சரிபார்ப்பு",
+    },
+    {
+      href: "/csc-centres",
+      icon: Building2,
+      iconColor: "text-emerald-700",
+      iconBg: "bg-emerald-50",
+      value: metrics ? `${metrics.centersCount}` : "0",
+      label_en: "Approved CSC Centres",
+      label_ta: "அங்கீகரிக்கப்பட்ட CSC மையங்கள்",
+      sub_en: metrics && metrics.centersCount > 0 ? `Across ${metrics.districtsCount} Districts` : "Awaiting Approved Centres",
+      sub_ta: metrics && metrics.centersCount > 0 ? `${metrics.districtsCount} மாவட்டங்களில்` : "அங்கீகரிக்கப்பட்ட மையங்கள் விரைவில்",
+    },
+    {
+      href: "/book",
+      icon: ShieldCheck,
+      iconColor: "text-indigo-700",
+      iconBg: "bg-indigo-50",
+      value: "5 Min",
+      label_en: "Instant Slot Hold",
+      label_ta: "உடனடி ஸ்லாட் முன்பதிவு",
+      sub_en: "Free Booking & Live Tracking",
+      sub_ta: "இலவச புக்கிங் & டிக்கெட் நிலை",
     },
   ];
 
   return (
-    <section className="relative bg-[#F8FAFC] pb-8">
-      {/* Main Blue Gradient Super-Platform Hero */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-[#050505] via-[#07152D] to-[#0052B4] text-white pt-10 pb-20 md:pt-14 md:pb-24">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#FFB800_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
-        <div className="absolute -top-36 -right-36 w-96 h-96 bg-[#008CFF]/30 rounded-full blur-3xl pointer-events-none" />
+    <section className="relative bg-white pb-6 sm:pb-8 border-b border-slate-200/80">
+      {/* Clean UMANG-Style Luminous Civic Banner */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#EDF5FF] via-[#F6FAFF] to-white text-[#0B2D55] pt-6 pb-8 sm:pt-9 sm:pb-11 border-b border-blue-100/80">
+        <div
+          className="absolute inset-0 opacity-35 bg-[radial-gradient(#93C5FD_1px,transparent_1px)] [background-size:22px_22px] pointer-events-none"
+          aria-hidden="true"
+        />
+        <div
+          className="absolute -top-24 -right-24 w-80 h-80 bg-[#008CFF]/10 rounded-full blur-3xl pointer-events-none"
+          aria-hidden="true"
+        />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left Accent Card: Tamil Nadu Digital for All */}
-            <div className="hidden lg:flex lg:col-span-2 flex-col items-center justify-center text-center p-4 rounded-3xl bg-white/5 border border-blue-400/25 backdrop-blur-sm space-y-2">
-              <div className="w-16 h-16 rounded-2xl bg-blue-500/20 border border-blue-300/40 flex items-center justify-center shadow-[0_0_24px_rgba(0,140,255,0.4)]">
-                <MapPin className="w-8 h-8 text-[#FFB800]" />
-              </div>
-              <div className="text-xs font-extrabold text-white leading-snug">
-                Tamil Nadu
-                <span className="block text-amber-300">Digital for All</span>
-              </div>
-              <span className="text-[10px] text-blue-200">38 Districts Ready</span>
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="flex flex-col items-center space-y-4 sm:space-y-5 text-center min-w-0 animate-fade-up">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wide uppercase bg-[#0B2D55] text-white shadow-xs">
+                <Sparkles className="w-3.5 h-3.5 text-[#FFB800] fill-[#FFB800] shrink-0" />
+                <span>{t("tagline")}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white border border-blue-200 text-[#00529B]">
+                <MapPin className="w-3 h-3 text-emerald-600 shrink-0" />
+                <span>{language === "ta" ? "தமிழ்நாடு முழுவதும் • 38 மாவட்டங்கள்" : "Tamil Nadu Citizen Super Platform"}</span>
+              </span>
             </div>
 
-            {/* Center Content: Headlines + Search */}
-            <div className="lg:col-span-7 flex flex-col space-y-4 text-center lg:text-left min-w-0">
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
-                <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase bg-amber-400/20 text-amber-300 border border-amber-400/30">
-                  <Sparkles className="w-3.5 h-3.5 fill-amber-300 text-amber-300 shrink-0" />
-                  <span>{t("tagline")}</span>
-                </span>
-                <span className="text-xs text-blue-100/90 font-semibold">
-                  • {language === "ta" ? "உடனடி CSC ஸ்லாட் முன்பதிவுடன்" : "With Instant Online CSC Slot Booking"}
-                </span>
-              </div>
+            <h1 className="text-2xl sm:text-4xl lg:text-[44px] font-black tracking-tight leading-[1.14] text-[#0B2D55]">
+              {language === "ta" ? (
+                <>
+                  அரசு சேவைகள், தகுதி &amp;{" "}
+                  <span className="text-[#00529B]">CSC ஸ்லாட் முன்பதிவு</span> ஒரே இடத்தில்
+                </>
+              ) : (
+                <>
+                  Access Govt Services, Schemes &amp;{" "}
+                  <span className="text-[#00529B]">CSC Slots</span> in One Place
+                </>
+              )}
+            </h1>
 
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[1.12] text-white">
-                MAKKAL <span className="text-[#FFB800]">AI</span>
-                <span className="block text-2xl sm:text-3xl md:text-4xl font-extrabold text-blue-100 mt-1">
-                  {language === "ta" ? "தமிழ்நாடு குடிமக்கள் சேவை தளம்" : "Tamil Nadu Digital Citizen Platform"}
-                </span>
-              </h1>
+            <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
+              {language === "ta"
+                ? "அரசு சான்றிதழ்கள், நலத்திட்டத் தகுதிப் பட்டியல், தேவையான ஆவணங்கள் மற்றும் அருகிலுள்ள CSC மையம் 5 நிமிட ஆன்லைன் ஸ்லாட் முன்பதிவு – எளிமையாக தமிழ் & ஆங்கிலத்தில்!"
+                : "Verify scheme eligibility, check required documents, get step-by-step guidance, and book verified nearby CSC desks with live ticket tracking."}
+            </p>
 
-              <p className="text-sm sm:text-base text-blue-100/90 max-w-2xl mx-auto lg:mx-0">
-                {language === "ta"
-                  ? "அரசு சேவைகள், நலத்திட்டங்கள், தகுதி சரிபார்ப்பு, தேவையான ஆவணங்கள் மற்றும் அருகிலுள்ள CSC மையம் ஆன்லைன் ஸ்லாட் முன்பதிவு – இப்போது உங்கள் கையில்!"
-                  : "Check scheme eligibility, verify required documents, read step-by-step guides, and book nearby CSC slots online."}
-              </p>
-
-              {/* Smart Search Bar */}
-              <form onSubmit={handleSearch} className="relative max-w-2xl mx-auto lg:mx-0 w-full pt-1">
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center bg-white p-1.5 rounded-2xl shadow-xl border border-white/20 focus-within:ring-4 focus-within:ring-amber-400/30">
-                  <div className="flex items-center flex-1 px-3 py-1.5 min-w-0">
-                    <Search className="w-5 h-5 text-slate-400 mr-2.5 shrink-0" />
+            {/* Smart Search Bar + Primary CTA */}
+            <form onSubmit={handleSearch} className="relative max-w-2xl mx-auto w-full pt-1">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center bg-white p-1.5 sm:p-2 rounded-2xl shadow-[0_8px_28px_rgba(7,21,45,0.09)] border border-blue-200/80 focus-within:ring-4 focus-within:ring-[#0066CC]/15">
+                  <div className="flex items-center flex-1 px-3.5 py-2 min-w-0 min-h-[48px] sm:min-h-[52px]">
+                    <Search className="w-5 h-5 text-[#0066CC] mr-3 shrink-0" />
                     <input
                       ref={inputRef}
                       type="text"
@@ -156,21 +215,21 @@ export const Hero: React.FC<HeroProps> = ({ initialQuickChips }) => {
                       placeholder={
                         language === "ta"
                           ? "சேவைகள், சான்றிதழ்கள் அல்லது திட்டங்களைத் தேடுங்கள்..."
-                          : "Search for services, schemes, or CSC slot booking..."
+                          : "Search Income Certificate, Welfare Schemes, or CSC centres..."
                       }
-                      className="w-full min-w-0 text-slate-900 placeholder-slate-500 text-sm outline-none bg-transparent"
+                      className="w-full min-w-0 text-[#172B4D] placeholder-slate-400 text-base outline-none bg-transparent"
                     />
                   </div>
                   <Button
                     type="submit"
-                    variant="secondary"
-                    className="rounded-xl px-6 py-2.5 bg-[#0066CC] hover:bg-[#004D99] text-white font-bold shrink-0"
+                    variant="default"
+                    className="rounded-xl px-7 min-h-[48px] sm:min-h-[52px] font-bold shrink-0"
                   >
                     {t("searchBtn")}
                   </Button>
                 </div>
                 {emptySearchHint && (
-                  <p className="text-xs text-amber-300 mt-1.5 font-medium text-left px-2">
+                  <p className="text-xs text-amber-700 mt-1.5 font-semibold text-left px-2">
                     {language === "ta"
                       ? "தேடுவதற்கு சேவையின் பெயரை உள்ளிடவும்."
                       : "Please enter a service or scheme name to search."}
@@ -179,85 +238,80 @@ export const Hero: React.FC<HeroProps> = ({ initialQuickChips }) => {
               </form>
 
               {initialQuickChips && initialQuickChips.length > 0 && (
-                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-1.5 pt-1 text-[11px]">
-                  <span className="text-blue-200/80 font-semibold">
-                    {language === "ta" ? "விரைவு:" : "Popular:"}
+                <div className="flex items-center sm:flex-wrap justify-start sm:justify-center gap-1.5 pt-0.5 text-[11px] overflow-x-auto no-scrollbar pb-0.5 max-w-full">
+                  <span className="text-slate-500 font-bold shrink-0">
+                    {language === "ta" ? "பிரபலமானவை:" : "Popular:"}
                   </span>
                   {initialQuickChips.map((chip) => (
                     <Link
                       key={chip.href}
                       href={chip.href}
-                      className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-medium border border-white/15 transition-colors"
+                      className="px-2.5 py-1 rounded-full bg-white hover:bg-[#00529B] hover:text-white active:scale-95 text-[#0B2D55] font-semibold border border-slate-200 hover:border-[#00529B] transition-all whitespace-nowrap shrink-0 shadow-2xs"
                     >
                       {language === "ta" ? chip.label_ta : chip.label_en}
                     </Link>
                   ))}
                 </div>
               )}
-            </div>
-
-            {/* Right Visual Card: Empowering Every Citizen */}
-            <div className="lg:col-span-3 flex flex-col items-center">
-              <div className="w-full max-w-xs rounded-3xl bg-white/10 border border-white/20 backdrop-blur-md p-5 text-center space-y-3 shadow-2xl">
-                <div className="w-24 h-24 mx-auto rounded-full bg-[#07152D] p-1.5 border-2 border-[#FFB800]/70 shadow-[0_0_24px_rgba(255,184,0,0.3)]">
-                  <Image
-                    src="/assets/icon-192x192.png"
-                    alt="MAKKAL AI Mascot"
-                    width={96}
-                    height={96}
-                    className="w-full h-full object-contain rounded-full"
-                    priority
-                  />
-                </div>
-                <div>
-                  <div className="text-sm font-extrabold text-[#FFB800]">
-                    {language === "ta" ? "ஒவ்வொரு குடிமகனுக்கும் அதிகாரம்" : "Empowering Every Citizen"}
-                  </div>
-                  <p className="text-[11px] text-blue-100 mt-1">
-                    {language === "ta"
-                      ? "எந்த சேவையை தொட்டாலும் 3 உடனடி வசதிகள்: தகுதி, ஆவணங்கள் & CSC ஸ்லாட்!"
-                      : "Tap any service for 3 instant actions: Eligibility, Documents & CSC Slot!"}
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 gap-2 pt-1 text-[10px] font-bold">
-                  <Link
-                    href="/book"
-                    className="px-2.5 py-2 rounded-xl bg-[#FFB800] text-[#050505] hover:bg-amber-300 transition-colors"
-                  >
-                    {language === "ta" ? "ஸ்லாட் முன்பதிவு" : "Book CSC Slot"}
-                  </Link>
-                  <Link
-                    href="/csc/login"
-                    className="px-2.5 py-2 rounded-xl bg-white/15 text-white hover:bg-white/25 border border-white/20 transition-colors"
-                  >
-                    {language === "ta" ? "CSC மையம்" : "CSC Portal"}
-                  </Link>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
 
-      {/* Floating 5-Item Quick Action Pill Bar (matching mockup) */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-20">
-        <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xl border border-slate-200/90 p-2.5 sm:p-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-          {quickActions.map((item) => {
+      {/* UMANG-Style Horizontal 4-Metric Trust Strip — Uniform Card Sizing */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-5">
+        <div className="rounded-2xl border border-slate-200 shadow-xs grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-px bg-slate-200/90 overflow-hidden">
+          {metricItems.map((m) => {
+            const Icon = m.icon;
+            return (
+              <Link
+                key={m.label_en}
+                href={m.href}
+                className="bg-white hover:bg-[#F8FBFF] h-full min-h-[80px] px-4 py-3.5 flex items-center gap-3.5 min-w-0 transition-colors group"
+              >
+                <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${m.iconBg} group-hover:scale-105 transition-transform`}>
+                  <Icon className={`w-5 h-5 ${m.iconColor}`} />
+                </div>
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-baseline gap-1.5 flex-wrap">
+                    <span className="text-[15px] sm:text-base font-black text-[#0B2D55] leading-snug shrink-0 tabular-nums">
+                      {m.value}
+                    </span>
+                    <span className="text-[13px] font-extrabold text-[#0B2D55] group-hover:text-[#00529B] leading-snug transition-colors">
+                      {language === "ta" ? m.label_ta : m.label_en}
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-500 leading-snug line-clamp-2">
+                    {language === "ta" ? m.sub_ta : m.sub_en}
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 5-Item Quick Action Bar — Matching Uniform Card Proportions */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-3.5">
+        <div className="bg-[#F8FAFC] rounded-2xl border border-slate-200 p-2.5 grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          {quickActions.map((item, idx) => {
             const Icon = item.icon;
+            const isLast = idx === quickActions.length - 1;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex items-center gap-3 p-2.5 sm:p-3 rounded-xl sm:rounded-2xl hover:bg-blue-50/70 transition-all group border border-transparent hover:border-blue-200"
+                className={`h-full min-h-[80px] flex items-center gap-3.5 px-3.5 py-3 rounded-xl bg-white hover:bg-[#EAF3FF]/70 active:scale-[0.98] transition-all group border border-slate-200/90 hover:border-blue-300 shadow-2xs ${
+                  isLast ? "min-[380px]:col-span-2 sm:col-span-1" : ""
+                }`}
               >
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.iconBg} group-hover:scale-105 transition-transform`}>
+                <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${item.iconBg} group-hover:scale-105 transition-transform`}>
                   <Icon className="w-5 h-5" />
                 </div>
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-sm font-extrabold text-slate-900 truncate group-hover:text-[#0066CC]">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="text-[13px] font-extrabold text-[#0B2D55] leading-snug group-hover:text-[#00529B]">
                     {language === "ta" ? item.title_ta : item.title_en}
                   </div>
-                  <div className="text-[10.5px] text-slate-500 truncate">
+                  <div className="text-xs text-slate-500 leading-snug line-clamp-2">
                     {language === "ta" ? item.sub_ta : item.sub_en}
                   </div>
                 </div>

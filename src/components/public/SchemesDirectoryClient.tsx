@@ -32,7 +32,7 @@ export function SchemesDirectoryClient({ initialSchemes }: SchemesDirectoryClien
     let active = true;
     if (!silent) setIsLoading(true);
     setLoadError("");
-    fetch("/api/public/schemes")
+    fetch("/api/public/schemes", { cache: "no-store" })
       .then((res) => res.json())
       .then((res) => {
         if (!active) return;
@@ -55,9 +55,35 @@ export function SchemesDirectoryClient({ initialSchemes }: SchemesDirectoryClien
 
   React.useEffect(() => {
     if (!hasInitialData) {
-      return loadSchemes(false);
+      loadSchemes(false);
     }
-    return undefined;
+    const onFocus = () => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        loadSchemes(true);
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    let bc: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        bc = new BroadcastChannel("makkal-admin-sync");
+        bc.onmessage = () => loadSchemes(true);
+      } catch {
+        bc = null;
+      }
+    }
+    const poll = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        loadSchemes(true);
+      }
+    }, 60_000);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+      bc?.close();
+      clearInterval(poll);
+    };
   }, [hasInitialData, loadSchemes]);
 
   const departments = useMemo(() => {
@@ -167,7 +193,7 @@ export function SchemesDirectoryClient({ initialSchemes }: SchemesDirectoryClien
                       ? "திட்டத்தின் பெயரைத் தேடுக (எ.கா. புதுமைப் பெண், மகளிர் உரிமை)..."
                       : "Search scheme name (e.g. Pudhumai Penn, Kalaignar Magalir)..."
                   }
-                  className="w-full h-11 pl-11 pr-4 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-secondary"
+                  className="w-full min-h-[50px] pl-11 pr-4 rounded-xl border border-slate-300 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[#0066CC]/15 focus:border-[#0066CC]"
                 />
               </div>
 
@@ -176,7 +202,7 @@ export function SchemesDirectoryClient({ initialSchemes }: SchemesDirectoryClien
                   aria-label={language === "ta" ? "துறை வடிகட்டி" : "Filter schemes by department"}
                   value={selectedDept}
                   onChange={(e) => setSelectedDept(e.target.value)}
-                  className="w-full h-11 px-3 rounded-xl border border-slate-300 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-secondary font-medium"
+                  className="w-full min-h-[50px] px-4 rounded-xl border border-slate-300 text-base text-[#172B4D] bg-white focus:outline-none focus:ring-4 focus:ring-[#0066CC]/15 font-medium"
                 >
                   {departments.map((d) => (
                     <option key={d.id} value={d.id}>

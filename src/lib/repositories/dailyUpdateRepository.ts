@@ -4,6 +4,7 @@ import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { DailyUpdateCategory, DailyUpdateRecord } from "@/types/daily-update";
 import { AuditRepository } from "./auditRepository";
+import { invalidateHomePayloadCache } from "@/lib/services/home-payload";
 import {
   assertFirestoreForProduction,
   getActiveAdminDb,
@@ -96,29 +97,11 @@ const INITIAL_DAILY_UPDATES: DailyUpdateRecord[] = [
     createdAt: "2026-12-30T06:30:00.000Z",
     updatedAt: "2026-12-30T06:30:00.000Z",
   },
-  {
-    id: "upd-seed-005",
-    category: "my_district",
-    title_en: "Chennai, Vellore, Tiruvannamalai & Coimbatore CSC Online Slots Open Today",
-    title_ta: "சென்னை, வேலூர், திருவண்ணாமலை & கோவை CSC ஆன்லைன் ஸ்லாட் முன்பதிவு தொடக்கம்",
-    summary_en:
-      "Book free 5-minute held online CSC slots with verified local centers and track your live wait duration directly on MAKKAL AI.",
-    summary_ta:
-      "அங்கீகரிக்கப்பட்ட உள்ளூர் CSC மையங்களில் ₹0 கட்டணத்தில் ஆன்லைன் ஸ்லாட் முன்பதிவு செய்து நேரடி நிலையை கண்காணிக்கலாம்.",
-    district: "All Tamil Nadu",
-    actionLabel_en: "Book Online CSC Slot",
-    actionLabel_ta: "CSC ஸ்லாட் முன்பதிவு செய்க",
-    actionUrl: "/book",
-    isPinned: true,
-    isPublished: true,
-    createdBy: "MAKKAL AI Admin",
-    createdAt: "2026-12-30T06:00:00.000Z",
-    updatedAt: "2026-12-30T06:00:00.000Z",
-  },
 ];
 
 const globalForDaily = globalThis as unknown as {
   __makkalDailyUpdatesCache?: DailyUpdateRecord[];
+  __makkalDailyUpdatesDbCache?: { docs: DailyUpdateRecord[]; expiresAt: number };
 };
 
 function readDiskUpdates(): DailyUpdateRecord[] {
@@ -158,6 +141,8 @@ function writeDiskUpdates(records: DailyUpdateRecord[]): void {
 }
 
 function invalidatePages(): void {
+  globalForDaily.__makkalDailyUpdatesDbCache = undefined;
+  invalidateHomePayloadCache();
   try {
     revalidatePath("/");
     revalidatePath("/daily-updates");
@@ -170,16 +155,25 @@ export class DailyUpdateRepository {
   private static async loadAllFromDb(): Promise<DailyUpdateRecord[] | null> {
     const db = getActiveAdminDb();
     if (!db) return null;
+    const cached = globalForDaily.__makkalDailyUpdatesDbCache;
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.docs;
+    }
     try {
       const snap = await withDevFirestoreTimeout(
         db.collection("dailyUpdates").get(),
         "DailyUpdateRepository.loadAllFromDb"
       );
       if (!snap.empty) {
-        return snap.docs.map((d) => d.data() as DailyUpdateRecord);
+        const docs = snap.docs.map((d) => d.data() as DailyUpdateRecord);
+        globalForDaily.__makkalDailyUpdatesDbCache = { docs, expiresAt: Date.now() + 15_000 };
+        return docs;
       }
       const initialized = await isCollectionInitialized("dailyUpdates");
-      if (initialized) return [];
+      if (initialized) {
+        globalForDaily.__makkalDailyUpdatesDbCache = { docs: [], expiresAt: Date.now() + 15_000 };
+        return [];
+      }
 
       const batch = db.batch();
       for (const item of INITIAL_DAILY_UPDATES) {

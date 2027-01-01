@@ -14,12 +14,16 @@ interface BookCscSlotClientProps {
   initialCenters?: PublicCscCenter[];
   initialServices?: GovernmentService[];
   initialSelectedService?: GovernmentService;
+  initialDistrict?: string;
+  initialCenterId?: string;
 }
 
 export function BookCscSlotClient({
   initialCenters,
   initialServices,
   initialSelectedService,
+  initialDistrict,
+  initialCenterId,
 }: BookCscSlotClientProps) {
   const { language } = useLanguage();
   const isTa = language === "ta";
@@ -101,6 +105,8 @@ export function BookCscSlotClient({
             initialService={initialSelectedService}
             initialCenters={initialCenters}
             initialServices={initialServices}
+            initialDistrict={initialDistrict}
+            initialCenterId={initialCenterId}
           />
         </div>
       </main>

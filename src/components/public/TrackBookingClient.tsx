@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Download,
   FileCheck2,
   MapPin,
   Navigation,
@@ -24,6 +25,7 @@ import {
   Printer,
   RefreshCw,
   Search,
+  Share2,
   Ticket,
   Trash2,
   Users,
@@ -444,9 +446,9 @@ function TrackContent() {
               )}
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2.5">
+            <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   required
@@ -454,15 +456,15 @@ function TrackContent() {
                   onChange={(e) => setQueryValue(e.target.value)}
                   placeholder={
                     queryType === "ticket"
-                      ? "e.g. TKT-TN-104201"
+                      ? "e.g. TKT-TN-XXXXXX"
                       : isTa
-                      ? "10 இலக்க மொபைல் எண் (எ.கா. 9840001122)"
-                      : "10-digit mobile number (e.g. 9840001122)"
+                      ? "10 இலக்க மொபைல் எண்"
+                      : "Enter 10-digit mobile number"
                   }
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1267C5]"
+                  className="w-full min-h-[50px] sm:min-h-[52px] pl-12 pr-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[#0066CC]/15 focus:border-[#0066CC]"
                 />
               </div>
-              <Button type="submit" disabled={loading} className="rounded-xl px-6 py-3 font-bold shrink-0 bg-[#0B2D55] hover:bg-[#1267C5]">
+              <Button type="submit" disabled={loading} className="w-full sm:w-auto px-6 shrink-0 bg-[#0066CC] hover:bg-[#0052A3]">
                 {loading
                   ? isTa
                     ? "சரிபார்க்கிறது..."
@@ -516,34 +518,11 @@ function TrackContent() {
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-              <div>
-                {isTa ? "மாதிரி டிக்கெட் சோதனை:" : "Quick sample lookup:"}{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQueryType("ticket");
-                    setQueryValue("TKT-TN-104201");
-                    runSearch("ticket", "TKT-TN-104201");
-                  }}
-                  className="font-bold text-[#1267C5] hover:underline"
-                >
-                  TKT-TN-104201
-                </button>{" "}
-                ({isTa ? "நேரடி வரிசை" : "In Queue"}){" "}
-                {isTa ? "அல்லது" : "or"}{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQueryType("ticket");
-                    setQueryValue("TKT-TN-104204");
-                    runSearch("ticket", "TKT-TN-104204");
-                  }}
-                  className="font-bold text-[#1267C5] hover:underline"
-                >
-                  TKT-TN-104204
-                </button>{" "}
-                ({isTa ? "CSC ஒப்புதல் நிலுவை" : "Pending Approval"})
-              </div>
+              <span>
+                {isTa
+                  ? "உங்கள் CSC முன்பதிவு ரசீதில் உள்ள டிக்கெட் எண் அல்லது பதிவு செய்த மொபைல் எண்ணை உள்ளிடவும்."
+                  : "Enter the booking reference ID from your receipt or your 10-digit registered mobile number."}
+              </span>
               {lastSyncedAt && (
                 <span className="text-[11px] text-slate-400">
                   {isTa ? `புதுப்பிப்பு: ${lastSyncedAt}` : `Synced: ${lastSyncedAt}`}
@@ -859,7 +838,7 @@ function TrackContent() {
                         {cancelFeedback && (
                           <div className="text-[#DC4545] font-bold">{cancelFeedback}</div>
                         )}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                           <input
                             type="tel"
                             required
@@ -867,28 +846,28 @@ function TrackContent() {
                             value={cancelPhoneInput}
                             onChange={(e) => setCancelPhoneInput(e.target.value.replace(/\D/g, ""))}
                             placeholder="10-digit registered mobile"
-                            className="px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs"
+                            className="min-h-[48px] px-4 py-2.5 rounded-xl border border-amber-300 bg-white text-base text-[#172B4D]"
                           />
                           <input
                             type="text"
                             value={cancelReason}
                             onChange={(e) => setCancelReason(e.target.value)}
                             placeholder={isTa ? "காரணம் (விருப்பம்)" : "Reason (optional)"}
-                            className="px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs"
+                            className="min-h-[48px] px-4 py-2.5 rounded-xl border border-amber-300 bg-white text-base text-[#172B4D]"
                           />
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-3">
                           <button
                             type="submit"
                             disabled={cancelBusy}
-                            className="px-4 py-2 rounded-xl bg-[#DC4545] text-white font-bold"
+                            className="min-h-[48px] px-5 py-2.5 rounded-xl bg-[#DC4545] hover:bg-rose-700 text-white text-sm font-bold"
                           >
                             {cancelBusy ? "Cancelling..." : isTa ? "ரத்து உறுதி" : "Confirm Cancel"}
                           </button>
                           <button
                             type="button"
                             onClick={() => setCancelTargetTicket(null)}
-                            className="px-3 py-2 rounded-xl bg-white border border-slate-300 font-bold text-slate-700"
+                            className="min-h-[48px] px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-bold text-slate-700"
                           >
                             {isTa ? "மூடு" : "Close"}
                           </button>
@@ -944,14 +923,55 @@ function TrackContent() {
                             {isTa ? "ரத்து செய்" : "Cancel"}
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => window.print()}
-                          className="px-3 py-2 rounded-xl bg-[#0B2D55] hover:bg-[#1267C5] text-white font-bold inline-flex items-center gap-1.5"
-                        >
-                          <Printer className="w-3.5 h-3.5 text-[#FFB800]" />
-                          <span>{isTa ? "அச்சிடு" : "Print"}</span>
-                        </button>
+                        {(b.status === "approved" ||
+                          b.status === "checked_in" ||
+                          b.status === "in_progress" ||
+                          b.status === "completed") && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const html = `<!doctype html><html><head><meta charset="utf-8"><title>MAKKAL AI Receipt ${b.ticketCode}</title></head><body style="font-family:Inter,Arial,sans-serif;padding:24px"><div style="max-width:580px;margin:0 auto;border:2px solid #16A36A;border-radius:16px;padding:20px"><h2>MAKKAL AI • Approved CSC Receipt</h2><p><strong>Ticket:</strong> ${b.ticketCode}</p><p><strong>Citizen:</strong> ${b.customerName} (${b.customerPhone})</p><p><strong>Service:</strong> ${b.serviceTitle_en}</p><p><strong>Centre:</strong> ${b.centerName} (${b.district})</p><p><strong>Date & Desk:</strong> ${b.bookingDate} • ${b.timeSlot} • Desk ${b.seatLabel}</p></div></body></html>`;
+                                const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+                                const url = URL.createObjectURL(blob);
+                                const a = document.createElement("a");
+                                a.href = url;
+                                a.download = `MAKKAL-AI-Receipt-${b.ticketCode}.html`;
+                                a.click();
+                                URL.revokeObjectURL(url);
+                              }}
+                              className="px-3 py-2 rounded-xl bg-[#16A36A] hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1.5"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>{isTa ? "ரசீது" : "Receipt"}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const txt = `MAKKAL AI Approved CSC Booking ${b.ticketCode} • ${b.serviceTitle_en} • ${b.bookingDate} ${b.timeSlot} (${b.seatLabel}) – ${b.centerName}`;
+                                if (navigator.share) {
+                                  try {
+                                    await navigator.share({ title: "MAKKAL AI Receipt", text: txt });
+                                    return;
+                                  } catch {}
+                                }
+                                handleCopyTicket(txt);
+                              }}
+                              className="px-3 py-2 rounded-xl bg-[#1267C5] hover:bg-[#0B2D55] text-white font-bold inline-flex items-center gap-1.5"
+                            >
+                              <Share2 className="w-3.5 h-3.5" />
+                              <span>{isTa ? "பகிர்" : "Share"}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => window.print()}
+                              className="px-3 py-2 rounded-xl bg-[#0B2D55] hover:bg-[#1267C5] text-white font-bold inline-flex items-center gap-1.5"
+                            >
+                              <Printer className="w-3.5 h-3.5 text-[#FFB800]" />
+                              <span>{isTa ? "அச்சிடு" : "Print"}</span>
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>

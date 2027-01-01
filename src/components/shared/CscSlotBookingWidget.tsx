@@ -12,6 +12,7 @@ import {
 } from "@/types/csc";
 import { GovernmentService } from "@/types/service";
 import { SERVICES_DATA } from "@/lib/data/services";
+import { getNowIST } from "@/lib/utils/slot-timing";
 import { CentreFinderStep } from "@/components/booking/CentreFinderStep";
 import { DateAndDeskStep } from "@/components/booking/DateAndDeskStep";
 import { CitizenDetailsStep } from "@/components/booking/CitizenDetailsStep";
@@ -46,10 +47,7 @@ function getOrCreateHoldToken(): string {
 }
 
 function todayDateStr(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-    d.getDate()
-  ).padStart(2, "0")}`;
+  return getNowIST().dateStr;
 }
 
 function formatSec(seconds: number): string {
@@ -63,6 +61,8 @@ interface CscSlotBookingWidgetProps {
   initialService?: GovernmentService;
   initialServices?: GovernmentService[];
   initialCenters?: PublicCscCenter[];
+  initialDistrict?: string;
+  initialCenterId?: string;
   compact?: boolean;
   onBookingCreated?: (booking: CscBooking) => void;
 }
@@ -71,6 +71,8 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
   initialService,
   initialServices,
   initialCenters,
+  initialDistrict,
+  initialCenterId,
   compact = false,
   onBookingCreated,
 }) => {
@@ -96,9 +98,22 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
   const [recentServiceSlugs, setRecentServiceSlugs] = useState<string[]>([]);
 
   const [centers, setCenters] = useState<PublicCscCenter[]>(hasPreloadedCenters ? initialCenters : []);
-  const [selectedCenterId, setSelectedCenterId] = useState<string>(
-    hasPreloadedCenters && initialCenters.length > 0 ? initialCenters[0].id : ""
-  );
+  const [resolvedDistrict, setResolvedDistrict] = useState<string>(initialDistrict || "all");
+  const [selectedCenterId, setSelectedCenterId] = useState<string>(() => {
+    if (hasPreloadedCenters && initialCenters.length > 0) {
+      if (initialCenterId && initialCenters.some((c) => c.id === initialCenterId)) {
+        return initialCenterId;
+      }
+      if (initialDistrict) {
+        const match = initialCenters.find(
+          (c) => c.district.toLowerCase() === initialDistrict.toLowerCase()
+        );
+        if (match) return match.id;
+      }
+      return initialCenters[0].id;
+    }
+    return "";
+  });
   const [loadingCenters, setLoadingCenters] = useState(!hasPreloadedCenters);
 
   const [bookingDate, setBookingDate] = useState<string>(todayDateStr);
@@ -174,7 +189,36 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
   }, [initialService, hasPreloadedServices]);
 
   useEffect(() => {
+    const params =
+      typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const urlCenterId = initialCenterId || params?.get("centerId") || "";
+    const urlDistrict = initialDistrict || params?.get("district") || "";
+
+    const applyInitialFilter = (list: PublicCscCenter[]) => {
+      if (list.length === 0) return;
+      if (urlCenterId) {
+        const exact = list.find((c) => c.id === urlCenterId);
+        if (exact) {
+          setSelectedCenterId(exact.id);
+          setResolvedDistrict(exact.district);
+          return;
+        }
+      }
+      if (urlDistrict) {
+        const matchedDistrictCenter = list.find(
+          (c) => c.district.toLowerCase() === urlDistrict.toLowerCase()
+        );
+        if (matchedDistrictCenter) {
+          setResolvedDistrict(matchedDistrictCenter.district);
+          setSelectedCenterId(matchedDistrictCenter.id);
+          return;
+        }
+      }
+      setSelectedCenterId((prev) => prev || list[0].id);
+    };
+
     if (hasPreloadedCenters) {
+      applyInitialFilter(initialCenters || []);
       setLoadingCenters(false);
       return;
     }
@@ -184,14 +228,12 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
       .then((j) => {
         if (j?.success && Array.isArray(j.data)) {
           setCenters(j.data);
-          if (j.data.length > 0) {
-            setSelectedCenterId((prev) => prev || j.data[0].id);
-          }
+          applyInitialFilter(j.data);
         }
       })
       .catch(() => {})
       .finally(() => setLoadingCenters(false));
-  }, [hasPreloadedCenters]);
+  }, [hasPreloadedCenters, initialCenters, initialCenterId, initialDistrict]);
 
   const currentService = useMemo(
     () => initialService || services.find((s) => s.slug === selectedServiceSlug) || services[0] || null,
@@ -379,6 +421,9 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
         message_en: `${bookingDate} at ${timeSlot} (${selectedCenter.centerName})`,
         message_ta: `${bookingDate} • ${timeSlot} (${selectedCenter.centerName})`,
       });
+
+      // Auto-advance straight to Citizen Details once desk is held
+      setWizardStep(5);
     } catch {
       if (reqSeq !== holdRequestSeqRef.current) return;
       setSelectedSlot(prevSlot);
@@ -533,15 +578,18 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
     if (wizardStep === 2 && selectedCenterId) setWizardStep(3);
     else if (wizardStep === 3 && selectedSlot) setWizardStep(5);
     else if (wizardStep === 5) {
-      const form = document.querySelector("form");
+      const form = document.getElementById("csc-citizen-details-form") as HTMLFormElement | null;
       if (form) form.requestSubmit();
     } else if (wizardStep === 6) {
       handleConfirmBooking();
     }
   };
 
+  const activeStepMeta = progressSteps.find((s) => s.id === wizardStep) || progressSteps[0];
+  const activeStepPct = Math.round((activeStepMeta.num / progressSteps.length) * 100);
+
   return (
-    <div className="space-y-4 pb-20 md:pb-0">
+    <div className={`space-y-4 ${compact ? "pb-2" : "pb-24 md:pb-0"}`}>
       {/* In-App Booking Notifications */}
       <BookingNotificationBar
         notifications={notifications}
@@ -550,12 +598,63 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
         onClearAll={() => setNotifications([])}
       />
 
-      {/* 6-Step Progress Indicator */}
+      {/* Responsive Progress Indicator — Compact Native Bar on Mobile, 4-Step Track on Desktop */}
       <nav
         aria-label="Booking progress"
-        className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 overflow-x-auto"
+        className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4"
       >
-        <div className="flex items-center justify-between gap-2 min-w-[520px]">
+        {/* Mobile Step Bar (zero horizontal overflow on narrow phones) */}
+        <div className="md:hidden space-y-2.5">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-extrabold text-[#0B2D55]">
+              {isTa ? `படி ${activeStepMeta.num} / ${progressSteps.length}: ${activeStepMeta.ta}` : `Step ${activeStepMeta.num} of ${progressSteps.length}: ${activeStepMeta.en}`}
+            </span>
+            {holdSecondsLeft > 0 && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFBEB] border border-[#E8A317] text-[#0B2D55] text-[11px] font-extrabold tabular-nums">
+                <Lock className="w-3 h-3 text-[#E8A317]" />
+                {formatSec(holdSecondsLeft)}
+              </span>
+            )}
+          </div>
+          <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-[#1267C5] to-[#16A36A] rounded-full transition-all duration-300"
+              style={{ width: `${activeStepPct}%` }}
+            />
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {progressSteps.map((st) => {
+              const active = wizardStep === st.id;
+              const clickable =
+                st.id === 2 ||
+                (st.id === 3 && Boolean(selectedCenterId)) ||
+                (st.id === 5 && Boolean(selectedSlot)) ||
+                (st.id === 6 && Boolean(selectedSlot) && customerName.trim().length >= 2);
+              const mobileTaLabel =
+                st.id === 2 ? "மையம்" : st.id === 3 ? "நேரம்" : st.id === 5 ? "விவரம்" : "உறுதி";
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  disabled={!clickable}
+                  onClick={() => clickable && setWizardStep(st.id)}
+                  className={`min-h-[38px] py-1.5 px-1 rounded-lg text-[10.5px] font-bold text-center leading-snug transition-all active:scale-95 ${
+                    active
+                      ? "bg-[#EAF3FF] text-[#0B2D55] ring-1 ring-[#1267C5]"
+                      : st.done
+                      ? "bg-emerald-50 text-[#16A36A]"
+                      : "text-slate-400"
+                  }`}
+                >
+                  {st.num}. {isTa ? mobileTaLabel : st.en.split(" ")[0]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Desktop 4-Step Track */}
+        <div className="hidden md:flex items-center justify-between gap-2">
           {progressSteps.map((st, idx) => {
             const active = wizardStep === st.id;
             const clickable =
@@ -569,7 +668,7 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
                   type="button"
                   disabled={!clickable}
                   onClick={() => clickable && setWizardStep(st.id)}
-                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${
                     active
                       ? "bg-[#EAF3FF] text-[#0B2D55] ring-1 ring-[#1267C5]"
                       : st.done
@@ -578,7 +677,7 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
                   }`}
                 >
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0 ${
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0 transition-colors ${
                       active
                         ? "bg-[#1267C5] text-white"
                         : st.done
@@ -752,129 +851,146 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
           )}
 
           {wizardStep === 2 && (
-            <CentreFinderStep
-              centers={centers}
-              loading={loadingCenters}
-              selectedCenterId={selectedCenterId}
-              selectedServiceSlug={selectedServiceSlug}
-              language={language}
-              onSelectCenter={(id) => {
-                setSelectedCenterId(id);
-                setErrorMsg("");
-              }}
-              onContinue={() => setWizardStep(3)}
-            />
+            <div key="step-2" className="animate-fade-up">
+              <CentreFinderStep
+                centers={centers}
+                loading={loadingCenters}
+                selectedCenterId={selectedCenterId}
+                selectedServiceSlug={selectedServiceSlug}
+                initialDistrict={resolvedDistrict}
+                language={language}
+                onSelectCenter={(id) => {
+                  if (id !== selectedCenterId) {
+                    setSelectedSlot(null);
+                    setHoldExpiresAt(null);
+                    setHoldSecondsLeft(0);
+                  }
+                  setSelectedCenterId(id);
+                  setErrorMsg("");
+                  setWizardStep(3);
+                }}
+                onContinue={() => setWizardStep(3)}
+              />
+            </div>
           )}
 
           {wizardStep === 3 && (
-            <DateAndDeskStep
-              center={selectedCenter}
-              calendarSummary={calendarSummary}
-              bookingDate={bookingDate}
-              bookedKeys={bookedKeys}
-              heldByOthersKeys={heldByOthersKeys}
-              selectedSlot={selectedSlot}
-              holdSecondsLeft={holdSecondsLeft}
-              loadingSlots={loadingSlots}
-              language={language}
-              onChangeDate={(date) => setBookingDate(date)}
-              onSelectDesk={handleSelectAndHoldSeat}
-              onReleaseHold={handleReleaseHold}
-              onContinue={() => setWizardStep(5)}
-              onBack={() => setWizardStep(2)}
-            />
+            <div key="step-3" className="animate-fade-up">
+              <DateAndDeskStep
+                center={selectedCenter}
+                calendarSummary={calendarSummary}
+                bookingDate={bookingDate}
+                bookedKeys={bookedKeys}
+                heldByOthersKeys={heldByOthersKeys}
+                selectedSlot={selectedSlot}
+                holdSecondsLeft={holdSecondsLeft}
+                loadingSlots={loadingSlots}
+                language={language}
+                onChangeDate={(date) => setBookingDate(date)}
+                onSelectDesk={handleSelectAndHoldSeat}
+                onReleaseHold={handleReleaseHold}
+                onContinue={() => setWizardStep(5)}
+                onBack={() => setWizardStep(2)}
+              />
+            </div>
           )}
 
           {wizardStep === 5 && (
-            <CitizenDetailsStep
-              service={currentService}
-              center={selectedCenter}
-              bookingDate={bookingDate}
-              selectedSlot={selectedSlot}
-              customerName={customerName}
-              customerPhone={customerPhone}
-              customerNotes={customerNotes}
-              checkedDocs={checkedDocs}
-              consentAccepted={consentAccepted}
-              language={language}
-              onChangeName={setCustomerName}
-              onChangePhone={setCustomerPhone}
-              onChangeNotes={setCustomerNotes}
-              onToggleDoc={(docId, val) => setCheckedDocs((p) => ({ ...p, [docId]: val }))}
-              onToggleConsent={setConsentAccepted}
-              onContinueToReview={() => setWizardStep(6)}
-              onBack={() => setWizardStep(3)}
-            />
+            <div key="step-5" className="animate-fade-up">
+              <CitizenDetailsStep
+                service={currentService}
+                center={selectedCenter}
+                bookingDate={bookingDate}
+                selectedSlot={selectedSlot}
+                customerName={customerName}
+                customerPhone={customerPhone}
+                customerNotes={customerNotes}
+                checkedDocs={checkedDocs}
+                consentAccepted={consentAccepted}
+                language={language}
+                onChangeName={setCustomerName}
+                onChangePhone={setCustomerPhone}
+                onChangeNotes={setCustomerNotes}
+                onToggleDoc={(docId, val) => setCheckedDocs((p) => ({ ...p, [docId]: val }))}
+                onToggleConsent={setConsentAccepted}
+                onContinueToReview={() => setWizardStep(6)}
+                onBack={() => setWizardStep(3)}
+              />
+            </div>
           )}
 
           {wizardStep === 6 && (
-            <BookingReviewStep
-              service={currentService}
-              center={selectedCenter}
-              bookingDate={bookingDate}
-              selectedSlot={selectedSlot}
-              customerName={customerName}
-              customerPhone={customerPhone}
-              customerNotes={customerNotes}
-              checkedDocs={checkedDocs}
-              submitting={submitting}
-              errorMsg={errorMsg}
-              language={language}
-              onEditStep={(step) => setWizardStep(step as 1 | 2 | 3 | 5 | 6)}
-              onConfirmBooking={handleConfirmBooking}
-              onBack={() => setWizardStep(5)}
-            />
+            <div key="step-6" className="animate-fade-up">
+              <BookingReviewStep
+                service={currentService}
+                center={selectedCenter}
+                bookingDate={bookingDate}
+                selectedSlot={selectedSlot}
+                customerName={customerName}
+                customerPhone={customerPhone}
+                customerNotes={customerNotes}
+                checkedDocs={checkedDocs}
+                submitting={submitting}
+                errorMsg={errorMsg}
+                language={language}
+                onEditStep={(step) => setWizardStep(step as 1 | 2 | 3 | 5 | 6)}
+                onConfirmBooking={handleConfirmBooking}
+                onBack={() => setWizardStep(5)}
+              />
+            </div>
           )}
         </div>
       </div>
 
-      {/* Mobile Sticky Bottom Continue Bar */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 flex items-center justify-between gap-3 shadow-2xl">
-        <div className="min-w-0 text-xs">
-          <div className="font-extrabold text-[#0B2D55] truncate">
-            {selectedSlot
-              ? `${bookingDate} • ${selectedSlot.timeSlot} (${selectedSlot.seatLabel})`
-              : currentService
-              ? isTa
-                ? currentService.title_ta
-                : currentService.title_en
-              : ""}
+      {/* Mobile Sticky Bottom Continue Bar (standalone /book page only) */}
+      {!compact && (
+        <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shadow-2xl">
+          <div className="min-w-0 text-xs">
+            <div className="font-extrabold text-[#0B2D55] truncate">
+              {selectedSlot
+                ? `${bookingDate} • ${selectedSlot.timeSlot} (${selectedSlot.seatLabel})`
+                : currentService
+                ? isTa
+                  ? currentService.title_ta
+                  : currentService.title_en
+                : ""}
+            </div>
+            {holdSecondsLeft > 0 ? (
+              <div className="text-[11px] font-bold text-[#E8A317] flex items-center gap-1 tabular-nums">
+                <Clock className="w-3 h-3" />
+                <span>Hold {formatSec(holdSecondsLeft)}</span>
+              </div>
+            ) : (
+              <div className="text-[11px] text-slate-500 truncate">
+                {selectedCenter?.centerName || (isTa ? "CSC மையத்தைத் தேர்வு செய்" : "Choose CSC Centre")}
+              </div>
+            )}
           </div>
-          {holdSecondsLeft > 0 ? (
-            <div className="text-[11px] font-bold text-[#E8A317] flex items-center gap-1 tabular-nums">
-              <Clock className="w-3 h-3" />
-              <span>Hold {formatSec(holdSecondsLeft)}</span>
-            </div>
-          ) : (
-            <div className="text-[11px] text-slate-500 truncate">
-              {selectedCenter?.centerName || (isTa ? "CSC மையத்தைத் தேர்வு செய்" : "Choose CSC Centre")}
-            </div>
-          )}
-        </div>
 
-        <button
-          type="button"
-          disabled={
-            (wizardStep === 2 && !selectedCenterId) ||
-            (wizardStep === 3 && !selectedSlot) ||
-            submitting
-          }
-          onClick={handleMobilePrimaryAction}
-          className="px-4 py-2.5 rounded-xl bg-[#0B2D55] disabled:opacity-50 text-white text-xs font-extrabold shrink-0"
-        >
-          {wizardStep === 6
-            ? submitting
-              ? isTa
-                ? "சேமிக்கிறது..."
-                : "Confirming..."
+          <button
+            type="button"
+            disabled={
+              (wizardStep === 2 && !selectedCenterId) ||
+              (wizardStep === 3 && !selectedSlot) ||
+              submitting
+            }
+            onClick={handleMobilePrimaryAction}
+            className="min-h-[42px] px-4 py-2.5 rounded-xl bg-[#0B2D55] active:scale-95 disabled:opacity-50 text-white text-xs font-extrabold shrink-0 transition-all"
+          >
+            {wizardStep === 6
+              ? submitting
+                ? isTa
+                  ? "சேமிக்கிறது..."
+                  : "Confirming..."
+                : isTa
+                ? "உறுதிப்படுத்து"
+                : "Confirm"
               : isTa
-              ? "உறுதிப்படுத்து"
-              : "Confirm"
-            : isTa
-            ? "தொடர்க →"
-            : "Continue →"}
-        </button>
-      </div>
+              ? "தொடர்க →"
+              : "Continue →"}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

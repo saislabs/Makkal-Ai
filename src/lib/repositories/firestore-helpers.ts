@@ -2,7 +2,7 @@ import type { Firestore } from "firebase-admin/firestore";
 import { adminDb, adminInitError, isStrictProductionRuntime } from "@/lib/firebase/admin";
 
 const DEV_BREAKER_TTL_MS = 24 * 60 * 60_000;
-const DEFAULT_DEV_TIMEOUT_MS = 900;
+const DEFAULT_DEV_TIMEOUT_MS = 500;
 
 interface DevBreakerState {
   trippedAt: number;
@@ -12,6 +12,7 @@ interface DevBreakerState {
 
 const globalForBreaker = globalThis as unknown as {
   __makkalDevFirestoreBreaker?: DevBreakerState;
+  __makkalMetaCollectionsCache?: { data: Record<string, unknown>; expiresAt: number };
 };
 
 export function isDevFirestoreBypassed(): boolean {
@@ -121,6 +122,10 @@ export function handleFirestoreError(context: string, err: unknown): void {
 }
 
 export async function isCollectionInitialized(key: string): Promise<boolean> {
+  const cached = globalForBreaker.__makkalMetaCollectionsCache;
+  if (cached && cached.expiresAt > Date.now()) {
+    return Boolean(cached.data?.[key]);
+  }
   const db = getActiveAdminDb();
   if (!db) {
     assertFirestoreForProduction(`isCollectionInitialized:${key}`);
@@ -132,7 +137,12 @@ export async function isCollectionInitialized(key: string): Promise<boolean> {
       `isCollectionInitialized:${key}`
     );
     if (doc.exists) {
-      return Boolean(doc.data()?.[key]);
+      const data = doc.data() || {};
+      globalForBreaker.__makkalMetaCollectionsCache = {
+        data,
+        expiresAt: Date.now() + 60_000,
+      };
+      return Boolean(data[key]);
     }
   } catch (err) {
     handleFirestoreError(`isCollectionInitialized:${key}`, err);
@@ -141,6 +151,9 @@ export async function isCollectionInitialized(key: string): Promise<boolean> {
 }
 
 export async function markCollectionInitialized(key: string): Promise<void> {
+  if (globalForBreaker.__makkalMetaCollectionsCache) {
+    globalForBreaker.__makkalMetaCollectionsCache.data[key] = true;
+  }
   const db = getActiveAdminDb();
   if (!db) return;
   try {

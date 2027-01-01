@@ -3,32 +3,32 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm sm:text-[15px] font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#0066CC]/20 disabled:pointer-events-none disabled:opacity-50 select-none cursor-pointer",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-white hover:bg-primary-light shadow-sm active:translate-y-px",
+          "bg-[#0066CC] text-white hover:bg-[#0052A3] shadow-sm active:translate-y-px",
         secondary:
-          "bg-secondary text-white hover:bg-secondary-dark shadow-sm active:translate-y-px",
+          "bg-[#07152D] text-white hover:bg-[#0F2A56] shadow-sm active:translate-y-px",
         destructive:
-          "bg-rose-600 text-white hover:bg-rose-700 shadow-sm active:translate-y-px",
+          "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 active:translate-y-px",
         outline:
-          "border border-slate-300 bg-white hover:bg-slate-50 text-slate-800",
+          "border border-[#0066CC]/70 bg-white hover:bg-[#EAF3FF]/60 text-[#0066CC]",
         ghost:
           "hover:bg-slate-100 text-slate-700",
         accent:
-          "bg-accent text-slate-900 font-semibold hover:bg-accent-light shadow-sm",
+          "bg-[#FFB800] text-[#07152D] font-extrabold hover:bg-amber-400 shadow-sm",
         success:
-          "bg-success text-white hover:bg-success-dark shadow-sm",
+          "bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm",
         subtle:
-          "bg-blue-50 text-primary hover:bg-blue-100 font-semibold",
+          "bg-[#EAF3FF] text-[#0066CC] hover:bg-blue-100 font-bold",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-12 rounded-xl px-6 text-base font-semibold",
-        icon: "h-10 w-10 p-0",
+        default: "min-h-[48px] px-5 py-2.5",
+        sm: "min-h-[38px] rounded-lg px-3.5 text-xs",
+        lg: "min-h-[52px] rounded-xl px-6 text-base font-bold",
+        icon: "h-11 w-11 p-0",
       },
     },
     defaultVariants: {

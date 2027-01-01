@@ -14,7 +14,6 @@ import {
   ChevronDown,
   HelpCircle,
   MessageSquare,
-  PhoneCall,
   Sparkles,
   Ticket,
 } from "lucide-react";
@@ -24,51 +23,6 @@ export default function HelpPage() {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const isTa = language === "ta";
-
-  const helplines = [
-    {
-      title_en: "CM Special Cell Helpline",
-      title_ta: "முதல்வரின் சிறப்புப் பிரிவு உதவி எண்",
-      number: "1100",
-      desc_en: "General citizen grievances & public service assistance",
-      desc_ta: "பொதுமக்கள் குறைகள் மற்றும் அரசு சேவை உதவி",
-    },
-    {
-      title_en: "Women Helpline (Kalaignar Magalir)",
-      title_ta: "மகளிர் உதவி மையம்",
-      number: "181",
-      desc_en: "24/7 Women safety, welfare & domestic grievance",
-      desc_ta: "24 மணி நேர மகளிர் பாதுகாப்பு மற்றும் நலன் உதவி",
-    },
-    {
-      title_en: "e-Sevai Technical Helpdesk",
-      title_ta: "இ-சேவை தொழில்நுட்ப உதவி",
-      number: "044-40154000",
-      desc_en: "TNeGA citizen portal technical support",
-      desc_ta: "தமிழ்நாடு இ-சேவை இணையதள தொழில்நுட்ப உதவி",
-    },
-    {
-      title_en: "Farmer Advisory Toll-Free",
-      title_ta: "உழவர் ஆலோசனை இலவச எண்",
-      number: "1551",
-      desc_en: "Crop loans, subsidies, and Kisan advice",
-      desc_ta: "பயிர் கடன், மானியம் மற்றும் வேளாண் ஆலோசனை",
-    },
-    {
-      title_en: "Medical Health Helpline",
-      title_ta: "மருத்துவ உதவி மையம்",
-      number: "104",
-      desc_en: "Health advice & CMCHIS insurance assistance",
-      desc_ta: "மருத்துவ ஆலோசனை மற்றும் காப்பீட்டு உதவி",
-    },
-    {
-      title_en: "Cyber Crime & Scam Reporting",
-      title_ta: "சைபர் மோசடி & போலி இணைப்பு புகார்",
-      number: "1930",
-      desc_en: "Report fake WhatsApp APKs, ration scams & online fraud",
-      desc_ta: "போலி வாட்ஸ்அப் APK மற்றும் ஆன்லைன் மோசடி புகார் எண்",
-    },
-  ];
 
   const faqs = [
     {
@@ -136,12 +90,12 @@ export default function HelpPage() {
             <span className="text-amber-300">{t("help")}</span>
           </nav>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-            {isTa ? "குடிமக்கள் உதவி & ஆதரவு மையம்" : "Citizen Help, Helplines & FAQs"}
+            {isTa ? "குடிமக்கள் உதவி & கேள்வி-பதில் மையம்" : "Citizen Help & FAQs"}
           </h1>
           <p className="text-blue-100/90 max-w-2xl mx-auto text-sm sm:text-base">
             {isTa
-              ? "அரசு இலவச உதவி எண்கள், CSC ஸ்லாட் முன்பதிவு விளக்கம் மற்றும் அடிக்கடி கேட்கப்படும் கேள்விகளுக்கான முழுமையான வழிகாட்டி."
-              : "Official Tamil Nadu helplines, CSC slot booking walkthroughs, e-Sevai troubleshooting, and verified answers."}
+              ? "CSC ஸ்லாட் முன்பதிவு விளக்கம், இ-சேவை வழிகாட்டுதல் மற்றும் அடிக்கடி கேட்கப்படும் கேள்விகளுக்கான முழுமையான பதில் மையம்."
+              : "CSC slot booking walkthroughs, e-Sevai troubleshooting, and verified citizen answers."}
           </p>
         </div>
       </section>
@@ -216,39 +170,6 @@ export default function HelpPage() {
                 {isTa ? "பாதுகாப்பு அறிவிப்புகள்" : "Stay safe online"}
               </div>
             </Link>
-          </div>
-
-          {/* Emergency & Official Helplines Grid */}
-          <div>
-            <h2 className="text-xl font-extrabold text-slate-900 mb-5 flex items-center space-x-2">
-              <PhoneCall className="w-5 h-5 text-secondary" />
-              <span>{isTa ? "அரசு இலவச உதவி எண்கள்" : "Official Government Helplines"}</span>
-            </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {helplines.map((h, idx) => (
-                <div
-                  key={idx}
-                  className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm space-y-2 hover:border-secondary transition-colors"
-                >
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="font-bold text-slate-900 text-sm">
-                      {isTa ? h.title_ta : h.title_en}
-                    </span>
-                    <a
-                      href={`tel:${h.number}`}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-extrabold text-xs flex items-center space-x-1 shrink-0"
-                    >
-                      <PhoneCall className="w-3 h-3 text-emerald-600" aria-hidden="true" />
-                      <span>{h.number}</span>
-                    </a>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {isTa ? h.desc_ta : h.desc_en}
-                  </p>
-                </div>
-              ))}
-            </div>
           </div>
 
           {/* FAQ Accordion */}

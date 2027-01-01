@@ -205,12 +205,12 @@ export const CORE_SERVICE_CATEGORIES: CoreCategoryDefinition[] = [
     title_ta: "புகார் & உதவி",
     href: "/help",
     fallbackBullets_en: [
-      { label: "TN Helpline 1100", href: "/help" },
+      { label: "Citizen Help & FAQs", href: "/help" },
       { label: "Link & Info Feedback", href: "/help" },
       { label: "Application Support", href: "/track" },
     ],
     fallbackBullets_ta: [
-      { label: "தமிழ்நாடு உதவி எண் 1100", href: "/help" },
+      { label: "குடிமக்கள் உதவி & கேள்விகள்", href: "/help" },
       { label: "பிழை / தகவல் புகார்", href: "/help" },
       { label: "விண்ணப்ப கண்காணிப்பு", href: "/track" },
     ],

@@ -1,8 +1,13 @@
 import { NextRequest } from "next/server";
 import { getAuthenticatedCscSession } from "@/lib/security/csc-auth";
 import { CscRepository } from "@/lib/repositories/cscRepository";
+import { ServiceRepository } from "@/lib/repositories/serviceRepository";
+import { SchemeRepository } from "@/lib/repositories/schemeRepository";
+import { CategoryRepository } from "@/lib/repositories/categoryRepository";
+import { schemeToGovernmentService } from "@/lib/services/scheme-adapter";
 import { cscProfileUpdateSchema } from "@/lib/validations/csc-schemas";
 import { verifyCsrfOrigin } from "@/lib/security/csrf";
+import type { GovernmentService } from "@/types/service";
 import {
   apiError,
   apiForbidden,
@@ -27,12 +32,44 @@ export async function GET() {
     }
 
     const { passwordHash: _pw, ...safeCenter } = center;
-    const bookings = await CscRepository.listBookingsForCenter(center.id);
+    const [bookings, servicesRes, schemesList, categories] = await Promise.all([
+      CscRepository.listBookingsForCenter(center.id),
+      ServiceRepository.list({ page: 1, pageSize: 1000, onlyPublished: false }),
+      SchemeRepository.list(undefined, undefined, false),
+      CategoryRepository.list(),
+    ]);
 
-    return apiSuccess({
+    const mergedCatalog: GovernmentService[] = [];
+    const seenSlugs = new Set<string>();
+
+    for (const srv of servicesRes.services) {
+      if (srv.status === "archived") continue;
+      const key = (srv.slug || srv.id).toLowerCase();
+      if (!seenSlugs.has(key)) {
+        seenSlugs.add(key);
+        mergedCatalog.push(srv);
+      }
+    }
+
+    for (const sch of schemesList) {
+      if (sch.status === "archived") continue;
+      const key = (sch.slug || sch.id).toLowerCase();
+      if (!seenSlugs.has(key)) {
+        seenSlugs.add(key);
+        mergedCatalog.push(schemeToGovernmentService(sch));
+      }
+    }
+
+    const res = apiSuccess({
       center: safeCenter,
       bookings,
+      catalog: {
+        services: mergedCatalog,
+        categories,
+      },
     });
+    res.headers.set("Cache-Control", "no-store, max-age=0");
+    return res;
   } catch (err) {
     return apiServerError("Failed to load CSC partner session", err);
   }

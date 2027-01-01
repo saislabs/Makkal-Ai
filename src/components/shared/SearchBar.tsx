@@ -35,7 +35,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         className
       )}
     >
-      <div className="flex items-center flex-1 px-3 py-2">
+      <div className="flex items-center flex-1 px-4 py-2 min-h-[48px]">
         <Search className="w-5 h-5 text-slate-500 mr-3 shrink-0" aria-hidden="true" />
         <input
           type="text"
@@ -43,7 +43,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           onChange={(e) => setVal(e.target.value)}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="w-full text-slate-800 placeholder-slate-500 text-sm sm:text-base outline-none bg-transparent"
+          className="w-full text-[#172B4D] placeholder-slate-400 text-base outline-none bg-transparent"
         />
       </div>
       <Button
