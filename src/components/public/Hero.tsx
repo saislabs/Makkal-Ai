@@ -137,7 +137,7 @@ export const Hero: React.FC<HeroProps> = ({ initialQuickChips, metrics }) => {
       value: metrics ? `${metrics.centersCount}` : "0",
       label_en: "Approved CSC Centres",
       label_ta: "அங்கீகரிக்கப்பட்ட CSC மையங்கள்",
-      sub_en: metrics && metrics.centersCount > 0 ? `Across ${metrics.districtsCount} Districts` : "Awaiting Approved Centres",
+      sub_en: metrics && metrics.centersCount > 0 ? `Across ${metrics.districtsCount} Districts` : "Across Tamil Nadu",
       sub_ta: metrics && metrics.centersCount > 0 ? `${metrics.districtsCount} மாவட்டங்களில்` : "அங்கீகரிக்கப்பட்ட மையங்கள் விரைவில்",
     },
     {

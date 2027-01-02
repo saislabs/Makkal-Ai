@@ -983,12 +983,23 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
           )}
 
           {wizardStep === 2 && (
-            <div key="step-2" className="animate-fade-up">
+            <div key="step-2" className="animate-fade-in">
               <CentreFinderStep
                 centers={centers}
                 loading={loadingCenters}
                 selectedCenterId={selectedCenterId}
                 selectedServiceSlug={selectedServiceSlug}
+                selectedServiceTitle={
+                  currentService ? (isTa ? currentService.title_ta : currentService.title_en) : undefined
+                }
+                serviceDetailsHref={
+                  currentService
+                    ? currentService.service_type === "scheme"
+                      ? `/schemes/${encodeURIComponent(currentService.slug)}`
+                      : `/services/${encodeURIComponent(currentService.slug)}`
+                    : "/services"
+                }
+                officialPortalUrl={currentService?.official_url}
                 initialDistrict={resolvedDistrict}
                 language={language}
                 onSelectCenter={(id) => {
@@ -1007,7 +1018,7 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
           )}
 
           {wizardStep === 3 && (
-            <div key="step-3" className="animate-fade-up">
+            <div key="step-3" className="animate-fade-in">
               <DateAndDeskStep
                 center={selectedCenter}
                 calendarSummary={calendarSummary}
@@ -1028,7 +1039,7 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
           )}
 
           {wizardStep === 5 && (
-            <div key="step-5" className="animate-fade-up">
+            <div key="step-5" className="animate-fade-in">
               <CitizenDetailsStep
                 service={currentService}
                 center={selectedCenter}
@@ -1052,7 +1063,7 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
           )}
 
           {wizardStep === 6 && (
-            <div key="step-6" className="animate-fade-up">
+            <div key="step-6" className="animate-fade-in">
               <BookingReviewStep
                 service={currentService}
                 center={selectedCenter}

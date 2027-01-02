@@ -12,6 +12,8 @@ import {
   CheckCircle2,
   Clock,
   Columns,
+  ExternalLink,
+  FileCheck2,
   Loader2,
   LocateFixed,
   Map as MapIcon,
@@ -30,6 +32,9 @@ interface CentreFinderStepProps {
   loading: boolean;
   selectedCenterId: string;
   selectedServiceSlug: string;
+  selectedServiceTitle?: string;
+  serviceDetailsHref?: string;
+  officialPortalUrl?: string;
   initialDistrict?: string;
   language: "ta" | "en";
   onSelectCenter: (centerId: string) => void;
@@ -55,6 +60,9 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
   loading,
   selectedCenterId,
   selectedServiceSlug,
+  selectedServiceTitle,
+  serviceDetailsHref,
+  officialPortalUrl,
   initialDistrict,
   language,
   onSelectCenter,
@@ -265,21 +273,23 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
   }
 
   if (centers.length === 0) {
+    const docsHref =
+      serviceDetailsHref || (selectedServiceSlug ? `/services/${encodeURIComponent(selectedServiceSlug)}` : "/services");
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center space-y-3.5 shadow-2xs">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center space-y-4 shadow-2xs">
         <div className="w-12 h-12 rounded-2xl bg-[#EAF3FF] border border-blue-200 flex items-center justify-center mx-auto">
-          <Building2 className="w-6 h-6 text-[#0066CC]" />
+          <Clock className="w-6 h-6 text-[#0066CC]" />
         </div>
-        <div className="space-y-1">
-          <div className="text-sm sm:text-base font-extrabold text-[#0B2D55]">
+        <div className="space-y-1.5">
+          <div className="text-base sm:text-lg font-extrabold text-[#0B2D55]">
             {isTa
-              ? "அங்கீகரிக்கப்பட்ட CSC மையங்கள் இன்னும் இணைக்கப்படவில்லை"
-              : "No Approved CSC Centres Listed Yet"}
+              ? "உங்கள் பகுதியில் CSC ஆன்லைன் ஸ்லாட் முன்பதிவு விரைவில் தொடங்கும்"
+              : "Online CSC Slot Booking Opening Soon in Your Area"}
           </div>
-          <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
             {isTa
-              ? "உங்கள் பகுதி CSC மைய உரிமையாளர் MAKKAL AI தளத்தில் பதிவு செய்து Admin அங்கீகாரம் பெற்றவுடன் நேரடி ஸ்லாட் முன்பதிவு உடனே தொடங்கும்."
-              : "Real CSC partner centres appear here as soon as they register and receive Admin approval."}
+              ? `${selectedServiceTitle ? `"${selectedServiceTitle}" சேவைக்கான ` : ""}அருகிலுள்ள CSC / இ-சேவை மையங்கள் தற்போது சரிபார்க்கப்பட்டு வருகின்றன. அதுவரை தேவையான ஆவணங்கள் மற்றும் தகுதியைச் சரிபார்த்து, அதிகாரப்பூர்வ இணையதளம் வழியாகவோ அல்லது உங்கள் அருகிலுள்ள இ-சேவை மையத்திலோ விண்ணப்பிக்கலாம்.`
+              : `Verified nearby CSC & e-Sevai centres${selectedServiceTitle ? ` for ${selectedServiceTitle}` : ""} are currently being onboarded across Tamil Nadu. Meanwhile, you can review the required documents & eligibility checklist or continue via the official government portal.`}
           </p>
         </div>
         <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
@@ -287,17 +297,37 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-bold text-slate-700"
             >
               ← {isTa ? "பின்செல்" : "Go Back"}
             </button>
           )}
           <Link
-            href="/csc/register"
-            className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0066CC] hover:bg-[#0B2D55] text-white text-xs sm:text-sm font-extrabold shadow-xs transition-colors"
+            href={docsHref}
+            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0066CC] hover:bg-[#0B2D55] text-white text-xs sm:text-sm font-extrabold shadow-xs transition-colors"
           >
-            <span>{isTa ? "CSC மையத்தைப் பதிவு செய்யவும் →" : "Register Your CSC Centre →"}</span>
+            <FileCheck2 className="w-4 h-4 text-[#FFB800]" />
+            <span>{isTa ? "ஆவணங்கள் & தகுதி பார்க்க →" : "View Documents & Eligibility →"}</span>
           </Link>
+          {officialPortalUrl ? (
+            <a
+              href={officialPortalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#0066CC]/30 bg-[#EAF3FF] hover:bg-blue-100 text-[#0B2D55] text-xs sm:text-sm font-bold transition-colors"
+            >
+              <span>{isTa ? "அதிகாரப்பூர்வ தளம்" : "Official Portal"}</span>
+              <ExternalLink className="w-3.5 h-3.5 text-[#0066CC]" />
+            </a>
+          ) : (
+            <Link
+              href="/assistant"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#0066CC]/30 bg-[#EAF3FF] hover:bg-blue-100 text-[#0B2D55] text-xs sm:text-sm font-bold transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#0066CC]" />
+              <span>{isTa ? "AI உதவியாளரிடம் கேளுங்கள்" : "Ask AI Assistant"}</span>
+            </Link>
+          )}
         </div>
       </div>
     );
@@ -596,8 +626,8 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
           <div className="text-sm font-bold text-[#0B2D55]">
             {centers.length === 0
               ? isTa
-                ? "தற்போது அங்கீகரிக்கப்பட்ட CSC மையங்கள் பதிவு செய்யப்படவில்லை"
-                : "No Approved CSC Centres Listed Yet"
+                ? "உங்கள் பகுதியில் CSC ஆன்லைன் ஸ்லாட் முன்பதிவு விரைவில் தொடங்கும்"
+                : "Online CSC Slot Booking Opening Soon in Your Area"
               : isTa
                 ? "தேர்ந்தெடுத்த வடிகட்டிகளுக்குப் பொருந்தும் CSC மையம் இல்லை."
                 : "No approved CSC centres match these filters."}
@@ -605,18 +635,21 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
           <p className="text-xs text-slate-600 max-w-md mx-auto">
             {centers.length === 0
               ? isTa
-                ? "உங்கள் பகுதி CSC மைய உரிமையாளர் MAKKAL AI தளத்தில் பதிவு செய்து Admin அங்கீகாரம் பெற்றவுடன் ஸ்லாட் முன்பதிவு உடனே தொடங்கும்."
-                : "Real CSC partner centres appear here once they register and receive Admin approval."
+                ? "அருகிலுள்ள CSC / இ-சேவை மையங்கள் சரிபார்க்கப்பட்டு வருகின்றன. அதுவரை சேவை ஆவணங்கள் மற்றும் தகுதியைச் சரிபார்க்கலாம்."
+                : "Verified nearby CSC & e-Sevai centres are being onboarded. Meanwhile, you can check required documents & eligibility."
               : isTa
                 ? "வடிகட்டிகளை மாற்றி மீண்டும் முயற்சிக்கவும்."
                 : "Try clearing or changing your search, district, or availability filter."}
           </p>
           {centers.length === 0 && (
             <Link
-              href="/csc/register"
+              href={
+                serviceDetailsHref ||
+                (selectedServiceSlug ? `/services/${encodeURIComponent(selectedServiceSlug)}` : "/services")
+              }
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0066CC] text-white text-xs font-bold hover:bg-[#00529B]"
             >
-              {isTa ? "CSC மையத்தை பதிவு செய்யவும் →" : "Register Your CSC Centre →"}
+              {isTa ? "ஆவணங்கள் & தகுதி பார்க்க →" : "View Documents & Eligibility →"}
             </Link>
           )}
         </div>

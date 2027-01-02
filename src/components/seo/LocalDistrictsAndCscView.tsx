@@ -406,8 +406,8 @@ export function CscCentresDirectoryView({
               <div className="text-base font-extrabold text-[#0B2D55]">
                 {centers.length === 0
                   ? lang === "ta"
-                    ? "அங்கீகரிக்கப்பட்ட CSC மையங்கள் இன்னும் பட்டியலிடப்படவில்லை"
-                    : "No Verified CSC Centres Listed Yet"
+                    ? "இந்தப் பகுதியில் CSC ஆன்லைன் மையங்கள் விரைவில் இணையும்"
+                    : "Verified CSC Centres Onboarding Soon in This District"
                   : lang === "ta"
                     ? "தேடிய பின்கோடு அல்லது பெயருக்குப் பொருந்தும் CSC மையங்கள் இல்லை."
                     : "No approved CSC centres match your area or pincode search."}
@@ -415,19 +415,27 @@ export function CscCentresDirectoryView({
               <p className="text-xs text-slate-600 max-w-md mx-auto">
                 {centers.length === 0
                   ? lang === "ta"
-                    ? "CSC மைய உரிமையாளர்கள் 100% இலவசமாகப் பதிவு செய்து Admin அங்கீகாரம் பெற்றவுடன் இங்கு நேரடி ஸ்லாட்கள் தோன்றும்."
-                    : "CSC partners can register for free; once approved by Admin, their live verified centres and online slots appear here."
+                    ? "அருகிலுள்ள CSC / இ-சேவை மையங்கள் சரிபார்க்கப்பட்டு வருகின்றன. அதுவரை தேவையான ஆவணங்கள் மற்றும் அரசு சேவை வழிகாட்டிகளைப் பார்க்கலாம்."
+                    : "Verified CSC & e-Sevai centres are currently being onboarded here. Meanwhile, explore required documents and service guides."
                   : lang === "ta"
                     ? "பிற பின்கோடு அல்லது மாவட்டத்தைத் தேர்ந்தெடுக்கவும்."
                     : "Try clearing your search or selecting another district."}
               </p>
               {centers.length === 0 && (
-                <Link
-                  href="/csc/register"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0066CC] text-white text-xs font-bold hover:bg-[#00529B]"
-                >
-                  {lang === "ta" ? "CSC மையத்தை பதிவு செய்யவும் →" : "Register Your CSC Centre →"}
-                </Link>
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                  <Link
+                    href={`${prefixPath}/services`}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0066CC] text-white text-xs font-bold hover:bg-[#00529B]"
+                  >
+                    {lang === "ta" ? "அரசு சேவைகள் பார்க்க →" : "Explore Government Services →"}
+                  </Link>
+                  <Link
+                    href={`${prefixPath}/documents`}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-bold hover:bg-slate-50"
+                  >
+                    {lang === "ta" ? "தேவையான ஆவணங்கள் →" : "Required Documents →"}
+                  </Link>
+                </div>
               )}
             </div>
           ) : (
