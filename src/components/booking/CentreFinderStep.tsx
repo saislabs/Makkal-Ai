@@ -248,7 +248,7 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
   return (
     <div className="space-y-4">
       {/* Search + Controls Row */}
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="flex flex-col lg:flex-row gap-3">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-4" />
           <input
@@ -258,11 +258,11 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
             placeholder={
               isTa ? "பகுதி, பின்கோடு, CSC பெயர் தேடு..." : "Search by area, pincode, or CSC name..."
             }
-            className="w-full min-h-[48px] sm:min-h-[50px] pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+            className="w-full min-h-[48px] sm:min-h-[50px] pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm sm:text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
           />
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
           <select
             value={districtFilter}
             onChange={(e) => {
@@ -270,7 +270,7 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
               setPincodeFilter("all");
             }}
             aria-label="Filter by district"
-            className="col-span-2 sm:col-span-1 min-h-[48px] sm:min-h-[50px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base font-bold text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+            className="w-full sm:w-auto min-h-[46px] sm:min-h-[50px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm sm:text-base font-bold text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
           >
             <option value="all">
               {isTa ? `அனைத்து மாவட்டங்கள் (${centers.length})` : `All Districts (${centers.length})`}
@@ -282,35 +282,37 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
             ))}
           </select>
 
-          <button
-            type="button"
-            onClick={handleLocateMe}
-            className="min-h-[48px] sm:min-h-[50px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-[#EAF3FF] active:scale-95 text-sm font-bold text-[#0066CC] inline-flex items-center justify-center gap-1.5 shrink-0 transition-all"
-          >
-            <LocateFixed className={`w-4 h-4 ${locating ? "animate-spin" : ""}`} />
-            <span>{isTa ? "அருகில்" : "Nearby"}</span>
-          </button>
+          <div className="flex items-center justify-between sm:justify-start gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleLocateMe}
+              className="min-h-[44px] sm:min-h-[50px] px-3 sm:px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-[#EAF3FF] active:scale-95 text-xs sm:text-sm font-bold text-[#0066CC] inline-flex items-center justify-center gap-1.5 shrink-0 transition-all whitespace-nowrap"
+            >
+              <LocateFixed className={`w-4 h-4 shrink-0 ${locating ? "animate-spin" : ""}`} />
+              <span>{isTa ? "அருகில்" : "Nearby"}</span>
+            </button>
 
-          <div className="inline-flex rounded-xl border border-slate-300 bg-slate-100 p-1 shrink-0 justify-self-end sm:justify-self-auto min-h-[48px] sm:min-h-[50px]">
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-sm font-bold transition-all ${
-                viewMode === "list" ? "bg-white text-[#07152D] shadow-sm" : "text-slate-600"
-              }`}
-            >
-              {isTa ? "பட்டியல்" : "List"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("map")}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-sm font-bold inline-flex items-center gap-1 transition-all ${
-                viewMode === "map" ? "bg-white text-[#07152D] shadow-sm" : "text-slate-600"
-              }`}
-            >
-              <MapIcon className="w-3.5 h-3.5" />
-              <span>{isTa ? "வரைபடம்" : "Map"}</span>
-            </button>
+            <div className="inline-flex rounded-xl border border-slate-300 bg-slate-100 p-1 shrink-0 min-h-[44px] sm:min-h-[50px]">
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                className={`min-h-[34px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+                  viewMode === "list" ? "bg-white text-[#07152D] shadow-sm" : "text-slate-600"
+                }`}
+              >
+                {isTa ? "பட்டியல்" : "List"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("map")}
+                className={`min-h-[34px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap inline-flex items-center gap-1 transition-all ${
+                  viewMode === "map" ? "bg-white text-[#07152D] shadow-sm" : "text-slate-600"
+                }`}
+              >
+                <MapIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>{isTa ? "வரைபடம்" : "Map"}</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

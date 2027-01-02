@@ -91,7 +91,7 @@ export const Header: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200/90 bg-white/98 backdrop-blur-md shadow-[0_2px_12px_rgba(11,45,85,0.06)] transition-all">
+    <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white shadow-[0_2px_12px_rgba(11,45,85,0.06)] transition-colors">
       {/* Slim Civic Authority Top Bar (Desktop / Laptop lg+) */}
       <div className="hidden lg:block bg-[#0B2D55] text-white text-[11px] leading-normal py-2 px-3 sm:px-6 border-b border-white/10">
         <div className="max-w-[1400px] mx-auto flex items-center justify-center text-center">
@@ -440,7 +440,7 @@ export const Header: React.FC = () => {
       {mobileMenuOpen && (
         <div
           id="mobile-drawer-nav"
-          className="xl:hidden bg-white border-b border-slate-200 px-4 pt-3 pb-6 shadow-xl max-h-[calc(100dvh-5.5rem)] overflow-y-auto animate-slide-down"
+          className="xl:hidden bg-white border-b border-slate-200 px-4 pt-3 pb-24 lg:pb-6 shadow-xl max-h-[calc(100dvh-4rem)] overflow-y-auto animate-slide-down"
         >
           <nav aria-label="Mobile navigation" className="flex flex-col space-y-1.5">
             {navLinks.map((link) => {
@@ -476,12 +476,24 @@ export const Header: React.FC = () => {
             >
               {language === "ta" ? "முன்பதிவு நிலை அறிய" : "Track Booking Status"}
             </Link>
-            <div className="grid grid-cols-2 gap-2 px-2 pt-1 text-xs font-semibold text-slate-600">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 px-2 pt-2 text-xs font-semibold text-slate-600">
+              <Link href="/csc-centres" onClick={() => setMobileMenuOpen(false)} className="px-2 py-2 rounded-lg hover:bg-slate-50">
+                {language === "ta" ? "CSC மையங்கள்" : "CSC Centres"}
+              </Link>
+              <Link href="/districts" onClick={() => setMobileMenuOpen(false)} className="px-2 py-2 rounded-lg hover:bg-slate-50">
+                {language === "ta" ? "மாவட்டங்கள்" : "Districts"}
+              </Link>
               <Link href="/about" onClick={() => setMobileMenuOpen(false)} className="px-2 py-2 rounded-lg hover:bg-slate-50">
                 {t("about")}
               </Link>
               <Link href="/help" onClick={() => setMobileMenuOpen(false)} className="px-2 py-2 rounded-lg hover:bg-slate-50">
                 {t("help")}
+              </Link>
+              <Link href="/contact" onClick={() => setMobileMenuOpen(false)} className="px-2 py-2 rounded-lg hover:bg-slate-50">
+                {language === "ta" ? "தொடர்புக்கு" : "Contact"}
+              </Link>
+              <Link href="/privacy" onClick={() => setMobileMenuOpen(false)} className="px-2 py-2 rounded-lg hover:bg-slate-50">
+                {t("privacyPolicy")}
               </Link>
             </div>
 

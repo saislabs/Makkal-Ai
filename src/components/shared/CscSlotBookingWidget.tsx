@@ -993,7 +993,7 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
 
       {/* Mobile & Tablet (< lg) Sticky Bottom Continue Bar (standalone /book page only) */}
       {!compact && (
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/98 backdrop-blur-md border-t border-slate-200 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shadow-[0_-4px_20px_rgba(11,45,85,0.1)]">
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shadow-[0_-6px_24px_rgba(11,45,85,0.12)]">
           <div className="min-w-0 text-xs">
             <div className="font-extrabold text-[#0B2D55] truncate">
               {selectedSlot

@@ -53,7 +53,10 @@ export const Footer: React.FC = () => {
 
   return (
     <>
-      <footer className="relative bg-[#07152D] text-white border-t border-white/10 overflow-hidden">
+      {/* Mobile & Tablet (< lg): Hide website footer for clean native-app spacing above MobileBottomNav */}
+      <div className="h-24 lg:hidden" aria-hidden="true" />
+
+      <footer className="hidden lg:block relative bg-[#07152D] text-white border-t border-white/10 overflow-hidden">
         {/* Top brand accent bar */}
         <div className="h-1 w-full bg-gradient-to-r from-[#0066CC] via-[#FFB800] to-[#10B981]" />
 

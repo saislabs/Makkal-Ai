@@ -35,13 +35,13 @@ export const MobileBottomNav: React.FC = () => {
   return (
     <nav
       aria-label={isTa ? "மொபைல் வழிசெலுத்தல்" : "Mobile bottom navigation"}
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/98 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(11,45,85,0.08)] pb-[env(safe-area-inset-bottom)]"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-6px_24px_rgba(11,45,85,0.10)] pb-[env(safe-area-inset-bottom)]"
     >
       <div className="max-w-xl mx-auto px-2 h-16 grid grid-cols-5 items-center">
         {/* 1. Home */}
         <Link
           href="/"
-          className={`flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-bold transition-colors ${
+          className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-bold active:scale-95 transition-all duration-150 ${
             isActive("/") ? "text-[#0066CC]" : "text-slate-500 hover:text-[#0B2D55]"
           }`}
         >
@@ -52,7 +52,7 @@ export const MobileBottomNav: React.FC = () => {
         {/* 2. Services */}
         <Link
           href="/services"
-          className={`flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-bold transition-colors ${
+          className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-bold active:scale-95 transition-all duration-150 ${
             isActive("/services") ? "text-[#0066CC]" : "text-slate-500 hover:text-[#0B2D55]"
           }`}
         >
@@ -65,7 +65,7 @@ export const MobileBottomNav: React.FC = () => {
           href="/book"
           className="flex flex-col items-center justify-center -mt-5 group"
         >
-          <span className="w-12 h-12 rounded-full bg-gradient-to-br from-[#0066CC] to-[#0B2D55] text-white flex items-center justify-center shadow-[0_6px_16px_rgba(0,102,204,0.38)] ring-4 ring-white group-active:scale-95 transition-transform">
+          <span className="w-12 h-12 rounded-full bg-gradient-to-br from-[#0066CC] to-[#0B2D55] text-white flex items-center justify-center shadow-[0_6px_16px_rgba(0,102,204,0.38)] ring-4 ring-white group-active:scale-95 transition-transform duration-150">
             <CalendarCheck2 className="w-5 h-5" />
           </span>
           <span className="text-[11px] font-extrabold text-[#0066CC] mt-1">
@@ -76,7 +76,7 @@ export const MobileBottomNav: React.FC = () => {
         {/* 4. Track */}
         <Link
           href="/track"
-          className={`flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-bold transition-colors ${
+          className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-bold active:scale-95 transition-all duration-150 ${
             isActive("/track") ? "text-[#0066CC]" : "text-slate-500 hover:text-[#0B2D55]"
           }`}
         >
@@ -87,7 +87,7 @@ export const MobileBottomNav: React.FC = () => {
         {/* 5. Ask AI */}
         <Link
           href="/assistant"
-          className={`flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-bold transition-colors ${
+          className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-bold active:scale-95 transition-all duration-150 ${
             isActive("/assistant") ? "text-[#0066CC]" : "text-slate-500 hover:text-[#0B2D55]"
           }`}
         >

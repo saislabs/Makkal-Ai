@@ -323,12 +323,12 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
       <Header />
 
       {/* UMANG-Style Clean Civic Overview Header */}
-      <section className="bg-gradient-to-b from-[#EDF5FF] to-white border-b border-slate-200/80 py-7 sm:py-9">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-white border border-blue-200/80 shadow-xs p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-            <div className="flex items-start gap-4 min-w-0 max-w-3xl">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#EAF3FF] border border-blue-200 flex items-center justify-center shrink-0">
-                <Landmark className="w-6 h-6 sm:w-7 sm:h-7 text-[#00529B]" />
+      <section className="bg-gradient-to-b from-[#EDF5FF] to-white border-b border-slate-200/80 py-5 sm:py-9">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="rounded-2xl bg-white border border-blue-200/80 shadow-xs p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
+            <div className="flex flex-col sm:flex-row items-start gap-3 sm:gap-4 min-w-0 max-w-3xl">
+              <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-[#EAF3FF] border border-blue-200 flex items-center justify-center shrink-0">
+                <Landmark className="w-5 h-5 sm:w-7 sm:h-7 text-[#00529B]" />
               </div>
               <div className="space-y-1.5 min-w-0">
                 <nav aria-label="Breadcrumb" className="text-[11px] font-bold text-[#00529B] uppercase tracking-wider flex items-center gap-1.5">
@@ -340,7 +340,7 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                     {language === "ta" ? "அரசு சேவைகள்" : "Government Services"}
                   </span>
                 </nav>
-                <h1 className="text-xl sm:text-3xl font-extrabold text-[#0B2D55] tracking-tight break-words">
+                <h1 className="text-xl sm:text-3xl font-extrabold text-[#0B2D55] tracking-tight break-words leading-snug">
                   {language === "ta" ? "தமிழ்நாடு அரசு சேவைகள் வழிகாட்டி" : "Tamil Nadu Government Services Directory"}
                 </h1>
                 <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
@@ -361,19 +361,19 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                 </div>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2.5 shrink-0">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap gap-2.5 shrink-0">
               <Link
                 href="/documents"
-                className="min-h-[40px] px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0B2D55] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0B2D55] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
               >
-                <FileCheck2 className="w-4 h-4 text-[#00529B]" />
+                <FileCheck2 className="w-4 h-4 text-[#00529B] shrink-0" />
                 <span>{language === "ta" ? "ஆவணப் பட்டியல்கள்" : "Documents Guide"}</span>
               </Link>
               <Link
                 href="/book"
-                className="min-h-[40px] px-4 py-2 rounded-lg bg-[#00529B] hover:bg-[#0B2D55] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition-colors"
+                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#00529B] hover:bg-[#0B2D55] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors"
               >
-                <CalendarCheck2 className="w-4 h-4 text-[#FFB800]" />
+                <CalendarCheck2 className="w-4 h-4 text-[#FFB800] shrink-0" />
                 <span>{language === "ta" ? "CSC ஸ்லாட் முன்பதிவு" : "Book CSC Slot"}</span>
               </Link>
             </div>
@@ -381,10 +381,10 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
         </div>
       </section>
 
-      <main id="main-content" className="flex-1 py-8 sm:py-10 min-w-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <main id="main-content" className="flex-1 py-6 sm:py-10 min-w-0">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
 
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm mb-8 space-y-3">
+          <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-sm mb-6 sm:mb-8 space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-center">
               <div className="md:col-span-5 relative min-w-0">
                 <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -398,10 +398,10 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                   }}
                   placeholder={
                     language === "ta"
-                      ? "சேவை அல்லது சான்றிதழின் பெயரைத் தேடுக..."
-                      : "Search by service name, certificate, or department..."
+                      ? "சேவை அல்லது சான்றிதழ் தேடுக..."
+                      : "Search service, certificate, or department..."
                   }
-                  className="w-full min-h-[50px] pl-11 pr-4 rounded-xl border border-slate-300 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[#0066CC]/15 focus:border-[#0066CC]"
+                  className="w-full min-h-[48px] sm:min-h-[50px] pl-11 pr-4 rounded-xl border border-slate-300 text-sm sm:text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[#0066CC]/15 focus:border-[#0066CC]"
                 />
               </div>
 
@@ -593,44 +593,30 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                       aria-labelledby={`cat-heading-${group.id}`}
                       className="space-y-4"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-slate-200">
-                        <div className="flex items-center gap-2.5">
-                          <span className="px-2 py-1 rounded-lg bg-[#00529B] text-white text-xs font-extrabold leading-none">
-                            {group.num}
-                          </span>
-                          <div>
-                            <h2
-                              id={`cat-heading-${group.id}`}
-                              className="text-base sm:text-lg font-extrabold text-[#0B2D55]"
-                            >
-                              {language === "ta" ? group.label_ta : group.label_en}
-                            </h2>
-                            <p className="text-[11px] font-medium text-slate-500 font-tamil">
-                              {language === "ta" ? group.label_en : group.label_ta}
-                            </p>
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-200">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="px-2 py-1 rounded-lg bg-[#00529B] text-white text-xs font-extrabold leading-none shrink-0">
+                              {group.num}
+                            </span>
+                            <div className="min-w-0">
+                              <h2
+                                id={`cat-heading-${group.id}`}
+                                className="text-base sm:text-lg font-extrabold text-[#0B2D55] leading-snug"
+                              >
+                                {language === "ta" ? group.label_ta : group.label_en}
+                              </h2>
+                              <p className="text-[11px] font-medium text-slate-500 font-tamil">
+                                {language === "ta" ? group.label_en : group.label_ta}
+                              </p>
+                            </div>
                           </div>
-                        </div>
 
-                        <div className="flex items-center gap-2.5">
-                          <span className="px-2.5 py-1 rounded-full bg-[#EAF3FF] text-[#00529B] text-xs font-bold">
-                            {group.items.length}{" "}
-                            {language === "ta" ? "சேவைகள் & திட்டங்கள்" : "Services & Schemes"}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedCategory(group.id);
-                              setCurrentPage(1);
-                            }}
-                            className="text-xs font-extrabold text-[#00529B] hover:underline"
-                          >
-                            {language === "ta" ? "இதை மட்டும் பார் →" : "Focus →"}
-                          </button>
                           <button
                             type="button"
                             onClick={() => toggleGroupCollapse(group.id)}
                             aria-expanded={!isCollapsed}
-                            className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1 transition-colors"
+                            className="sm:hidden px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1 shrink-0 transition-colors"
                           >
                             <span>
                               {isCollapsed
@@ -642,7 +628,45 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                                 : "Collapse"}
                             </span>
                             <ChevronDown
-                              className={`w-3.5 h-3.5 transition-transform ${
+                              className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                                isCollapsed ? "" : "rotate-180"
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+                          <span className="px-2.5 py-1 rounded-full bg-[#EAF3FF] text-[#00529B] text-[11px] font-bold whitespace-nowrap">
+                            {group.items.length}{" "}
+                            {language === "ta" ? "சேவைகள் & திட்டங்கள்" : "Services & Schemes"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedCategory(group.id);
+                              setCurrentPage(1);
+                            }}
+                            className="text-xs font-extrabold text-[#00529B] hover:underline whitespace-nowrap"
+                          >
+                            {language === "ta" ? "இதை மட்டும் பார் →" : "Focus →"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleGroupCollapse(group.id)}
+                            aria-expanded={!isCollapsed}
+                            className="hidden sm:inline-flex px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 items-center gap-1 transition-colors"
+                          >
+                            <span>
+                              {isCollapsed
+                                ? language === "ta"
+                                  ? "விரிவாக்கு"
+                                  : "Expand"
+                                : language === "ta"
+                                ? "சுருக்கு"
+                                : "Collapse"}
+                            </span>
+                            <ChevronDown
+                              className={`w-3.5 h-3.5 transition-transform duration-200 ${
                                 isCollapsed ? "" : "rotate-180"
                               }`}
                             />

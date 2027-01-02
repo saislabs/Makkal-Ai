@@ -172,7 +172,7 @@ export function SchemeDetailClient({ slug, initialScheme }: SchemeDetailClientPr
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
               {sanitizeUrl(scheme.official_url) && (
                 <a
                   href={sanitizeUrl(scheme.official_url)!}
@@ -180,7 +180,7 @@ export function SchemeDetailClient({ slug, initialScheme }: SchemeDetailClientPr
                   rel="noopener noreferrer"
                   className={buttonVariants({
                     variant: "secondary",
-                    className: "gap-2 rounded-xl",
+                    className: "w-full sm:w-auto gap-2 rounded-xl text-xs sm:text-sm px-4 py-3",
                   })}
                 >
                   <span>
@@ -188,7 +188,7 @@ export function SchemeDetailClient({ slug, initialScheme }: SchemeDetailClientPr
                       ? "அதிகாரப்பூர்வ தளத்திற்குச் செல்லவும்"
                       : "Visit Official Portal"}
                   </span>
-                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                  <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
                 </a>
               )}
 
@@ -196,10 +196,10 @@ export function SchemeDetailClient({ slug, initialScheme }: SchemeDetailClientPr
                 href={`/assistant?q=${encodeURIComponent(scheme.title_en)}`}
                 className={buttonVariants({
                   variant: "outline",
-                  className: "gap-2 rounded-xl",
+                  className: "w-full sm:w-auto gap-2 rounded-xl text-xs sm:text-sm px-4 py-3",
                 })}
               >
-                <Sparkles className="w-4 h-4 text-amber-600" aria-hidden="true" />
+                <Sparkles className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
                 <span>{language === "ta" ? "AI உதவியாளரிடம் கேளுங்கள்" : "Ask AI Assistant"}</span>
               </Link>
             </div>

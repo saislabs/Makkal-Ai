@@ -203,11 +203,11 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
                 : `/services/${service.slug}#service-workflow`
             }
             onClick={(e) => e.stopPropagation()}
-            className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#00529B] hover:bg-[#0B2D55] active:scale-[0.98] text-white text-xs font-extrabold inline-flex items-center justify-center text-center leading-snug gap-1.5 shadow-2xs transition-all"
+            className="w-full min-h-[42px] px-3 py-2.5 rounded-xl bg-[#00529B] hover:bg-[#0B2D55] active:scale-[0.98] text-white text-xs font-extrabold inline-flex items-center justify-center text-center leading-snug gap-1.5 shadow-2xs transition-all duration-150"
           >
             <span>
               {language === "ta"
-                ? "தகுதி & ஆவணம் சரிபார்த்து Book செய்க →"
+                ? "தகுதி சரிபார்த்து Book செய்க →"
                 : "Check Eligibility & Book CSC →"}
             </span>
           </Link>
@@ -252,7 +252,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
             onQuickAction(service, "eligibility");
           }
         }}
-        className={`cursor-pointer group bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/90 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${className || ""}`}
+        className={`cursor-pointer group bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/90 shadow-sm hover:shadow-lg lg:hover:-translate-y-1 active:scale-[0.985] transition-all duration-150 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary ${className || ""}`}
       >
         {cardBody}
       </div>
@@ -270,7 +270,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
         isComingSoon
           ? "border-amber-200/90 hover:border-amber-300"
           : "border-slate-200/90"
-      } shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between ${className || ""}`}
+      } shadow-sm hover:shadow-lg lg:hover:-translate-y-1 active:scale-[0.985] transition-all duration-150 flex flex-col justify-between ${className || ""}`}
     >
       {cardBody}
     </Link>
