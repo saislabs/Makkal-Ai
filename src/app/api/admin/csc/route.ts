@@ -79,8 +79,26 @@ export async function DELETE(req: NextRequest) {
   if (guarded.error) return guarded.error;
 
   try {
+    if (guarded.data.bookingId) {
+      const deletedBooking = await CscRepository.deleteBooking(
+        guarded.data.bookingId,
+        guarded.admin.email,
+        guarded.data.reason
+      );
+      if (!deletedBooking) {
+        return apiNotFound("Booking not found.");
+      }
+      revalidatePath("/book");
+      revalidatePath("/csc/dashboard");
+      revalidatePath("/track");
+      return apiSuccess(
+        deletedBooking,
+        `Booking ${deletedBooking.ticketCode} deleted permanently.`
+      );
+    }
+
     const result = await CscRepository.deleteCenter(
-      guarded.data.centerId,
+      guarded.data.centerId!,
       guarded.admin.email,
       guarded.data.reason
     );
@@ -98,6 +116,6 @@ export async function DELETE(req: NextRequest) {
       `CSC center "${result.deletedCenter.centerName}" and ${result.deletedBookingsCount} associated booking(s) deleted.`
     );
   } catch (err) {
-    return apiServerError("Failed to delete CSC center", err);
+    return apiServerError("Failed to delete CSC record", err);
   }
 }

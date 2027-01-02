@@ -42,10 +42,15 @@ export const cscApprovalActionSchema = z.object({
   reason: z.string().trim().max(300).optional(),
 });
 
-export const cscDeleteSchema = z.object({
-  centerId: z.string().trim().min(2, "CSC center ID is required").max(120),
-  reason: z.string().trim().max(300).optional(),
-});
+export const cscDeleteSchema = z
+  .object({
+    centerId: z.string().trim().min(2, "CSC center ID is required").max(120).optional(),
+    bookingId: z.string().trim().min(2, "Booking ID is required").max(120).optional(),
+    reason: z.string().trim().max(300).optional(),
+  })
+  .refine((v) => Boolean(v.centerId || v.bookingId), {
+    message: "Either centerId or bookingId is required",
+  });
 
 export const publicBookingCreateSchema = z.object({
   centerId: z.string().trim().min(2).max(120),

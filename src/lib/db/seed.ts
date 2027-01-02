@@ -70,22 +70,7 @@ export async function seedFirestoreDatabase() {
   await srcBatch.commit();
   console.log(`[Seed] Seeded ${GOVERNMENT_SOURCES.length} official government sources.`);
 
-  // 5. Seed Super Admin User
-  await adminDb.collection("adminUsers").doc("superadmin-01").set(
-    {
-      uid: "superadmin-01",
-      email: "admin@makkal.tn.gov.in",
-      displayName: "Principal GovTech Admin",
-      role: "SUPER_ADMIN",
-      department: "Tamil Nadu e-Governance Agency (TNeGA)",
-      isActive: true,
-      createdAt: new Date().toISOString(),
-    },
-    { merge: true }
-  );
-  console.log("[Seed] Seeded default Super Admin user.");
-
-  // 6. Seed System Settings (aligned with SystemSettings schema)
+  // 5. Seed System Settings (aligned with SystemSettings schema)
   await adminDb.collection("systemSettings").doc("general").set(
     {
       platform_name: "MAKKAL AI – Tamil Nadu Public Service AI Assistant",

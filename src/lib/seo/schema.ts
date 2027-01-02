@@ -105,7 +105,7 @@ export function buildJobPostingSchema(
     },
     employmentType: job.employment_type,
     datePosted: job.published_at,
-    validThrough: `${job.end_date}T23:59:59+05:30`,
+    ...(job.end_date ? { validThrough: `${job.end_date}T23:59:59+05:30` } : {}),
     jobLocation: {
       "@type": "Place",
       address: {

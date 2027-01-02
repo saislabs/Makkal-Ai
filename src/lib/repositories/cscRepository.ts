@@ -555,6 +555,66 @@ export class CscRepository {
     };
   }
 
+  static async deleteBooking(
+    bookingId: string,
+    adminActor: string,
+    reason?: string
+  ): Promise<CscBooking | null> {
+    const db = getActiveAdminDb();
+    let existing: CscBooking | null = null;
+    if (db) {
+      try {
+        const doc = await withDevFirestoreTimeout(
+          db.collection("cscBookings").doc(bookingId).get(),
+          "CscRepository.deleteBooking.read"
+        );
+        if (doc.exists) existing = doc.data() as CscBooking;
+      } catch (err) {
+        handleFirestoreError("CscRepository.deleteBooking.read", err);
+      }
+    }
+    if (!existing) {
+      existing = getMemBookings().find((b) => b.id === bookingId) || null;
+    }
+    if (!existing) return null;
+
+    let wroteToDb = false;
+    if (db) {
+      try {
+        await withDevFirestoreTimeout(
+          db.collection("cscBookings").doc(bookingId).delete(),
+          "CscRepository.deleteBooking.delete"
+        );
+        wroteToDb = true;
+      } catch (err) {
+        handleFirestoreError("CscRepository.deleteBooking.delete", err);
+      }
+    }
+    if (!wroteToDb) {
+      assertFirestoreForProduction("CscRepository.deleteBooking");
+    }
+
+    const memBookings = getMemBookings();
+    const idx = memBookings.findIndex((b) => b.id === bookingId);
+    if (idx >= 0) memBookings.splice(idx, 1);
+
+    await AuditRepository.log({
+      adminId: adminActor,
+      adminEmail: adminActor,
+      actionType: "DELETE",
+      collectionName: "cscBookings",
+      documentId: bookingId,
+      previousVersion: existing,
+      details:
+        reason?.trim() ||
+        `Deleted booking ${existing.ticketCode} (${existing.bookingDate} ${existing.timeSlot}) by Admin.`,
+      actionResult: "SUCCESS",
+    });
+
+    this.invalidateBookingsCache();
+    return existing;
+  }
+
   static async updateCenterProfile(
     centerId: string,
     updates: Partial<

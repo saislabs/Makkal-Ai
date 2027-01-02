@@ -25,7 +25,7 @@ export async function GET() {
         title_ta: srv.title_ta,
         text_en: `How to apply for ${srv.title_en.replace(/\s+Guidance$/i, "")}?`,
         text_ta: `${srv.title_ta.replace(/\s+வழிகாட்டுதல்$/i, "")} விண்ணப்பிப்பது எப்படி?`,
-        verified_date: srv.verification_date || srv.last_verified_date || "16 Apr 2025",
+        verified_date: srv.verification_date || srv.last_verified_date || "",
         department_en: srv.department_en,
       }));
 
@@ -40,7 +40,7 @@ export async function GET() {
         title_ta: sch.title_ta,
         text_en: `Who is eligible for ${sch.title_en}?`,
         text_ta: `${sch.title_ta} தகுதிகள் என்ன?`,
-        verified_date: sch.verification_date || sch.last_verified_date || "16 Apr 2025",
+        verified_date: sch.verification_date || sch.last_verified_date || "",
         department_en: sch.department_en,
       }));
 

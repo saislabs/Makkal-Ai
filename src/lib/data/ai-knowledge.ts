@@ -47,52 +47,7 @@ export const SUGGESTED_QUESTIONS: SuggestedQuestion[] = [
   },
 ];
 
-export const INITIAL_CHAT_MESSAGES: ChatMessage[] = [
-  {
-    id: "init-msg-user",
-    role: "user",
-    content: "வருமானச் சான்றிதழ் எப்படி பெறுவது?",
-    content_ta: "வருமானச் சான்றிதழ் எப்படி பெறுவது?",
-    content_en: "How to obtain an Income Certificate in Tamil Nadu?",
-    timestamp: "10:30 AM",
-  },
-  {
-    id: "init-msg-bot",
-    role: "assistant",
-    content: `வருமானச் சான்றிதழ் பெறுவதற்கான நடைமுறைகள் பின்வருமாறு:
-
-1. இணையதளத்தில் விண்ணப்பிக்கலாம் அல்லது அருகிலுள்ள தாலுகா அலுவலகத்தில் விண்ணப்பிக்கலாம்.
-2. தேவையான ஆவணங்கள்: ஆதார் அட்டை, முகவரி சான்று, வருமான ஆதாரம்.
-3. விண்ணப்பிக்கும் கட்டணம்: ₹60 (ஆன்லைன் / இ-சேவை).`,
-    content_ta: `வருமானச் சான்றிதழ் பெறுவதற்கான நடைமுறைகள் பின்வருமாறு:
-
-1. இணையதளத்தில் விண்ணப்பிக்கலாம் அல்லது அருகிலுள்ள தாலுகா அலுவலகத்தில் விண்ணப்பிக்கலாம்.
-2. தேவையான ஆவணங்கள்: ஆதார் அட்டை, முகவரி சான்று, வருமான ஆதாரம்.
-3. விண்ணப்பிக்கும் கட்டணம்: ₹60 (ஆன்லைன் / இ-சேவை).`,
-    content_en: `Procedures to obtain an Income Certificate in Tamil Nadu:
-
-1. Apply online via e-Sevai portal or visit nearest Taluk office.
-2. Required Documents: Aadhaar Card, Address Proof, Income Proof.
-3. Application Fee: ₹60 (Online / e-Sevai).`,
-    timestamp: "10:31 AM",
-    verified_date: "16 Apr 2025",
-    source_citations: [
-      {
-        title: "TNeGA e-Sevai Portal",
-        url: "https://www.tnesevai.tn.gov.in",
-        verified_date: "16 Apr 2025",
-        department: "Revenue and Disaster Management Department",
-      },
-    ],
-    suggested_actions: [
-      {
-        label: "முழு வழிகாட்டியை பார்க்கவும்",
-        slug: "income-certificate",
-        type: "service_guide",
-      },
-    ],
-  },
-];
+export const INITIAL_CHAT_MESSAGES: ChatMessage[] = [];
 
 export function getAIResponse(query: string, language: "ta" | "en" = "ta"): ChatMessage {
   const effectiveLang = detectQueryLanguage(query, language);
@@ -154,12 +109,12 @@ export function getAIResponse(query: string, language: "ta" | "en" = "ta"): Chat
 2. Required documents: Aadhaar, Ration Card, Salary Slip / Income proof.
 3. Fee: ₹60 online.`,
       timestamp: "Just now",
-      verified_date: srv.verification_date || "16 Apr 2025",
+      verified_date: srv.verification_date || "",
       source_citations: [
         {
           title: "TN e-Sevai Revenue Services (REV-104)",
           url: "https://www.tnesevai.tn.gov.in",
-          verified_date: srv.verification_date || "16 Apr 2025",
+          verified_date: srv.verification_date || "",
           department: "Revenue and Disaster Management Department",
         },
       ],

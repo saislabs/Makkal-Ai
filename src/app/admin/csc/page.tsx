@@ -171,6 +171,36 @@ export default function AdminCscGovernancePage() {
     }
   };
 
+  const handleDeleteBooking = async (booking: CscBooking) => {
+    const ok = window.confirm(
+      `Permanently delete booking ${booking.ticketCode} (${booking.customerName} • ${booking.bookingDate} ${booking.timeSlot})?`
+    );
+    if (!ok) return;
+    setBusyId(booking.id);
+    setFeedbackMsg("");
+    try {
+      const res = await fetch("/api/admin/csc", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookingId: booking.id,
+          reason: "Removed test/stale booking by Admin.",
+        }),
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setBookings((prev) => prev.filter((b) => b.id !== booking.id));
+        setFeedbackMsg(json.message || `Booking ${booking.ticketCode} deleted.`);
+        notifyAdminCatalogUpdated("csc");
+        loadCscGovernance();
+      } else {
+        setFeedbackMsg(json?.message || "Failed to delete booking.");
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const todayStr = useMemo(() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
@@ -556,6 +586,16 @@ export default function AdminCscGovernancePage() {
                               Cancel
                             </button>
                           )}
+                          <button
+                            type="button"
+                            disabled={busyId === b.id}
+                            onClick={() => handleDeleteBooking(b)}
+                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px] inline-flex items-center gap-1"
+                            title="Delete Booking"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Delete</span>
+                          </button>
                         </td>
                       </tr>
                     ))

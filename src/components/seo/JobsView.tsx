@@ -230,7 +230,11 @@ export function JobsDirectoryView({
                       </span>
                       <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 inline-flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5" />
-                        Closing: {job.end_date}
+                        {job.end_date
+                          ? `Closing: ${job.end_date}`
+                          : lang === "ta"
+                          ? "அதிகாரப்பூர்வ தளம் பார்க்க"
+                          : "Refer Official Portal"}
                       </span>
                     </div>
                   </div>
@@ -336,7 +340,11 @@ export function JobDetailView({
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                 <div className="text-slate-500">Application Dates</div>
                 <div className="font-bold text-slate-900 mt-0.5">
-                  {job.start_date} → {job.end_date}
+                  {job.start_date && job.end_date
+                    ? `${job.start_date} → ${job.end_date}`
+                    : lang === "ta"
+                    ? "அதிகாரப்பூர்வ அறிவிப்பைப் பார்க்கவும்"
+                    : "Check Official Notification"}
                 </div>
               </div>
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
