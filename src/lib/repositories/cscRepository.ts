@@ -85,6 +85,7 @@ const ACTIVE_SEAT_STATUSES = new Set<BookingStatus>([
   "approved",
   "checked_in",
   "in_progress",
+  "completed",
 ]);
 
 function sanitizePublicCenter(c: CscCenter): PublicCscCenter {
@@ -474,6 +475,103 @@ export class CscRepository {
 
     this.invalidateCentersCache();
     return sanitizeSafeCenter(updated);
+  }
+
+  static async deleteCenter(
+    centerId: string,
+    adminActor: string,
+    reason?: string
+  ): Promise<{ deletedCenter: Omit<CscCenter, "passwordHash">; deletedBookingsCount: number } | null> {
+    const existing = await this.getCenterById(centerId);
+    if (!existing) return null;
+
+    let deletedBookingsCount = 0;
+    const db = getActiveAdminDb();
+    let wroteToDb = false;
+
+    if (db) {
+      try {
+        const [bookingsSnap, holdsSnap] = await Promise.all([
+          withDevFirestoreTimeout(
+            db.collection("cscBookings").where("centerId", "==", centerId).get(),
+            "CscRepository.deleteCenter.bookings"
+          ),
+          withDevFirestoreTimeout(
+            db.collection("cscSlotHolds").where("centerId", "==", centerId).get(),
+            "CscRepository.deleteCenter.holds"
+          ),
+        ]);
+
+        deletedBookingsCount = bookingsSnap.size;
+        const refs = [
+          db.collection("cscCenters").doc(centerId),
+          ...bookingsSnap.docs.map((d) => d.ref),
+          ...holdsSnap.docs.map((d) => d.ref),
+        ];
+
+        for (let i = 0; i < refs.length; i += 400) {
+          const batch = db.batch();
+          for (const ref of refs.slice(i, i + 400)) {
+            batch.delete(ref);
+          }
+          await withDevFirestoreTimeout(batch.commit(), "CscRepository.deleteCenter.batch");
+        }
+
+        await markCollectionInitialized("cscCenters");
+        wroteToDb = true;
+      } catch (err) {
+        handleFirestoreError("CscRepository.deleteCenter", err);
+      }
+    }
+
+    if (!wroteToDb) {
+      assertFirestoreForProduction("CscRepository.deleteCenter");
+    }
+
+    // Also remove from in-memory fallback / local state
+    const memCenters = getMemCenters();
+    const cIdx = memCenters.findIndex((c) => c.id === centerId);
+    if (cIdx >= 0) memCenters.splice(cIdx, 1);
+
+    const memBookings = getMemBookings();
+    let memDeletedCount = 0;
+    for (let i = memBookings.length - 1; i >= 0; i--) {
+      if (memBookings[i].centerId === centerId) {
+        memBookings.splice(i, 1);
+        memDeletedCount += 1;
+      }
+    }
+    if (!wroteToDb) {
+      deletedBookingsCount = memDeletedCount;
+    }
+
+    const memHolds = getMemHolds();
+    for (const [k, v] of memHolds.entries()) {
+      if (v.centerId === centerId) {
+        memHolds.delete(k);
+      }
+    }
+
+    await AuditRepository.log({
+      adminId: adminActor,
+      adminEmail: adminActor,
+      actionType: "DELETE",
+      collectionName: "cscCenters",
+      documentId: centerId,
+      previousVersion: sanitizeSafeCenter(existing),
+      details:
+        reason?.trim() ||
+        `Deleted CSC Center "${existing.centerName}" (${existing.cscCode}, ${existing.district}) and ${deletedBookingsCount} linked bookings.`,
+      actionResult: "SUCCESS",
+    });
+
+    this.invalidateCentersCache();
+    this.invalidateBookingsCache();
+
+    return {
+      deletedCenter: sanitizeSafeCenter(existing),
+      deletedBookingsCount,
+    };
   }
 
   static async updateCenterProfile(

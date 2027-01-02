@@ -42,6 +42,11 @@ export const cscApprovalActionSchema = z.object({
   reason: z.string().trim().max(300).optional(),
 });
 
+export const cscDeleteSchema = z.object({
+  centerId: z.string().trim().min(2, "CSC center ID is required").max(120),
+  reason: z.string().trim().max(300).optional(),
+});
+
 export const publicBookingCreateSchema = z.object({
   centerId: z.string().trim().min(2).max(120),
   serviceSlug: z.string().trim().min(2).max(120),

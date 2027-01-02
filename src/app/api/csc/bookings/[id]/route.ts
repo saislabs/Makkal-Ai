@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAuthenticatedCscSession } from "@/lib/security/csc-auth";
 import { CscRepository } from "@/lib/repositories/cscRepository";
 import { cscBookingActionSchema } from "@/lib/validations/csc-schemas";
@@ -72,6 +73,9 @@ export async function PATCH(
     if (evt) {
       notifyBookingLifecycleEvent(evt, updated, { reason: parsed.data.reason });
     }
+
+    revalidatePath("/book");
+    revalidatePath("/csc/dashboard");
 
     return apiSuccess(updated, `Booking updated (${updated.status}).`);
   } catch (err) {

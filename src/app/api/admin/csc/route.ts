@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { authorizeAdmin, guardAdminMutation } from "@/lib/security/admin-guard";
 import { CscRepository } from "@/lib/repositories/cscRepository";
-import { adminBookingActionSchema, cscApprovalActionSchema } from "@/lib/validations/csc-schemas";
+import { adminBookingActionSchema, cscApprovalActionSchema, cscDeleteSchema } from "@/lib/validations/csc-schemas";
 import { apiNotFound, apiServerError, apiSuccess } from "@/lib/api-response";
 
 export const dynamic = "force-dynamic";
@@ -71,5 +71,33 @@ export async function PUT(req: NextRequest) {
     return apiSuccess(updated, `Booking ${updated.ticketCode} updated to ${updated.status}.`);
   } catch (err) {
     return apiServerError("Failed to manage booking dispute", err);
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  const guarded = await guardAdminMutation(req, "ADMIN", cscDeleteSchema);
+  if (guarded.error) return guarded.error;
+
+  try {
+    const result = await CscRepository.deleteCenter(
+      guarded.data.centerId,
+      guarded.admin.email,
+      guarded.data.reason
+    );
+
+    if (!result) {
+      return apiNotFound("CSC center not found.");
+    }
+
+    revalidatePath("/");
+    revalidatePath("/book");
+    revalidatePath("/csc-centres");
+    revalidatePath("/districts");
+    return apiSuccess(
+      result,
+      `CSC center "${result.deletedCenter.centerName}" and ${result.deletedBookingsCount} associated booking(s) deleted.`
+    );
+  } catch (err) {
+    return apiServerError("Failed to delete CSC center", err);
   }
 }

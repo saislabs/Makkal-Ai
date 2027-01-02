@@ -78,7 +78,7 @@ export const PollReadinessChecker: React.FC<PollReadinessCheckerProps> = ({
             <div className="min-w-0">
               <h3 className="font-extrabold text-[#0B2D55] text-sm sm:text-base leading-snug">
                 {isTa
-                  ? "1. தகுதி சரிபார்ப்பு Poll (ஆம் / இல்லை)"
+                  ? "1. தகுதிச் சரிபார்ப்பு (ஆம் / இல்லை)"
                   : "1. Eligibility Check Poll (Yes / No)"}
               </h3>
               <p className="text-[11px] text-slate-500">
@@ -127,26 +127,26 @@ export const PollReadinessChecker: React.FC<PollReadinessCheckerProps> = ({
                   <button
                     type="button"
                     onClick={() => setEligAnswers((p) => ({ ...p, [idx]: "yes" }))}
-                    className={`min-h-[40px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border transition-all active:scale-95 ${
+                    className={`min-h-[42px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border whitespace-nowrap transition-colors ${
                       ans === "yes"
                         ? "bg-[#16A36A] text-white border-[#16A36A] shadow-xs"
                         : "bg-white text-slate-700 border-slate-300 hover:border-emerald-400"
                     }`}
                   >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>{isTa ? "ஆம் (Yes)" : "Yes"}</span>
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span>{isTa ? "ஆம்" : "Yes"}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setEligAnswers((p) => ({ ...p, [idx]: "no" }))}
-                    className={`min-h-[40px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border transition-all active:scale-95 ${
+                    className={`min-h-[42px] sm:min-h-[36px] px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border whitespace-nowrap transition-colors ${
                       ans === "no"
                         ? "bg-rose-600 text-white border-rose-600 shadow-xs"
                         : "bg-white text-slate-700 border-slate-300 hover:border-rose-400"
                     }`}
                   >
-                    <X className="w-3.5 h-3.5" />
-                    <span>{isTa ? "இல்லை (No)" : "No"}</span>
+                    <X className="w-3.5 h-3.5 shrink-0" />
+                    <span>{isTa ? "இல்லை" : "No"}</span>
                   </button>
                 </div>
               </div>
@@ -166,7 +166,7 @@ export const PollReadinessChecker: React.FC<PollReadinessCheckerProps> = ({
               <div className="min-w-0">
                 <h3 className="font-extrabold text-[#0B2D55] text-sm sm:text-base leading-snug">
                   {isTa
-                    ? "2. தேவையான ஆவணங்கள் Poll (உள்ளதா?)"
+                    ? "2. தேவையான ஆவணங்கள் சரிபார்ப்பு (உள்ளதா?)"
                     : "2. Required Documents Check (Have It / Missing)"}
                 </h3>
                 <p className="text-[11px] text-slate-500">

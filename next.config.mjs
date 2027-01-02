@@ -21,6 +21,7 @@ const cspDirectives = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  allowedDevOrigins: ["10.114.76.131", "localhost", "127.0.0.1"],
   experimental: {
     optimizePackageImports: ["lucide-react", "recharts"],
   },

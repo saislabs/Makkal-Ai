@@ -99,10 +99,33 @@ export const DateAndDeskStep: React.FC<DateAndDeskStepProps> = ({
 
   const allEffectiveGroups = useMemo(() => getEffectiveCenterSlotGroups(center), [center]);
 
-  const activeGroups = useMemo(
-    () => allEffectiveGroups.filter((g) => periodFilter === "all" || g.period === periodFilter),
-    [allEffectiveGroups, periodFilter]
+  // Hide passed time slots and slots where every desk is already booked/approved
+  const visibleAllGroups = useMemo(
+    () =>
+      allEffectiveGroups
+        .map((grp) => ({
+          ...grp,
+          slots: grp.slots.filter((timeSlot) => {
+            if (isSlotPassed(timeSlot)) return false;
+            return seatLabels.some((s) => !bookedKeys.has(`${timeSlot}|${s}|online`));
+          }),
+        }))
+        .filter((grp) => grp.slots.length > 0),
+    [allEffectiveGroups, isSlotPassed, seatLabels, bookedKeys]
   );
+
+  const activeGroups = useMemo(
+    () => visibleAllGroups.filter((g) => periodFilter === "all" || g.period === periodFilter),
+    [visibleAllGroups, periodFilter]
+  );
+
+  useEffect(() => {
+    if (!activeMobileSlot) return;
+    const stillVisible = visibleAllGroups.some((g) => g.slots.includes(activeMobileSlot));
+    if (!stillVisible) {
+      setActiveMobileSlot(null);
+    }
+  }, [activeMobileSlot, visibleAllGroups]);
 
   // Compute Smart Slot Recommendations strictly from this centre's effective schedule & live occupancy
   const recommendations = useMemo(() => {
@@ -299,6 +322,8 @@ export const DateAndDeskStep: React.FC<DateAndDeskStepProps> = ({
                         ? isTa
                           ? "இல்லை"
                           : "Full"
+                        : isTa
+                        ? `${d.availableDesks} காலி`
                         : `${d.availableDesks} open`}
                     </span>
                   </div>
@@ -372,7 +397,7 @@ export const DateAndDeskStep: React.FC<DateAndDeskStepProps> = ({
                               : "bg-slate-300"
                           }`}
                         />
-                        <span>{info.status === "holiday" ? "Off" : info.availableDesks}</span>
+                        <span>{info.status === "holiday" ? (isTa ? "விடுமுறை" : "Off") : info.availableDesks}</span>
                       </div>
                     )}
                   </button>
@@ -428,7 +453,7 @@ export const DateAndDeskStep: React.FC<DateAndDeskStepProps> = ({
               <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold text-[#0B2D55]">
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-[#1267C5]" />
-                  <span>{isTa ? "விரைவு ஸ்லாட் தேர்வு (1-Tap Hold)" : "Quick 1-Tap Slot Selection"}</span>
+                  <span>{isTa ? "விரைவு ஸ்லாட் தேர்வு (1-தொடுதல் பூட்டல்)" : "Quick 1-Tap Slot Selection"}</span>
                 </span>
                 <span className="text-[#16A36A] px-2 py-0.5 rounded-full bg-white border border-emerald-200">
                   {recommendations.totalOpen} {isTa ? "காலி" : "open"}
@@ -454,7 +479,7 @@ export const DateAndDeskStep: React.FC<DateAndDeskStepProps> = ({
                       </span>
                     </span>
                     <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-[#16A36A] text-[10px] font-black">
-                      Desk {recommendations.bestAvailable.seatLabel}
+                      {isTa ? "இருக்கை" : "Desk"} {recommendations.bestAvailable.seatLabel}
                     </span>
                   </button>
                 )}
@@ -471,7 +496,7 @@ export const DateAndDeskStep: React.FC<DateAndDeskStepProps> = ({
                         {isTa ? "விரைவானது:" : "EARLIEST:"} {recommendations.earliest.timeSlot}
                       </span>
                       <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[#0B2D55] text-[10px] font-black">
-                        Desk {recommendations.earliest.seatLabel}
+                        {isTa ? "இருக்கை" : "Desk"} {recommendations.earliest.seatLabel}
                       </span>
                     </button>
                   )}
@@ -481,10 +506,10 @@ export const DateAndDeskStep: React.FC<DateAndDeskStepProps> = ({
 
           {/* Time Period Filter + Seat Legend */}
           <div className="space-y-3 bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] pb-0.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="grid grid-cols-4 sm:inline-flex items-center gap-1.5 text-[11px] w-full sm:w-auto">
                 {[
-                  { id: "all", en: "All Times", ta: "அனைத்து நேரமும்" },
+                  { id: "all", en: "All", ta: "அனைத்தும்" },
                   { id: "Morning", en: "Morning", ta: "காலை" },
                   { id: "Afternoon", en: "Afternoon", ta: "மதியம்" },
                   { id: "Evening", en: "Evening", ta: "மாலை" },
@@ -493,9 +518,9 @@ export const DateAndDeskStep: React.FC<DateAndDeskStepProps> = ({
                     key={p.id}
                     type="button"
                     onClick={() => setPeriodFilter(p.id as any)}
-                    className={`min-h-[34px] px-3 py-1 rounded-lg font-bold border whitespace-nowrap shrink-0 transition-all active:scale-95 ${
+                    className={`min-h-[36px] px-2 sm:px-3 py-1 rounded-xl font-bold border text-center whitespace-nowrap transition-all active:scale-95 ${
                       periodFilter === p.id
-                        ? "bg-[#0B2D55] text-white border-[#0B2D55]"
+                        ? "bg-[#0B2D55] text-white border-[#0B2D55] shadow-2xs"
                         : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                     }`}
                   >
@@ -517,215 +542,224 @@ export const DateAndDeskStep: React.FC<DateAndDeskStepProps> = ({
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded bg-[#E8A317] border border-amber-600 inline-block" />
-                {isTa ? "உங்கள் Hold (5m)" : "Held (5m)"}
+                {isTa ? "உங்கள் பூட்டல் (5 நிமி)" : "Held (5m)"}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded bg-orange-200 border border-orange-500 inline-block" />
                 {isTa ? "பூட்டப்பட்டது" : "Held by Other"}
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded bg-slate-300 border border-slate-400 inline-block" />
-                {isTa ? "முன்பதிவானது" : "Booked"}
-              </span>
             </div>
 
-            <p className="text-[11px] font-bold text-[#1267C5]">
-              {isTa
-                ? "நேரத்தைத் தேர்ந்தெடுத்து பச்சை நிற கவுண்டர் இருக்கையை (V1–V4) தொட்டால் 5 நிமிடம் லாக் ஆகி அடுத்த படிக்கு தானாகச் செல்லும்:"
-                : "Select a time slot & tap an available green desk (V1–V4) to lock your 5-min hold:"}
-            </p>
+            {activeGroups.length === 0 ? (
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2">
+                <p className="text-xs font-semibold text-slate-600">
+                  {isTa
+                    ? "இந்த நேரப் பிரிவில் காலி ஸ்லாட்கள் இல்லை."
+                    : "No available slots remaining in this time period."}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setPeriodFilter("all")}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#0B2D55] text-white text-xs font-bold"
+                >
+                  {isTa ? "அனைத்து நேரத்தையும் காட்டு" : "Show All Available Timings"}
+                </button>
+              </div>
+            ) : (
+              <>
+                <p className="text-[11px] font-bold text-[#1267C5]">
+                  {isTa
+                    ? "நேரத்தைத் தேர்ந்தெடுத்து பச்சை நிற கவுண்டர் இருக்கையை (V1–V4) தொட்டால் 5 நிமிடம் லாக் ஆகி அடுத்த படிக்கு தானாகச் செல்லும்:"
+                    : "Select a time slot & tap an available green desk (V1–V4) to lock your 5-min hold:"}
+                </p>
 
-            {/* Mobile & Tablet (< lg): Screen-2 Style Pill Grid + Inline Desk Picker */}
-            <div className="lg:hidden space-y-4">
-              {activeGroups.map((group) => {
-                const chosenInGroup =
-                  activeMobileSlot && group.slots.includes(activeMobileSlot)
-                    ? activeMobileSlot
-                    : selectedSlot && group.slots.includes(selectedSlot.timeSlot)
-                    ? selectedSlot.timeSlot
-                    : null;
+                {/* Mobile & Tablet (< lg): Pill Grid + Inline Desk Picker (booked/approved slots hidden) */}
+                <div className="lg:hidden space-y-4">
+                  {activeGroups.map((group) => {
+                    const chosenInGroup =
+                      activeMobileSlot && group.slots.includes(activeMobileSlot)
+                        ? activeMobileSlot
+                        : selectedSlot && group.slots.includes(selectedSlot.timeSlot)
+                        ? selectedSlot.timeSlot
+                        : null;
 
-                return (
-                  <div key={`m-${group.period}`} className="space-y-2.5">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                      {isTa ? `${group.period_ta} (${group.period})` : group.period}
-                    </div>
+                    const visibleChosenDesks = chosenInGroup
+                      ? seatLabels.filter((s) => !bookedKeys.has(`${chosenInGroup}|${s}|online`))
+                      : [];
 
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                      {group.slots.map((timeSlot) => {
-                        const passed = isSlotPassed(timeSlot);
-                        const openSeats = passed
-                          ? []
-                          : seatLabels.filter((s) => {
-                              const k = `${timeSlot}|${s}|online`;
-                              return !bookedKeys.has(k) && !heldByOthersKeys.has(k);
-                            });
-                        const isPicked = chosenInGroup === timeSlot;
-                        const isDisabled = passed || openSeats.length === 0 || !center;
-
-                        return (
-                          <button
-                            key={timeSlot}
-                            type="button"
-                            disabled={isDisabled}
-                            onClick={() => {
-                              if (seatLabels.length === 1 && openSeats.length === 1) {
-                                onSelectDesk(timeSlot, openSeats[0]);
-                              } else {
-                                setActiveMobileSlot((prev) => (prev === timeSlot ? null : timeSlot));
-                              }
-                            }}
-                            className={`min-h-[44px] px-2 py-2 rounded-2xl border text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
-                              isPicked
-                                ? "bg-[#0066CC] text-white border-[#0066CC] shadow-sm font-extrabold"
-                                : isDisabled
-                                ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through"
-                                : "bg-white text-[#0B2D55] border-slate-200 hover:border-[#0066CC] font-bold"
-                            }`}
-                          >
-                            <span className="text-xs leading-tight whitespace-nowrap">{timeSlot}</span>
-                            {!isDisabled && (
-                              <span
-                                className={`text-[9.5px] font-semibold mt-0.5 ${
-                                  isPicked ? "text-blue-100" : "text-[#16A36A]"
-                                }`}
-                              >
-                                {openSeats.length} {isTa ? "காலி" : "free"}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {chosenInGroup && !isSlotPassed(chosenInGroup) && (
-                      <div className="p-3 rounded-2xl bg-[#EAF3FF]/80 border border-[#1267C5]/30 space-y-2 animate-fade-up">
-                        <div className="flex items-center justify-between text-[11px] font-extrabold text-[#0B2D55]">
-                          <span>
-                            {isTa
-                              ? `${chosenInGroup} — கவுண்டர் இருக்கையைத் தேர்வு செய்க`
-                              : `${chosenInGroup} — Choose Service Desk`}
-                          </span>
-                          <span className="text-[#1267C5]">5m Hold</span>
+                    return (
+                      <div key={`m-${group.period}`} className="space-y-2.5">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                          {isTa ? `${group.period_ta} (${group.period})` : group.period}
                         </div>
-                        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                          {seatLabels.map((seatLabel) => {
-                            const key = `${chosenInGroup}|${seatLabel}|online`;
-                            const isBooked = bookedKeys.has(key);
-                            const isHeldByOther = heldByOthersKeys.has(key);
-                            const isSelectedByMe =
-                              selectedSlot?.timeSlot === chosenInGroup &&
-                              selectedSlot?.seatLabel === seatLabel;
-                            const isHeldByMe = isSelectedByMe && holdSecondsLeft > 0;
+
+                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                          {group.slots.map((timeSlot) => {
+                            const unbookedSeats = seatLabels.filter(
+                              (s) => !bookedKeys.has(`${timeSlot}|${s}|online`)
+                            );
+                            const openSeats = unbookedSeats.filter(
+                              (s) => !heldByOthersKeys.has(`${timeSlot}|${s}|online`)
+                            );
+                            const isPicked = chosenInGroup === timeSlot;
+                            const isDisabled = openSeats.length === 0 || !center;
 
                             return (
                               <button
-                                key={seatLabel}
+                                key={timeSlot}
                                 type="button"
-                                disabled={isBooked || isHeldByOther || !center}
-                                onClick={() => onSelectDesk(chosenInGroup, seatLabel)}
-                                className={`min-h-[44px] px-2.5 rounded-xl text-xs font-extrabold transition-all active:scale-95 flex items-center justify-center ${
-                                  isBooked
-                                    ? "bg-slate-200 text-slate-500 border border-slate-300 cursor-not-allowed line-through"
-                                    : isHeldByOther
-                                    ? "bg-orange-100 text-orange-800 border border-orange-400 cursor-not-allowed"
-                                    : isHeldByMe
-                                    ? "bg-[#E8A317] text-[#0B2D55] border-2 border-[#1267C5] shadow-sm"
-                                    : isSelectedByMe
-                                    ? "bg-[#1267C5] text-white border-2 border-[#0B2D55]"
-                                    : "bg-white text-[#16A36A] border-2 border-[#16A36A] hover:bg-emerald-50"
+                                disabled={isDisabled}
+                                onClick={() => {
+                                  if (unbookedSeats.length === 1 && openSeats.length === 1) {
+                                    onSelectDesk(timeSlot, openSeats[0]);
+                                  } else {
+                                    setActiveMobileSlot((prev) => (prev === timeSlot ? null : timeSlot));
+                                  }
+                                }}
+                                className={`min-h-[44px] px-2 py-2 rounded-2xl border text-center transition-all active:scale-95 flex flex-col items-center justify-center ${
+                                  isPicked
+                                    ? "bg-[#0066CC] text-white border-[#0066CC] shadow-sm font-extrabold"
+                                    : isDisabled
+                                    ? "bg-orange-50 text-orange-700 border-orange-200 cursor-not-allowed font-semibold"
+                                    : "bg-white text-[#0B2D55] border-slate-200 hover:border-[#0066CC] font-bold"
                                 }`}
                               >
-                                {seatLabel}
+                                <span className="text-xs leading-tight whitespace-nowrap">{timeSlot}</span>
+                                <span
+                                  className={`text-[9.5px] font-semibold mt-0.5 ${
+                                    isPicked
+                                      ? "text-blue-100"
+                                      : isDisabled
+                                      ? "text-orange-700"
+                                      : "text-[#16A36A]"
+                                  }`}
+                                >
+                                  {isDisabled
+                                    ? isTa
+                                      ? "பூட்டப்பட்டது"
+                                      : "Held"
+                                    : `${openSeats.length} ${isTa ? "காலி" : "free"}`}
+                                </span>
                               </button>
                             );
                           })}
                         </div>
+
+                        {chosenInGroup && visibleChosenDesks.length > 0 && (
+                          <div className="p-3 rounded-2xl bg-[#EAF3FF]/80 border border-[#1267C5]/30 space-y-2 animate-fade-in">
+                            <div className="flex items-center justify-between text-[11px] font-extrabold text-[#0B2D55]">
+                              <span>
+                                {isTa
+                                  ? `${chosenInGroup} — கவுண்டர் இருக்கையைத் தேர்வு செய்க`
+                                  : `${chosenInGroup} — Choose Service Desk`}
+                              </span>
+                              <span className="text-[#1267C5]">{isTa ? "5 நிமி பூட்டல்" : "5m Hold"}</span>
+                            </div>
+                            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                              {visibleChosenDesks.map((seatLabel) => {
+                                const key = `${chosenInGroup}|${seatLabel}|online`;
+                                const isHeldByOther = heldByOthersKeys.has(key);
+                                const isSelectedByMe =
+                                  selectedSlot?.timeSlot === chosenInGroup &&
+                                  selectedSlot?.seatLabel === seatLabel;
+                                const isHeldByMe = isSelectedByMe && holdSecondsLeft > 0;
+
+                                return (
+                                  <button
+                                    key={seatLabel}
+                                    type="button"
+                                    disabled={isHeldByOther || !center}
+                                    onClick={() => onSelectDesk(chosenInGroup, seatLabel)}
+                                    className={`min-h-[44px] px-2.5 rounded-xl text-xs font-extrabold transition-all active:scale-95 flex items-center justify-center ${
+                                      isHeldByOther
+                                        ? "bg-orange-100 text-orange-800 border border-orange-400 cursor-not-allowed"
+                                        : isHeldByMe
+                                        ? "bg-[#E8A317] text-[#0B2D55] border-2 border-[#1267C5] shadow-sm"
+                                        : isSelectedByMe
+                                        ? "bg-[#1267C5] text-white border-2 border-[#0B2D55]"
+                                        : "bg-white text-[#16A36A] border-2 border-[#16A36A] hover:bg-emerald-50"
+                                    }`}
+                                  >
+                                    {seatLabel}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Desktop (lg+): Original Multi-Desk Rows (Untouched) */}
-            <div className="hidden lg:block space-y-4 sm:max-h-[380px] sm:overflow-y-auto sm:pr-1">
-              {activeGroups.map((group) => (
-                <div key={group.period} className="space-y-2">
-                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                    {isTa ? `${group.period_ta} (${group.period})` : group.period}
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {group.slots.map((timeSlot) => {
-                      const passed = isSlotPassed(timeSlot);
-                      const openCountInSlot = passed
-                        ? 0
-                        : seatLabels.filter((s) => {
-                            const k = `${timeSlot}|${s}|online`;
-                            return !bookedKeys.has(k) && !heldByOthersKeys.has(k);
-                          }).length;
-
-                      return (
-                        <div
-                          key={timeSlot}
-                          className={`p-3 rounded-xl border space-y-2 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-2 transition-colors ${
-                            passed
-                              ? "bg-slate-100 border-slate-200 opacity-50"
-                              : "bg-slate-50/70 border-slate-200 hover:border-blue-300"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between sm:block">
-                            <span className="text-xs font-extrabold text-[#172B4D] whitespace-nowrap">
-                              {timeSlot}
-                            </span>
-                            <span className="sm:hidden text-[10px] font-bold text-slate-500">
-                              {passed
-                                ? isTa
-                                  ? "நேரம் முடிந்தது"
-                                  : "Closed"
-                                : `${openCountInSlot} ${isTa ? "காலி" : "free"}`}
-                            </span>
-                          </div>
-
-                          <div className="grid grid-cols-3 min-[360px]:grid-cols-4 sm:flex items-center gap-1.5 justify-end">
-                            {seatLabels.map((seatLabel) => {
-                              const key = `${timeSlot}|${seatLabel}|online`;
-                              const isBooked = bookedKeys.has(key);
-                              const isHeldByOther = heldByOthersKeys.has(key);
-                              const isSelectedByMe =
-                                selectedSlot?.timeSlot === timeSlot && selectedSlot?.seatLabel === seatLabel;
-                              const isHeldByMe = isSelectedByMe && holdSecondsLeft > 0;
-
-                              return (
-                                <button
-                                  key={seatLabel}
-                                  type="button"
-                                  disabled={passed || isBooked || isHeldByOther || !center}
-                                  onClick={() => onSelectDesk(timeSlot, seatLabel)}
-                                  className={`min-w-[44px] min-h-[44px] sm:min-h-[40px] px-2.5 rounded-lg text-xs font-extrabold transition-all active:scale-90 flex items-center justify-center ${
-                                    passed || isBooked
-                                      ? "bg-slate-200 text-slate-500 border border-slate-300 cursor-not-allowed line-through"
-                                      : isHeldByOther
-                                      ? "bg-orange-100 text-orange-800 border border-orange-400 cursor-not-allowed"
-                                      : isHeldByMe
-                                      ? "bg-[#E8A317] text-[#0B2D55] border-2 border-[#1267C5] ring-2 ring-[#1267C5]/30 shadow-sm"
-                                      : isSelectedByMe
-                                      ? "bg-[#1267C5] text-white border-2 border-[#0B2D55]"
-                                      : "bg-white text-[#16A36A] border-2 border-[#16A36A] hover:bg-emerald-50 shadow-2xs"
-                                  }`}
-                                >
-                                  {seatLabel}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
+
+                {/* Desktop (lg+): Multi-Desk Rows (booked/approved slots & desks hidden) */}
+                <div className="hidden lg:block space-y-4 lg:max-h-[380px] lg:overflow-y-auto lg:pr-1">
+                  {activeGroups.map((group) => (
+                    <div key={group.period} className="space-y-2">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                        {isTa ? `${group.period_ta} (${group.period})` : group.period}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {group.slots.map((timeSlot) => {
+                          const visibleDesks = seatLabels.filter(
+                            (s) => !bookedKeys.has(`${timeSlot}|${s}|online`)
+                          );
+                          const openCountInSlot = visibleDesks.filter(
+                            (s) => !heldByOthersKeys.has(`${timeSlot}|${s}|online`)
+                          ).length;
+
+                          return (
+                            <div
+                              key={timeSlot}
+                              className="p-3 rounded-xl border space-y-2 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-2 transition-colors bg-slate-50/70 border-slate-200 hover:border-blue-300"
+                            >
+                              <div className="flex items-center justify-between sm:block">
+                                <span className="text-xs font-extrabold text-[#172B4D] whitespace-nowrap">
+                                  {timeSlot}
+                                </span>
+                                <span className="sm:hidden text-[10px] font-bold text-slate-500">
+                                  {`${openCountInSlot} ${isTa ? "காலி" : "free"}`}
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-3 min-[360px]:grid-cols-4 sm:flex items-center gap-1.5 justify-end">
+                                {visibleDesks.map((seatLabel) => {
+                                  const key = `${timeSlot}|${seatLabel}|online`;
+                                  const isHeldByOther = heldByOthersKeys.has(key);
+                                  const isSelectedByMe =
+                                    selectedSlot?.timeSlot === timeSlot && selectedSlot?.seatLabel === seatLabel;
+                                  const isHeldByMe = isSelectedByMe && holdSecondsLeft > 0;
+
+                                  return (
+                                    <button
+                                      key={seatLabel}
+                                      type="button"
+                                      disabled={isHeldByOther || !center}
+                                      onClick={() => onSelectDesk(timeSlot, seatLabel)}
+                                      className={`min-w-[44px] min-h-[44px] sm:min-h-[40px] px-2.5 rounded-lg text-xs font-extrabold transition-all active:scale-90 flex items-center justify-center ${
+                                        isHeldByOther
+                                          ? "bg-orange-100 text-orange-800 border border-orange-400 cursor-not-allowed"
+                                          : isHeldByMe
+                                          ? "bg-[#E8A317] text-[#0B2D55] border-2 border-[#1267C5] ring-2 ring-[#1267C5]/30 shadow-sm"
+                                          : isSelectedByMe
+                                          ? "bg-[#1267C5] text-white border-2 border-[#0B2D55]"
+                                          : "bg-white text-[#16A36A] border-2 border-[#16A36A] hover:bg-emerald-50 shadow-2xs"
+                                      }`}
+                                    >
+                                      {seatLabel}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </>
       )}

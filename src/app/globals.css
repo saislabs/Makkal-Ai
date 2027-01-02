@@ -81,7 +81,7 @@ body {
   background: #94a3b8;
 }
 
-/* GPU-accelerated UI micro-animations */
+/* Subtle, standard web micro-transitions (no jumpy vertical slides) */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -94,18 +94,16 @@ body {
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes scaleIn {
   from {
     opacity: 0;
-    transform: scale(0.97);
+    transform: scale(0.985);
   }
   to {
     opacity: 1;
@@ -116,7 +114,7 @@ body {
 @keyframes slideDown {
   from {
     opacity: 0;
-    transform: translate3d(0, -6px, 0);
+    transform: translate3d(0, -4px, 0);
   }
   to {
     opacity: 1;
@@ -130,24 +128,24 @@ body {
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(0, -4px, 0);
+    transform: translate3d(0, -3px, 0);
   }
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeIn 0.15s ease-out both;
 }
 
 .animate-fade-up {
-  animation: fadeInUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeInUp 0.16s ease-out both;
 }
 
 .animate-scale-in {
-  animation: scaleIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: scaleIn 0.16s ease-out both;
 }
 
 .animate-slide-down {
-  animation: slideDown 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: slideDown 0.15s ease-out both;
 }
 
 .animate-float-gentle {
@@ -162,13 +160,10 @@ body {
 }
 
 .card-hover-shadow {
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.2s ease;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 .card-hover-shadow:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 24px -10px rgba(16, 42, 86, 0.12), 0 4px 6px -2px rgba(16, 42, 86, 0.05);
+  box-shadow: 0 10px 22px -10px rgba(16, 42, 86, 0.12), 0 4px 6px -2px rgba(16, 42, 86, 0.05);
 }
 
 @media (prefers-reduced-motion: reduce) {

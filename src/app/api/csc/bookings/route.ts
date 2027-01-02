@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAuthenticatedCscSession } from "@/lib/security/csc-auth";
 import { CscRepository } from "@/lib/repositories/cscRepository";
 import { cscWalkinBookingSchema } from "@/lib/validations/csc-schemas";
@@ -72,6 +73,9 @@ export async function POST(req: NextRequest) {
       bookingSource: "offline_walkin",
       autoApprove: true,
     });
+
+    revalidatePath("/book");
+    revalidatePath("/csc/dashboard");
 
     if (parsed.data.autoCheckIn) {
       const checkedIn = await CscRepository.updateBookingStatus(created.id, center.id, "check_in");

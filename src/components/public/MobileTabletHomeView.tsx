@@ -196,7 +196,7 @@ export const MobileTabletHomeView: React.FC<MobileTabletHomeViewProps> = ({
             </div>
             <div className="min-w-0">
               <div className="text-base sm:text-lg font-extrabold tracking-tight truncate">
-                {isTa ? "Ask Makkal AI" : "Ask Makkal AI"}
+                {isTa ? "கேளுங்கள் மக்கள் AI" : "Ask Makkal AI"}
               </div>
               <div className="text-xs sm:text-sm text-blue-100/90 leading-snug">
                 {isTa
@@ -235,7 +235,7 @@ export const MobileTabletHomeView: React.FC<MobileTabletHomeViewProps> = ({
                 <Link
                   key={cat.id}
                   href={href}
-                  className="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-2xs hover:border-[#0066CC] active:scale-[0.98] transition-all flex flex-col items-center text-center gap-2"
+                  className="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-2xs hover:border-[#0066CC] active:scale-[0.98] transition-colors flex flex-col items-center text-center gap-2"
                 >
                   <div
                     className={`w-11 h-11 rounded-xl ${visual.bg} flex items-center justify-center`}
@@ -285,7 +285,7 @@ export const MobileTabletHomeView: React.FC<MobileTabletHomeViewProps> = ({
                     setModalService(item);
                     setModalTab("eligibility");
                   }}
-                  className="snap-start min-w-[215px] max-w-[235px] shrink-0 text-left bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs hover:border-[#0066CC] active:scale-[0.98] transition-all flex flex-col justify-between gap-2.5"
+                  className="snap-start min-w-[215px] max-w-[235px] shrink-0 text-left bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs hover:border-[#0066CC] active:scale-[0.98] transition-colors flex flex-col justify-between gap-2.5"
                 >
                   <div className="space-y-1">
                     <span className="inline-block px-2 py-0.5 rounded-full bg-[#EAF3FF] text-[#00529B] text-[10px] font-extrabold">
@@ -363,7 +363,7 @@ export const MobileTabletHomeView: React.FC<MobileTabletHomeViewProps> = ({
               <Link
                 key={upd.id}
                 href={upd.actionUrl || "/daily-updates"}
-                className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs hover:border-[#0066CC] active:scale-[0.99] transition-all flex items-center justify-between gap-3"
+                className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs hover:border-[#0066CC] active:scale-[0.99] transition-colors flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-center shrink-0">

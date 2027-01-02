@@ -13,6 +13,7 @@ import {
 import { GovernmentService } from "@/types/service";
 import { SERVICES_DATA } from "@/lib/data/services";
 import { getNowIST } from "@/lib/utils/slot-timing";
+import { notifyAdminCatalogUpdated } from "@/lib/admin/broadcast-sync";
 import { CentreFinderStep } from "@/components/booking/CentreFinderStep";
 import { DateAndDeskStep } from "@/components/booking/DateAndDeskStep";
 import { CitizenDetailsStep } from "@/components/booking/CitizenDetailsStep";
@@ -139,6 +140,18 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
   const [errorMsg, setErrorMsg] = useState("");
   const [confirmedTicket, setConfirmedTicket] = useState<CscBooking | null>(null);
   const [notifications, setNotifications] = useState<InAppNotification[]>([]);
+  const widgetRef = React.useRef<HTMLDivElement>(null);
+  const prevStepRef = React.useRef<number>(wizardStep);
+
+  useEffect(() => {
+    if (prevStepRef.current !== wizardStep) {
+      prevStepRef.current = wizardStep;
+      if (typeof window !== "undefined" && widgetRef.current) {
+        const top = widgetRef.current.getBoundingClientRect().top + window.scrollY - 76;
+        window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      }
+    }
+  }, [wizardStep]);
 
   const pushNotification = React.useCallback(
     (n: Omit<InAppNotification, "id" | "createdAt">) => {
@@ -245,8 +258,7 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
     [centers, selectedCenterId]
   );
 
-  // Load 28-day backend calendar summary whenever selectedCenter changes
-  useEffect(() => {
+  const refreshCalendarSummary = React.useCallback(() => {
     if (!selectedCenterId) return;
     fetch(`/api/public/bookings?centerId=${encodeURIComponent(selectedCenterId)}&calendar=28`, {
       cache: "no-store",
@@ -272,45 +284,112 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
       .catch(() => {});
   }, [selectedCenterId]);
 
-  const refreshBookedSlots = React.useCallback(() => {
-    if (!selectedCenterId || !bookingDate) return;
-    setLoadingSlots(true);
-    const tokenParam = holdToken ? `&holdToken=${encodeURIComponent(holdToken)}` : "";
-    fetch(
-      `/api/public/bookings?centerId=${encodeURIComponent(selectedCenterId)}&date=${encodeURIComponent(
-        bookingDate
-      )}&mode=online${tokenParam}`,
-      { cache: "no-store" }
-    )
-      .then((r) => r.json())
-      .then((j) => {
-        if (j?.success && j.data) {
-          const srvNow = typeof j.data.serverNow === "number" ? j.data.serverNow : Date.now();
-          setServerOffsetMs(srvNow - Date.now());
-          if (Array.isArray(j.data.bookedKeys)) setBookedKeys(new Set(j.data.bookedKeys));
-          if (Array.isArray(j.data.heldByOthersKeys)) {
-            setHeldByOthersKeys(new Set(j.data.heldByOthersKeys));
+  // Load 28-day backend calendar summary whenever selectedCenter changes
+  useEffect(() => {
+    refreshCalendarSummary();
+  }, [refreshCalendarSummary]);
+
+  const refreshBookedSlots = React.useCallback(
+    (silent = false) => {
+      if (!selectedCenterId || !bookingDate) return;
+      if (!silent) setLoadingSlots(true);
+      const tokenParam = holdToken ? `&holdToken=${encodeURIComponent(holdToken)}` : "";
+      fetch(
+        `/api/public/bookings?centerId=${encodeURIComponent(selectedCenterId)}&date=${encodeURIComponent(
+          bookingDate
+        )}&mode=online${tokenParam}`,
+        { cache: "no-store" }
+      )
+        .then((r) => r.json())
+        .then((j) => {
+          if (j?.success && j.data) {
+            const srvNow = typeof j.data.serverNow === "number" ? j.data.serverNow : Date.now();
+            setServerOffsetMs(srvNow - Date.now());
+            if (Array.isArray(j.data.bookedKeys)) {
+              const nextBooked = new Set<string>(j.data.bookedKeys);
+              setBookedKeys(nextBooked);
+              setSelectedSlot((prev) => {
+                if (prev && nextBooked.has(`${prev.timeSlot}|${prev.seatLabel}|online`)) {
+                  setHoldExpiresAt(null);
+                  setHoldSecondsLeft(0);
+                  return null;
+                }
+                return prev;
+              });
+            }
+            if (Array.isArray(j.data.heldByOthersKeys)) {
+              setHeldByOthersKeys(new Set(j.data.heldByOthersKeys));
+            }
+            if (j.data.myHold && j.data.myHold.expiresAt > srvNow) {
+              setSelectedSlot({
+                timeSlot: j.data.myHold.timeSlot,
+                seatLabel: j.data.myHold.seatLabel,
+              });
+              setHoldExpiresAt(j.data.myHold.expiresAt);
+            }
           }
-          if (j.data.myHold && j.data.myHold.expiresAt > srvNow) {
-            setSelectedSlot({
-              timeSlot: j.data.myHold.timeSlot,
-              seatLabel: j.data.myHold.seatLabel,
-            });
-            setHoldExpiresAt(j.data.myHold.expiresAt);
-          }
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoadingSlots(false));
-  }, [selectedCenterId, bookingDate, holdToken]);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!silent) setLoadingSlots(false);
+        });
+    },
+    [selectedCenterId, bookingDate, holdToken]
+  );
 
   useEffect(() => {
     setSelectedSlot(null);
     setHoldExpiresAt(null);
     setHoldSecondsLeft(0);
     notifiedExpiringRef.current = false;
-    refreshBookedSlots();
+    refreshBookedSlots(false);
   }, [refreshBookedSlots]);
+
+  // Real-time cross-tab & cross-device sync so approved/walk-in booked slots vanish immediately
+  useEffect(() => {
+    if (!selectedCenterId || confirmedTicket) return;
+
+    const triggerSilentSync = () => {
+      refreshBookedSlots(true);
+      refreshCalendarSummary();
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") triggerSilentSync();
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "makkal_admin_last_sync") triggerSilentSync();
+    };
+    const onCustomSync = () => triggerSilentSync();
+
+    window.addEventListener("focus", triggerSilentSync);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("makkal:catalog-updated", onCustomSync);
+
+    let bc: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        bc = new BroadcastChannel("makkal-admin-sync");
+        bc.onmessage = () => triggerSilentSync();
+      } catch {}
+    }
+
+    const pollId = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        triggerSilentSync();
+      }
+    }, 20_000);
+
+    return () => {
+      window.removeEventListener("focus", triggerSilentSync);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("makkal:catalog-updated", onCustomSync);
+      bc?.close();
+      clearInterval(pollId);
+    };
+  }, [selectedCenterId, confirmedTicket, refreshBookedSlots, refreshCalendarSummary]);
 
   // Server-authoritative 1-second hold countdown
   useEffect(() => {
@@ -528,7 +607,9 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
         localStorage.setItem(key, JSON.stringify(merged));
       } catch {}
 
-      refreshBookedSlots();
+      refreshBookedSlots(true);
+      refreshCalendarSummary();
+      notifyAdminCatalogUpdated("bookings");
       onBookingCreated?.(json.data);
     } catch {
       setErrorMsg("Network error while confirming appointment. Please try again.");
@@ -589,7 +670,7 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
   const activeStepPct = Math.round((activeStepMeta.num / progressSteps.length) * 100);
 
   return (
-    <div className={`space-y-4 ${compact ? "pb-2" : "pb-24 lg:pb-0"}`}>
+    <div ref={widgetRef} className={`space-y-4 ${compact ? "pb-2" : "pb-24 lg:pb-0"}`}>
       {/* In-App Booking Notifications */}
       <BookingNotificationBar
         notifications={notifications}
@@ -598,7 +679,8 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
         onClearAll={() => setNotifications([])}
       />
 
-      {/* Responsive Progress Indicator — App Numbered Stepper on Mobile & Tablet (< lg), Full Track on Desktop (lg+) */}
+      {/* Responsive Progress Indicator — Hidden when 0 CSC centres exist yet */}
+      {!(wizardStep === 2 && !loadingCenters && centers.length === 0) && (
       <nav
         aria-label="Booking progress"
         className="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-4"
@@ -719,6 +801,7 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
           })}
         </div>
       </nav>
+      )}
 
       {/* Main 2-Column Desktop / Single-Column Mobile Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -728,7 +811,7 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#1267C5]">
-                  MAKKAL AI SMART BOOKING
+                  {isTa ? "மக்கள் AI ஸ்மார்ட் முன்பதிவு" : "MAKKAL AI SMART BOOKING"}
                 </div>
                 <h2 className="text-base font-extrabold text-[#0B2D55]">
                   {isTa ? "உங்கள் முன்பதிவு சுருக்கம்" : "Appointment Summary"}
@@ -842,7 +925,7 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
         <div
           className={`${
             compact ? "lg:col-span-12" : "lg:col-span-8"
-          } bg-[#F3F6FA] rounded-3xl border border-slate-200 p-4 sm:p-6 space-y-4`}
+          } bg-transparent border-0 p-0 lg:bg-[#F3F6FA] lg:rounded-3xl lg:border lg:border-slate-200 lg:p-6 space-y-4`}
         >
           {errorMsg && (
             <div
@@ -991,8 +1074,8 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
         </div>
       </div>
 
-      {/* Mobile & Tablet (< lg) Sticky Bottom Continue Bar (standalone /book page only) */}
-      {!compact && (
+      {/* Mobile & Tablet (< lg) Sticky Bottom Continue Bar (standalone /book page only when active centres exist) */}
+      {!compact && (wizardStep !== 2 || centers.length > 0) && (
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shadow-[0_-6px_24px_rgba(11,45,85,0.12)]">
           <div className="min-w-0 text-xs">
             <div className="font-extrabold text-[#0B2D55] truncate">
@@ -1007,7 +1090,9 @@ export const CscSlotBookingWidget: React.FC<CscSlotBookingWidgetProps> = ({
             {holdSecondsLeft > 0 ? (
               <div className="text-[11px] font-bold text-[#E8A317] flex items-center gap-1 tabular-nums">
                 <Clock className="w-3 h-3" />
-                <span>Hold {formatSec(holdSecondsLeft)}</span>
+                <span>
+                  {isTa ? `பூட்டல்: ${formatSec(holdSecondsLeft)}` : `Hold ${formatSec(holdSecondsLeft)}`}
+                </span>
               </div>
             ) : (
               <div className="text-[11px] text-slate-500 truncate">

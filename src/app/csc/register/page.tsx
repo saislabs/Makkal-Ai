@@ -300,7 +300,7 @@ export default function CscRegisterPage() {
               ) : (
                 <>
                   <div className="w-16 h-16 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto border-2 border-amber-300">
-                    <Clock className="w-9 h-9 animate-pulse" />
+                    <Clock className="w-9 h-9" />
                   </div>
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold">
                     <Lock className="w-3.5 h-3.5" />

@@ -113,7 +113,7 @@ function DailyUpdatesInner({ initialUpdates }: { initialUpdates?: DailyUpdateRec
     <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
       <Header />
 
-      <section className="bg-gradient-to-r from-[#07152D] via-[#102A56] to-[#0066CC] text-white py-10">
+      <section className="bg-gradient-to-r from-[#07152D] via-[#102A56] to-[#0066CC] text-white py-6 sm:py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/30 text-amber-300 text-xs font-bold uppercase tracking-wider">
@@ -228,7 +228,7 @@ function DailyUpdatesInner({ initialUpdates }: { initialUpdates?: DailyUpdateRec
                 return (
                   <article
                     key={item.id}
-                    className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4 hover:border-blue-300 transition-all"
+                    className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4 hover:border-blue-300 transition-colors"
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">

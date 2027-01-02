@@ -232,11 +232,11 @@ export const BookingReviewStep: React.FC<BookingReviewStepProps> = ({
         </span>
       </label>
 
-      <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200">
+      <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-200">
         <button
           type="button"
           onClick={onBack}
-          className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"
+          className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 text-center"
         >
           ← {isTa ? "விவரத்திற்குத் திரும்பு" : "Back to Citizen Details"}
         </button>
@@ -245,7 +245,7 @@ export const BookingReviewStep: React.FC<BookingReviewStepProps> = ({
           type="button"
           disabled={submitting || !explicitConfirm}
           onClick={onConfirmBooking}
-          className="px-6 py-3 rounded-xl bg-[#16A36A] hover:bg-emerald-700 disabled:opacity-50 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-md transition-colors"
+          className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-xl bg-[#16A36A] hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-md transition-all"
         >
           <CheckCircle2 className="w-4 h-4" />
           <span>

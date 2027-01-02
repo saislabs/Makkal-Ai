@@ -31,6 +31,8 @@ import {
   Clock,
   MapPin,
   Landmark,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 
 interface ServicesDirectoryClientProps {
@@ -63,6 +65,7 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
   const [modalTab, setModalTab] = useState<ServiceModalTab>("eligibility");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const itemsPerPage = 12;
 
   const toggleGroupCollapse = (groupId: string) => {
@@ -318,17 +321,63 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
     return filteredServices.slice(start, start + itemsPerPage);
   }, [filteredServices, currentPage, itemsPerPage]);
 
+  const activeExtraFiltersCount =
+    (selectedDept !== "all" ? 1 : 0) + (feeFilter !== "all" ? 1 : 0);
+
   return (
-    <div className="flex flex-col min-h-screen bg-[#F8FAFC]">
+    <div className="flex flex-col min-h-screen bg-[#F4F8FD] lg:bg-[#F8FAFC]">
       <Header />
 
-      {/* UMANG-Style Clean Civic Overview Header */}
-      <section className="bg-gradient-to-b from-[#EDF5FF] to-white border-b border-slate-200/80 py-5 sm:py-9">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-white border border-blue-200/80 shadow-xs p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
-            <div className="flex flex-col sm:flex-row items-start gap-3 sm:gap-4 min-w-0 max-w-3xl">
-              <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-[#EAF3FF] border border-blue-200 flex items-center justify-center shrink-0">
-                <Landmark className="w-5 h-5 sm:w-7 sm:h-7 text-[#00529B]" />
+      {/* Mobile & Tablet (< lg): Compact Curved App Banner (Service cards appear immediately below) */}
+      <section className="lg:hidden bg-gradient-to-br from-[#0B2D55] via-[#00529B] to-[#0077E6] text-white px-4 sm:px-6 pt-4 pb-5 rounded-b-[24px] shadow-md">
+        <div className="max-w-3xl mx-auto space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                <Landmark className="w-4 h-4 text-[#FFB800]" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-xl font-extrabold tracking-tight truncate">
+                  {language === "ta" ? "தமிழ்நாடு அரசு சேவைகள்" : "Tamil Nadu Services"}
+                </h1>
+                <p className="text-[11px] sm:text-xs text-blue-100/90 truncate">
+                  {language === "ta"
+                    ? "தகுதி சரிபார்ப்பு, ஆவணங்கள் & CSC ஸ்லாட் முன்பதிவு"
+                    : "Eligibility polls, checklists & nearby CSC slots"}
+                </p>
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-extrabold shrink-0 tabular-nums">
+              {filteredServices.length}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              href="/documents"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <FileCheck2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+              <span className="truncate">{language === "ta" ? "ஆவணப் பட்டியல்" : "Documents Guide"}</span>
+            </Link>
+            <Link
+              href="/book"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FFB800] hover:bg-amber-300 text-[#07152D] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+            >
+              <CalendarCheck2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{language === "ta" ? "CSC முன்பதிவு" : "Book CSC Slot"}</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Desktop / Laptop (lg+): UMANG-Style Civic Overview Header (Untouched) */}
+      <section className="hidden lg:block bg-gradient-to-b from-[#EDF5FF] to-white border-b border-slate-200/80 py-9">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl bg-white border border-blue-200/80 shadow-xs p-6 flex flex-row items-center justify-between gap-5">
+            <div className="flex items-start gap-4 min-w-0 max-w-3xl">
+              <div className="w-14 h-14 rounded-2xl bg-[#EAF3FF] border border-blue-200 flex items-center justify-center shrink-0">
+                <Landmark className="w-7 h-7 text-[#00529B]" />
               </div>
               <div className="space-y-1.5 min-w-0">
                 <nav aria-label="Breadcrumb" className="text-[11px] font-bold text-[#00529B] uppercase tracking-wider flex items-center gap-1.5">
@@ -340,10 +389,10 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                     {language === "ta" ? "அரசு சேவைகள்" : "Government Services"}
                   </span>
                 </nav>
-                <h1 className="text-xl sm:text-3xl font-extrabold text-[#0B2D55] tracking-tight break-words leading-snug">
+                <h1 className="text-3xl font-extrabold text-[#0B2D55] tracking-tight break-words leading-snug">
                   {language === "ta" ? "தமிழ்நாடு அரசு சேவைகள் வழிகாட்டி" : "Tamil Nadu Government Services Directory"}
                 </h1>
-                <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
+                <p className="text-slate-600 text-sm leading-relaxed">
                   {language === "ta"
                     ? "வருவாய்த் துறை, சமூக நலம், விவசாயம், கல்வி மற்றும் அடையாள அட்டைகளுக்கான அதிகாரப்பூர்வ வழிமுறைகள், தேவையான ஆவணங்கள் மற்றும் CSC ஸ்லாட் முன்பதிவு."
                     : "Verified eligibility rules, required documents checklists, step-by-step guides, and 5-minute held nearby CSC slot booking."}
@@ -361,19 +410,19 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap gap-2.5 shrink-0">
+            <div className="flex flex-wrap gap-2.5 shrink-0">
               <Link
                 href="/documents"
-                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0B2D55] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                className="min-h-[40px] px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0B2D55] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
               >
-                <FileCheck2 className="w-4 h-4 text-[#00529B] shrink-0" />
+                <FileCheck2 className="w-4 h-4 text-[#00529B]" />
                 <span>{language === "ta" ? "ஆவணப் பட்டியல்கள்" : "Documents Guide"}</span>
               </Link>
               <Link
                 href="/book"
-                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#00529B] hover:bg-[#0B2D55] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+                className="min-h-[40px] px-4 py-2 rounded-lg bg-[#00529B] hover:bg-[#0B2D55] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition-colors"
               >
-                <CalendarCheck2 className="w-4 h-4 text-[#FFB800] shrink-0" />
+                <CalendarCheck2 className="w-4 h-4 text-[#FFB800]" />
                 <span>{language === "ta" ? "CSC ஸ்லாட் முன்பதிவு" : "Book CSC Slot"}</span>
               </Link>
             </div>
@@ -381,12 +430,140 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
         </div>
       </section>
 
-      <main id="main-content" className="flex-1 py-6 sm:py-10 min-w-0">
+      <main id="main-content" className="flex-1 py-4 sm:py-6 lg:py-10 min-w-0">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
 
-          <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-sm mb-6 sm:mb-8 space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-center">
-              <div className="md:col-span-5 relative min-w-0">
+          {/* Mobile & Tablet (< lg): Compact Search + Filter Drawer Toggle + Category Strip */}
+          <div className="lg:hidden bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-2xs mb-4 sm:mb-6 space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <input
+                  type="text"
+                  aria-label={language === "ta" ? "அரசு சேவைகளைத் தேடுக" : "Search government services"}
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  placeholder={
+                    language === "ta"
+                      ? "சேவை / சான்றிதழ் தேடுக..."
+                      : "Search service or certificate..."
+                  }
+                  className="w-full h-11 pl-10 pr-8 rounded-xl border border-slate-300 text-sm text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0066CC]/30 focus:border-[#0066CC]"
+                />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setSearchTerm("");
+                      setCurrentPage(1);
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((v) => !v)}
+                aria-expanded={mobileFiltersOpen}
+                className={`h-11 px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+                  mobileFiltersOpen || activeExtraFiltersCount > 0
+                    ? "bg-[#EAF3FF] border-[#1267C5] text-[#0B2D55]"
+                    : "bg-slate-50 border-slate-300 text-slate-700"
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4 text-[#0066CC]" />
+                <span>{language === "ta" ? "வடிகட்டி" : "Filter"}</span>
+                {activeExtraFiltersCount > 0 && (
+                  <span className="w-4 h-4 rounded-full bg-[#0066CC] text-white text-[10px] font-extrabold flex items-center justify-center">
+                    {activeExtraFiltersCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {mobileFiltersOpen && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 animate-slide-down">
+                <select
+                  aria-label={language === "ta" ? "துறை வடிகட்டி" : "Filter by department"}
+                  value={selectedDept}
+                  onChange={(e) => {
+                    setSelectedDept(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="w-full h-11 px-3 rounded-xl border border-slate-300 text-xs sm:text-sm text-[#172B4D] bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-[#0066CC]/25"
+                >
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {language === "ta" ? d.label_ta : d.label_en}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label={language === "ta" ? "கட்டண வடிகட்டி" : "Filter by fee"}
+                  value={feeFilter}
+                  onChange={(e) => {
+                    setFeeFilter(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="w-full h-11 px-3 rounded-xl border border-slate-300 text-xs sm:text-sm text-[#172B4D] bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-[#0066CC]/25"
+                >
+                  <option value="all">{language === "ta" ? "அனைத்து கட்டணங்களும்" : "All Fees"}</option>
+                  <option value="free">{language === "ta" ? "இலவச சேவைகள் (₹0)" : "Free Services"}</option>
+                  <option value="paid">{language === "ta" ? "அரசு கட்டண சேவைகள்" : "Government Fee"}</option>
+                </select>
+              </div>
+            )}
+
+            {/* Category Navigation Bar (< lg) */}
+            <nav
+              aria-label={language === "ta" ? "சேவை பிரிவுகள் பட்டியல்" : "Browse by Category"}
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-smooth snap-x pt-1 pb-0.5"
+            >
+              {categories.map((c) => {
+                const isActive = selectedCategory === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => {
+                      setSelectedCategory(c.id);
+                      setCurrentPage(1);
+                    }}
+                    className={`snap-start min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border transition-all active:scale-95 inline-flex items-center gap-1.5 shrink-0 ${
+                      isActive
+                        ? "bg-[#0B2D55] text-white border-[#0B2D55] shadow-2xs"
+                        : "bg-slate-50 text-slate-700 border-slate-200 hover:border-[#1267C5]"
+                    }`}
+                  >
+                    <span>
+                      {c.num ? `${c.num}. ` : ""}
+                      {language === "ta" ? c.label_ta : c.label_en}
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        isActive ? "bg-white/20 text-white" : "bg-slate-200/80 text-slate-700"
+                      }`}
+                    >
+                      {c.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Desktop (lg+): Full 12-Col Filter Bar (Untouched) */}
+          <div className="hidden lg:block bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-8 space-y-3">
+            <div className="grid grid-cols-12 gap-4 items-center">
+              <div className="col-span-5 relative min-w-0">
                 <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <input
                   type="text"
@@ -398,10 +575,10 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                   }}
                   placeholder={
                     language === "ta"
-                      ? "சேவை அல்லது சான்றிதழ் தேடுக..."
-                      : "Search service, certificate, or department..."
+                      ? "சேவை அல்லது சான்றிதழின் பெயரைத் தேடுக..."
+                      : "Search by service name, certificate, or department..."
                   }
-                  className="w-full min-h-[48px] sm:min-h-[50px] pl-11 pr-4 rounded-xl border border-slate-300 text-sm sm:text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[#0066CC]/15 focus:border-[#0066CC]"
+                  className="w-full min-h-[50px] pl-11 pr-4 rounded-xl border border-slate-300 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[#0066CC]/15 focus:border-[#0066CC]"
                 />
               </div>
 
@@ -688,6 +865,7 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                               service={service}
                               language={language}
                               viewMode={viewMode}
+                              className="w-full"
                               onQuickAction={(srv, tab) => {
                                 setModalService(srv);
                                 setModalTab(tab);
@@ -726,6 +904,7 @@ function ServicesDirectoryContent({ initialServices, initialCategories }: Servic
                     service={service}
                     language={language}
                     viewMode={viewMode}
+                    className="w-full"
                     onQuickAction={(srv, tab) => {
                       setModalService(srv);
                       setModalTab(tab);

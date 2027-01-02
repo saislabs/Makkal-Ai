@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Clock,
   Columns,
+  Loader2,
   LocateFixed,
   Map as MapIcon,
   MapPin,
@@ -245,6 +246,63 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
     };
   }, [compareCenters]);
 
+  if (loading) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 text-center space-y-3 shadow-2xs">
+        <Loader2 className="w-7 h-7 text-[#0066CC] animate-spin mx-auto" />
+        <div className="text-sm font-extrabold text-[#0B2D55]">
+          {isTa
+            ? "அருகிலுள்ள அங்கீகரிக்கப்பட்ட CSC மையங்களைத் தேடுகிறது..."
+            : "Finding verified CSC centres near you..."}
+        </div>
+        <p className="text-xs text-slate-500">
+          {isTa
+            ? "சிறிது நேரம் காத்திருக்கவும்"
+            : "Checking live centre availability & open desks"}
+        </p>
+      </div>
+    );
+  }
+
+  if (centers.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center space-y-3.5 shadow-2xs">
+        <div className="w-12 h-12 rounded-2xl bg-[#EAF3FF] border border-blue-200 flex items-center justify-center mx-auto">
+          <Building2 className="w-6 h-6 text-[#0066CC]" />
+        </div>
+        <div className="space-y-1">
+          <div className="text-sm sm:text-base font-extrabold text-[#0B2D55]">
+            {isTa
+              ? "அங்கீகரிக்கப்பட்ட CSC மையங்கள் இன்னும் இணைக்கப்படவில்லை"
+              : "No Approved CSC Centres Listed Yet"}
+          </div>
+          <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+            {isTa
+              ? "உங்கள் பகுதி CSC மைய உரிமையாளர் MAKKAL AI தளத்தில் பதிவு செய்து Admin அங்கீகாரம் பெற்றவுடன் நேரடி ஸ்லாட் முன்பதிவு உடனே தொடங்கும்."
+              : "Real CSC partner centres appear here as soon as they register and receive Admin approval."}
+          </p>
+        </div>
+        <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"
+            >
+              ← {isTa ? "பின்செல்" : "Go Back"}
+            </button>
+          )}
+          <Link
+            href="/csc/register"
+            className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0066CC] hover:bg-[#0B2D55] text-white text-xs sm:text-sm font-extrabold shadow-xs transition-colors"
+          >
+            <span>{isTa ? "CSC மையத்தைப் பதிவு செய்யவும் →" : "Register Your CSC Centre →"}</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Search + Controls Row */}
@@ -256,7 +314,7 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
-              isTa ? "பகுதி, பின்கோடு, CSC பெயர் தேடு..." : "Search by area, pincode, or CSC name..."
+              isTa ? "பகுதி, பின்கோடு அல்லது CSC பெயர்..." : "Search area, pincode, or CSC name..."
             }
             className="w-full min-h-[48px] sm:min-h-[50px] pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm sm:text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
           />
@@ -631,7 +689,7 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
           </div>
         </div>
       ) : (
-        <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+        <div className="space-y-3 lg:max-h-[420px] lg:overflow-y-auto lg:pr-1">
           {enrichedAndFiltered.map((center) => {
             const isSelected = center.id === selectedCenterId;
             const isCompared = compareIds.includes(center.id);
@@ -640,20 +698,20 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
             return (
               <div
                 key={center.id}
-                className={`p-4 rounded-2xl border transition-all ${
+                className={`p-3.5 sm:p-4 rounded-2xl border transition-colors ${
                   isSelected
                     ? "border-[#1267C5] bg-[#EAF3FF]/60 ring-2 ring-[#1267C5]/20 shadow-sm"
                     : "border-slate-200 bg-white hover:border-[#008CFF]"
                 }`}
               >
-                <div className="flex items-start gap-3.5">
+                <div className="flex items-start gap-3">
                   <Image
                     src={center.photoUrl || "/assets/icon-192x192.png"}
                     alt={center.centerName}
-                    width={56}
-                    height={56}
+                    width={52}
+                    height={52}
                     unoptimized
-                    className="w-14 h-14 rounded-2xl object-cover border border-slate-200 bg-slate-100 shrink-0"
+                    className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border border-slate-200 bg-slate-100 shrink-0"
                   />
 
                   <div className="flex-1 min-w-0 space-y-1.5">
@@ -735,12 +793,12 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                         <button
                           type="button"
                           disabled={!isCompared && compareIds.length >= 3}
                           onClick={() => toggleCompare(center.id)}
-                          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
+                          className={`min-h-[38px] px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-colors ${
                             isCompared
                               ? "bg-[#0066CC] text-white border-[#0066CC]"
                               : compareIds.length >= 3
@@ -763,20 +821,20 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectCenter(center.id)}
-                          className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors inline-flex items-center gap-1 ${
+                          className={`flex-1 sm:flex-initial min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-extrabold transition-all active:scale-[0.98] inline-flex items-center justify-center gap-1 ${
                             isSelected
                               ? "bg-[#1267C5] text-white"
-                              : "bg-[#0B2D55] hover:bg-[#1267C5] text-white"
+                              : "bg-[#0066CC] hover:bg-[#0B2D55] text-white shadow-2xs"
                           }`}
                         >
                           {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
                           <span>
                             {isSelected
                               ? isTa
-                                ? "தொடர்க (தேர்ந்தெடுக்கப்பட்டது) →"
-                                : "Selected • Continue →"
+                                ? "தொடர்க →"
+                                : "Continue →"
                               : isTa
-                              ? "மையத்தைத் தேர்வு செய் →"
+                              ? "தேர்வு செய்க →"
                               : "Select Centre →"}
                           </span>
                         </button>
@@ -790,8 +848,8 @@ export const CentreFinderStep: React.FC<CentreFinderStepProps> = ({
         </div>
       )}
 
-      {/* Navigation Buttons */}
-      <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-200">
+      {/* Navigation Buttons (Desktop lg+ or when Back is provided) */}
+      <div className={`${onBack ? "flex" : "hidden lg:flex"} items-center justify-between gap-3 pt-2 border-t border-slate-200`}>
         {onBack ? (
           <button
             type="button"

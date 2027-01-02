@@ -167,8 +167,8 @@ export function SchemeDetailClient({ slug, initialScheme }: SchemeDetailClientPr
               <ShieldCheck className="w-4 h-4 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
               <span>
                 {language === "ta"
-                  ? "சுயாதீன தகவல் தளம்: MAKKAL AI அரசு இணையதளம் அல்ல. கீழே 1) தகுதி விதிகள் → 2) தகுதி Poll → 3) ஆவணங்கள் Poll → 4) CSC ஸ்லாட் முன்பதிவு வழியாகத் தொடரவும்."
-                  : "Independent Guidance: Follow the 4-step workflow below — 1) Eligibility Criteria → 2) Eligibility Poll → 3) Documents Poll → 4) Free CSC Slot Booking."}
+                  ? "சுயாதீன தகவல் தளம்: MAKKAL AI அரசு இணையதளம் அல்ல. கீழே 1) தகுதி விதிகள் → 2) தகுதிச் சோதனை → 3) ஆவணச் சரிபார்ப்பு → 4) இலவச CSC ஸ்லாட் முன்பதிவு வழியாகத் தொடரவும்."
+                  : "Independent Guidance: Follow the 4-step workflow below — 1) Eligibility Criteria → 2) Eligibility Poll → 3) Documents Check → 4) Free CSC Slot Booking."}
               </span>
             </div>
 

@@ -147,7 +147,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
           <div className="flex items-center gap-1.5">
             {isComingSoon ? (
               <Badge variant="warning" className="text-[10px] border border-amber-300/80">
-                {language === "ta" ? "விரைவில் (Coming Soon)" : "Coming Soon"}
+                {language === "ta" ? "விரைவில்" : "Coming Soon"}
               </Badge>
             ) : service.service_type === "scheme" ? (
               <span className="px-2 py-0.5 rounded bg-[#D97706] text-white text-[10px] font-extrabold uppercase">
@@ -207,7 +207,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
           >
             <span>
               {language === "ta"
-                ? "தகுதி சரிபார்த்து Book செய்க →"
+                ? "தகுதி பார்த்து முன்பதிவு செய்க →"
                 : "Check Eligibility & Book CSC →"}
             </span>
           </Link>

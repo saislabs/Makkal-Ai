@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { GovernmentScheme, GovernmentService } from "@/types/service";
 import { schemeToGovernmentService } from "@/lib/services/scheme-adapter";
 import { CscSlotBookingWidget } from "@/components/shared/CscSlotBookingWidget";
@@ -44,6 +44,15 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
   const [stage, setStage] = useState<1 | 2 | 3 | 4>(1);
   const [eligAnswers, setEligAnswers] = useState<Record<number, PollAnswer>>({});
   const [docAnswers, setDocAnswers] = useState<Record<string, PollAnswer>>({});
+  const sectionRef = useRef<HTMLElement>(null);
+
+  const goToStage = (nextStage: 1 | 2 | 3 | 4) => {
+    setStage(nextStage);
+    if (typeof window !== "undefined" && sectionRef.current) {
+      const top = sectionRef.current.getBoundingClientRect().top + window.scrollY - 76;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    }
+  };
 
   const targetService = useMemo(
     () => service || (scheme ? schemeToGovernmentService(scheme) : null),
@@ -80,8 +89,8 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
 
   const stages = [
     { id: 1 as const, num: 1, en: "Eligibility Info", ta: "தகுதி விதிகள்" },
-    { id: 2 as const, num: 2, en: "Eligibility Poll", ta: "தகுதி Poll" },
-    { id: 3 as const, num: 3, en: "Documents Poll", ta: "ஆவணங்கள் Poll" },
+    { id: 2 as const, num: 2, en: "Eligibility Poll", ta: "தகுதிச் சோதனை" },
+    { id: 3 as const, num: 3, en: "Documents Check", ta: "ஆவணச் சரிபார்ப்பு" },
     { id: 4 as const, num: 4, en: "CSC Slot Booking", ta: "CSC முன்பதிவு" },
   ];
 
@@ -91,6 +100,7 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
 
   return (
     <section
+      ref={sectionRef}
       id={isServiceMode ? "service-workflow" : "scheme-workflow"}
       aria-label={
         isTa
@@ -132,7 +142,7 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
               <button
                 key={st.id}
                 type="button"
-                onClick={() => setStage(st.id)}
+                onClick={() => goToStage(st.id)}
                 className={`min-h-[44px] p-2.5 rounded-xl text-left text-xs font-bold transition-all active:scale-95 border flex items-center gap-2 ${
                   active
                     ? "bg-white text-[#0B2D55] border-white shadow-md"
@@ -239,13 +249,13 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
             <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => setStage(2)}
+                onClick={() => goToStage(2)}
                 className="w-full sm:w-auto min-h-[46px] px-6 py-3 rounded-xl bg-[#0B2D55] hover:bg-[#1267C5] active:scale-[0.98] text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-md transition-all"
               >
                 <ShieldCheck className="w-4 h-4 text-[#FFB800]" />
                 <span>
                   {isTa
-                    ? "அடுத்து: தகுதி Poll சோதனை தொடங்கு →"
+                    ? "அடுத்து: தகுதிச் சோதனை தொடங்கு →"
                     : "Next: Check Eligibility via Poll →"}
                 </span>
               </button>
@@ -261,7 +271,7 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
                 <div>
                   <h3 className="text-sm sm:text-base font-extrabold text-[#0B2D55]">
                     {isTa
-                      ? "உங்கள் தகுதியை Poll மூலம் சரிபார்க்கவும் (ஆம் / இல்லை)"
+                      ? "உங்கள் தகுதியைச் சரிபார்க்கவும் (ஆம் / இல்லை)"
                       : "Eligibility Self-Check Poll (Tick Yes or No)"}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -277,7 +287,7 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
                   return (
                     <div
                       key={idx}
-                      className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
+                      className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
                         ans === "yes"
                           ? "bg-emerald-50/70 border-emerald-300"
                           : ans === "no"
@@ -285,34 +295,39 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
                           : "bg-[#F8FAFC] border-slate-200"
                       }`}
                     >
-                      <span className="text-xs sm:text-sm font-semibold text-[#172B4D] leading-relaxed">
-                        {idx + 1}. {rule}
-                      </span>
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <span className="w-6 h-6 rounded-full bg-[#0B2D55] text-[#FFB800] text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                          {idx + 1}
+                        </span>
+                        <span className="text-xs sm:text-sm font-semibold text-[#172B4D] leading-relaxed">
+                          {rule}
+                        </span>
+                      </div>
 
                       <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0 w-full sm:w-auto">
                         <button
                           type="button"
                           onClick={() => setEligAnswers((p) => ({ ...p, [idx]: "yes" }))}
-                          className={`min-h-[40px] sm:min-h-[36px] px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border transition-all active:scale-95 ${
+                          className={`min-h-[42px] sm:min-h-[36px] px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border whitespace-nowrap transition-colors ${
                             ans === "yes"
                               ? "bg-[#16A36A] text-white border-[#16A36A]"
                               : "bg-white text-slate-700 border-slate-300 hover:border-emerald-400"
                           }`}
                         >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>{isTa ? "ஆம் (Yes)" : "Yes"}</span>
+                          <Check className="w-3.5 h-3.5 shrink-0" />
+                          <span>{isTa ? "ஆம்" : "Yes"}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setEligAnswers((p) => ({ ...p, [idx]: "no" }))}
-                          className={`min-h-[40px] sm:min-h-[36px] px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border transition-all active:scale-95 ${
+                          className={`min-h-[42px] sm:min-h-[36px] px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border whitespace-nowrap transition-colors ${
                             ans === "no"
                               ? "bg-rose-600 text-white border-rose-600"
                               : "bg-white text-slate-700 border-slate-300 hover:border-rose-400"
                           }`}
                         >
-                          <X className="w-3.5 h-3.5" />
-                          <span>{isTa ? "இல்லை (No)" : "No"}</span>
+                          <X className="w-3.5 h-3.5 shrink-0" />
+                          <span>{isTa ? "இல்லை" : "No"}</span>
                         </button>
                       </div>
                     </div>
@@ -335,7 +350,7 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => setStage(1)}
+                onClick={() => goToStage(1)}
                 className="min-h-[42px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
@@ -344,12 +359,12 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
 
               <button
                 type="button"
-                onClick={() => setStage(3)}
+                onClick={() => goToStage(3)}
                 className="flex-1 sm:flex-initial min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0B2D55] hover:bg-[#1267C5] active:scale-[0.98] text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-sm transition-all"
               >
                 <FileCheck2 className="w-4 h-4 text-[#FFB800]" />
                 <span>
-                  {isTa ? "அடுத்து: தேவையான ஆவணங்கள் Poll →" : "Next: Required Documents Poll →"}
+                  {isTa ? "அடுத்து: தேவையான ஆவணங்கள் சரிபார்ப்பு →" : "Next: Required Documents Check →"}
                 </span>
               </button>
             </div>
@@ -363,8 +378,8 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
               <div>
                 <h3 className="text-sm sm:text-base font-extrabold text-[#0B2D55]">
                   {isTa
-                    ? "தேவையான ஆவணங்கள் Poll (உங்களிடம் உள்ளதா என டிக் செய்க)"
-                    : "Required Documents Readiness Poll"}
+                    ? "தேவையான ஆவணங்கள் சரிபார்ப்பு (உங்களிடம் உள்ளதா எனத் தேர்ந்தெடுக்கவும்)"
+                    : "Required Documents Readiness Check"}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {docsList.length > 0
@@ -379,12 +394,12 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
 
               {docsList.length > 0 ? (
                 <div className="space-y-2.5">
-                  {docsList.map((doc) => {
+                  {docsList.map((doc, idx) => {
                     const ans = docAnswers[doc.id];
                     return (
                       <div
                         key={doc.id}
-                        className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all ${
+                        className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
                           ans === "yes"
                             ? "bg-blue-50/70 border-blue-300"
                             : ans === "no"
@@ -392,26 +407,31 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
                             : "bg-[#F8FAFC] border-slate-200"
                         }`}
                       >
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-xs sm:text-sm font-bold text-[#172B4D]">
-                              {isTa ? doc.name_ta : doc.name_en}
-                            </span>
-                            <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                doc.mandatory
-                                  ? "bg-rose-100 text-rose-800"
-                                  : "bg-slate-200 text-slate-700"
-                              }`}
-                            >
-                              {doc.mandatory ? (isTa ? "கட்டாயம்" : "Mandatory") : "Optional"}
-                            </span>
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span className="w-6 h-6 rounded-full bg-[#00529B] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                            {idx + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs sm:text-sm font-bold text-[#172B4D]">
+                                {isTa ? doc.name_ta : doc.name_en}
+                              </span>
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                  doc.mandatory
+                                    ? "bg-rose-100 text-rose-800"
+                                    : "bg-slate-200 text-slate-700"
+                                }`}
+                              >
+                                {doc.mandatory ? (isTa ? "கட்டாயம்" : "Mandatory") : "Optional"}
+                              </span>
+                            </div>
+                            {(doc.description_en || doc.description_ta) && (
+                              <p className="text-[11px] text-slate-600 mt-1">
+                                {isTa ? doc.description_ta || doc.description_en : doc.description_en}
+                              </p>
+                            )}
                           </div>
-                          {(doc.description_en || doc.description_ta) && (
-                            <p className="text-[11px] text-slate-600 mt-1">
-                              {isTa ? doc.description_ta || doc.description_en : doc.description_en}
-                            </p>
-                          )}
                         </div>
 
                         <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0 w-full sm:w-auto">
@@ -467,16 +487,16 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => setStage(2)}
+                onClick={() => goToStage(2)}
                 className="min-h-[42px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{isTa ? "தகுதி Poll" : "Back to Poll"}</span>
+                <span>{isTa ? "தகுதிச் சோதனை" : "Back to Poll"}</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setStage(4)}
+                onClick={() => goToStage(4)}
                 className="flex-1 sm:flex-initial min-h-[46px] px-6 py-3 rounded-xl bg-[#FFB800] hover:bg-amber-400 active:scale-[0.98] text-[#0B2D55] text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-md transition-all"
               >
                 <CalendarCheck2 className="w-4 h-4" />
@@ -502,11 +522,11 @@ export const SchemeGuidedWorkflow: React.FC<SchemeGuidedWorkflowProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => setStage(3)}
+                onClick={() => goToStage(3)}
                 className="text-xs font-bold text-[#1267C5] hover:underline inline-flex items-center gap-1"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{isTa ? "ஆவணங்கள் Poll-க்குத் திரும்பு" : "Back to Documents"}</span>
+                <span>{isTa ? "ஆவணச் சரிபார்ப்புக்குத் திரும்பு" : "Back to Documents"}</span>
               </button>
             </div>
             <CscSlotBookingWidget initialService={targetService} compact />

@@ -7,6 +7,7 @@ import { AdminFooter } from "@/components/admin/AdminFooter";
 import { CscBooking, CscCenter, CscQueueAnalytics } from "@/types/csc";
 import { notifyAdminCatalogUpdated } from "@/lib/admin/broadcast-sync";
 import {
+  AlertTriangle,
   Building2,
   Calendar,
   CheckCircle2,
@@ -14,9 +15,11 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Trash2,
   Users,
   XCircle,
 } from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
 
 type AdminCenter = Omit<CscCenter, "passwordHash">;
 
@@ -40,6 +43,8 @@ export default function AdminCscGovernancePage() {
   const [nowMs, setNowMs] = useState(Date.now());
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedbackMsg, setFeedbackMsg] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<AdminCenter | null>(null);
+  const [deleteReason, setDeleteReason] = useState("");
 
   // Booking Governance Filters
   const [bookingSearch, setBookingSearch] = useState("");
@@ -127,6 +132,39 @@ export default function AdminCscGovernancePage() {
         setFeedbackMsg(json.message || `Booking ${booking.ticketCode} updated.`);
         notifyAdminCatalogUpdated("csc");
         loadCscGovernance();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleConfirmDeleteCenter = async () => {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    setBusyId(target.id);
+    setFeedbackMsg("");
+    try {
+      const res = await fetch("/api/admin/csc", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          centerId: target.id,
+          reason: deleteReason.trim() || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setCenters((prev) => prev.filter((c) => c.id !== target.id));
+        setBookings((prev) => prev.filter((b) => b.centerId !== target.id));
+        setFeedbackMsg(
+          json.message || `CSC Center "${target.centerName}" deleted permanently.`
+        );
+        setDeleteTarget(null);
+        setDeleteReason("");
+        notifyAdminCatalogUpdated("csc");
+        loadCscGovernance();
+      } else {
+        setFeedbackMsg(json?.message || "Failed to delete CSC center.");
       }
     } finally {
       setBusyId(null);
@@ -627,12 +665,24 @@ export default function AdminCscGovernancePage() {
                             type="button"
                             disabled={busyId === c.id}
                             onClick={() => handleCenterApproval(c.id, "rejected")}
-                            className="px-3 py-1.5 rounded-lg bg-[#DC4545] hover:bg-rose-700 text-white font-bold text-[11px] inline-flex items-center gap-1"
+                            className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] inline-flex items-center gap-1"
                           >
                             <XCircle className="w-3.5 h-3.5" />
                             <span>Reject</span>
                           </button>
                         )}
+                        <button
+                          type="button"
+                          disabled={busyId === c.id}
+                          onClick={() => {
+                            setDeleteTarget(c);
+                            setDeleteReason("");
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-[#DC4545] hover:bg-rose-700 text-white font-bold text-[11px] inline-flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete</span>
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -644,6 +694,78 @@ export default function AdminCscGovernancePage() {
 
         <AdminFooter />
       </div>
+
+      {/* Delete CSC Center Confirmation Modal */}
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => {
+          if (busyId) return;
+          setDeleteTarget(null);
+          setDeleteReason("");
+        }}
+        maxWidth="lg"
+        badge="PERMANENT CSC REMOVAL"
+        title="Delete CSC Center?"
+        description="This permanently removes the CSC partner profile, login access, and associated slot bookings from both Admin and public portals."
+        footer={
+          <div className="flex flex-wrap items-center justify-end gap-2.5 w-full">
+            <button
+              type="button"
+              disabled={Boolean(busyId)}
+              onClick={() => {
+                setDeleteTarget(null);
+                setDeleteReason("");
+              }}
+              className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={!deleteTarget || busyId === deleteTarget.id}
+              onClick={handleConfirmDeleteCenter}
+              className="min-h-[42px] px-5 py-2 rounded-xl bg-[#DC4545] hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{busyId === deleteTarget?.id ? "Deleting..." : "Confirm Delete CSC"}</span>
+            </button>
+          </div>
+        }
+      >
+        {deleteTarget && (
+          <div className="space-y-4 text-xs text-slate-700">
+            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="font-extrabold text-sm text-rose-950">
+                  {deleteTarget.centerName} ({deleteTarget.cscCode})
+                </div>
+                <div className="text-rose-900">
+                  {deleteTarget.district} – {deleteTarget.pincode} • Owner: {deleteTarget.ownerName}
+                </div>
+                <div className="font-bold text-rose-800 pt-1">
+                  Linked bookings that will also be deleted:{" "}
+                  {bookings.filter((b) => b.centerId === deleteTarget.id).length}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="delete-csc-reason" className="block font-bold text-slate-800">
+                Audit Reason (Optional)
+              </label>
+              <input
+                id="delete-csc-reason"
+                type="text"
+                value={deleteReason}
+                onChange={(e) => setDeleteReason(e.target.value)}
+                placeholder="e.g. Duplicate test entry or center closed"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/25 focus:border-rose-500"
+              />
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

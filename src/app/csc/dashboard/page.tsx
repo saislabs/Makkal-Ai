@@ -4,8 +4,13 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { CscBooking, CscCenter, PublicCscCenter, SLOT_TIME_GROUPS } from "@/types/csc";
-import { getNowIST, parseTimeSlotMinutes } from "@/lib/utils/slot-timing";
+import { CscBooking, CscCenter, PublicCscCenter } from "@/types/csc";
+import {
+  getEffectiveCenterSlotGroups,
+  getNowIST,
+  isTimeSlotPassedIST,
+} from "@/lib/utils/slot-timing";
+import { notifyAdminCatalogUpdated } from "@/lib/admin/broadcast-sync";
 import { GovernmentService, ServiceCategory } from "@/types/service";
 import { SERVICES_DATA } from "@/lib/data/services";
 import {
@@ -199,6 +204,7 @@ export default function CscDashboardPage() {
       if (json?.success && json.data) {
         setBookings((prev) => prev.map((b) => (b.id === bookingId ? json.data : b)));
         setActionMsg(`Ticket ${json.data.ticketCode} updated to ${json.data.status}.`);
+        notifyAdminCatalogUpdated("csc");
       }
     } finally {
       setBusyId(null);
@@ -209,25 +215,41 @@ export default function CscDashboardPage() {
     const targetSlug = svc?.slug || walkinForm.serviceSlug || liveServices[0]?.slug || "income-certificate";
     const nowIst = getNowIST();
     const today = nowIst.dateStr;
-    const allSlots = SLOT_TIME_GROUPS.flatMap((g) => g.slots);
+    const maxCounters = Math.min(Math.max(center?.countersCount || 3, 1), 6);
+    const allSlots = getEffectiveCenterSlotGroups(center).flatMap((g) => g.slots);
+    const prefix = walkinForm.mode === "online" ? "V" : "C";
+    const pool = Array.from({ length: maxCounters }, (_, i) => `${prefix}${i + 1}`);
+
+    const getOccupiedNums = (slot: string) => {
+      const nums = new Set<string>();
+      for (const b of bookings) {
+        if (
+          b.bookingDate === today &&
+          b.timeSlot === slot &&
+          b.status !== "cancelled" &&
+          b.status !== "rejected" &&
+          b.status !== "no_show"
+        ) {
+          const match = b.seatLabel?.match(/(\d+)/);
+          nums.add(match ? match[1] : b.seatLabel);
+        }
+      }
+      return nums;
+    };
+
     const nextValidSlot =
-      allSlots.find((s) => parseTimeSlotMinutes(s) > nowIst.minutesOfDay + 15) ||
-      allSlots[allSlots.length - 1] ||
+      allSlots.find((s) => !isTimeSlotPassedIST(today, s, nowIst) && getOccupiedNums(s).size < maxCounters) ||
+      allSlots.find((s) => !isTimeSlotPassedIST(today, s, nowIst)) ||
+      allSlots[0] ||
       "11:30 AM";
 
-    const takenSeats = new Set(
-      bookings
-        .filter(
-          (b) =>
-            b.bookingDate === today &&
-            b.timeSlot === nextValidSlot &&
-            b.status !== "cancelled" &&
-            b.status !== "rejected"
-        )
-        .map((b) => b.seatLabel)
-    );
-    const pool = walkinForm.mode === "online" ? ["V1", "V2", "V3", "V4"] : ["C1", "C2", "C3", "C4"];
-    const nextSeat = pool.find((s) => !takenSeats.has(s)) || pool[0]!;
+    const occupiedForSlot = getOccupiedNums(nextValidSlot);
+    const nextSeat =
+      pool.find((s) => {
+        const m = s.match(/(\d+)/);
+        return !occupiedForSlot.has(m ? m[1] : s);
+      }) || pool[0]!;
+
     setWalkinError("");
     setWalkinForm((f) => ({
       ...f,
@@ -264,6 +286,7 @@ export default function CscDashboardPage() {
       }
       const createdBooking = json.data as CscBooking;
       setBookings((prev) => [createdBooking, ...prev]);
+      notifyAdminCatalogUpdated("csc");
       setWalkinOpen(false);
       setWalkinForm((f) => ({ ...f, customerName: "", customerPhone: "", customerNotes: "" }));
       setActionMsg(`Application submitted! Receipt ${createdBooking.ticketCode} ready to print or share.`);
@@ -315,6 +338,44 @@ export default function CscDashboardPage() {
       offline: bookings.filter((b) => b.mode === "offline").length,
     };
   }, [bookings]);
+
+  // Real-time available slots & seats for Walk-In Modal (already-booked/approved slots hidden)
+  const walkinAvailability = useMemo(() => {
+    const maxCounters = Math.min(Math.max(center?.countersCount || 3, 1), 6);
+    const effectiveSlots = getEffectiveCenterSlotGroups(center).flatMap((g) => g.slots);
+    const occupiedNumsBySlot = new Map<string, Set<string>>();
+
+    for (const b of bookings) {
+      if (
+        b.bookingDate === walkinForm.bookingDate &&
+        b.status !== "cancelled" &&
+        b.status !== "rejected" &&
+        b.status !== "no_show"
+      ) {
+        const match = b.seatLabel?.match(/(\d+)/);
+        const num = match ? match[1] : b.seatLabel;
+        if (!occupiedNumsBySlot.has(b.timeSlot)) occupiedNumsBySlot.set(b.timeSlot, new Set());
+        occupiedNumsBySlot.get(b.timeSlot)!.add(num);
+      }
+    }
+
+    const nowIst = getNowIST();
+    const availableSlots = effectiveSlots.filter((slot) => {
+      if (isTimeSlotPassedIST(walkinForm.bookingDate, slot, nowIst)) return false;
+      const taken = occupiedNumsBySlot.get(slot);
+      return !taken || taken.size < maxCounters;
+    });
+
+    const prefix = walkinForm.mode === "online" ? "V" : "C";
+    const seatPool = Array.from({ length: maxCounters }, (_, i) => `${prefix}${i + 1}`);
+    const takenForCurrent = occupiedNumsBySlot.get(walkinForm.timeSlot) || new Set<string>();
+    const availableSeats = seatPool.filter((seat) => {
+      const m = seat.match(/(\d+)/);
+      return !takenForCurrent.has(m ? m[1] : seat);
+    });
+
+    return { maxCounters, occupiedNumsBySlot, availableSlots, availableSeats };
+  }, [center, bookings, walkinForm.bookingDate, walkinForm.timeSlot, walkinForm.mode]);
 
   const filteredBookings = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -736,7 +797,7 @@ export default function CscDashboardPage() {
         </section>
 
         {actionMsg && (
-          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 flex items-center justify-between animate-fade-in">
             <span>{actionMsg}</span>
             <button type="button" onClick={() => setActionMsg("")}>
               <X className="w-4 h-4" />
@@ -749,7 +810,7 @@ export default function CscDashboardPage() {
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-amber-600 animate-pulse" />
+                <Bell className="w-4 h-4 text-amber-600" />
                 <h2 className="text-base sm:text-lg font-extrabold text-[#0B2D55]">
                   {stats.pending} Customer Slot Request{stats.pending > 1 ? "s" : ""} Waiting for Approval
                 </h2>
@@ -1350,9 +1411,14 @@ export default function CscDashboardPage() {
                           {srv.benefits || srv.short_desc_en}
                         </p>
                       )}
-                      <div className="text-[11px] text-slate-500 flex items-center justify-between">
-                        <span>{srv.required_documents?.length || 0} docs</span>
-                        <span>
+                      <div className="text-[11px] text-slate-500 flex items-center justify-between gap-2">
+                        <span className="whitespace-nowrap shrink-0">
+                          {srv.required_documents?.length || 0} docs
+                        </span>
+                        <span
+                          title={isScheme ? `${srv.eligibility_en?.length || 0} criteria` : srv.processing_time_en || "Standard"}
+                          className="truncate text-right"
+                        >
                           {isScheme
                             ? `${srv.eligibility_en?.length || 0} criteria`
                             : srv.processing_time_en || "Standard"}
@@ -1424,12 +1490,12 @@ export default function CscDashboardPage() {
       {/* CSC Profile / Photo / Location Modal */}
       {profileOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#07152D]/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#07152D]/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
           role="dialog"
           aria-modal="true"
           aria-labelledby="csc-profile-modal-title"
         >
-          <div className="bg-white w-full sm:max-w-[820px] h-[100dvh] sm:h-auto sm:max-h-[90dvh] rounded-none sm:rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+          <div className="bg-white w-full sm:max-w-[820px] h-[100dvh] sm:h-auto sm:max-h-[90dvh] rounded-none sm:rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-scale-in">
             {/* Sticky Header */}
             <div className="sticky top-0 z-10 bg-white border-b border-slate-200 px-5 sm:px-7 py-4 flex items-center justify-between gap-4 shrink-0">
               <div className="min-w-0">
@@ -1697,12 +1763,12 @@ export default function CscDashboardPage() {
       {/* Offline Walk-In Booking & Instant Receipt Modal */}
       {walkinOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#07152D]/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#07152D]/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
           role="dialog"
           aria-modal="true"
           aria-labelledby="csc-walkin-modal-title"
         >
-          <div className="bg-white w-full sm:max-w-[840px] h-[100dvh] sm:h-auto sm:max-h-[90dvh] rounded-none sm:rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+          <div className="bg-white w-full sm:max-w-[840px] h-[100dvh] sm:h-auto sm:max-h-[90dvh] rounded-none sm:rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-scale-in">
             {/* Sticky Header */}
             <div className="sticky top-0 z-10 bg-white border-b border-slate-200 px-5 sm:px-7 py-4 flex items-center justify-between gap-4 shrink-0">
               <div className="min-w-0">
@@ -1919,10 +1985,18 @@ export default function CscDashboardPage() {
                         value={walkinForm.mode}
                         onChange={(e) => {
                           const nextMode = e.target.value as "offline" | "online";
+                          const prefix = nextMode === "online" ? "V" : "C";
+                          const taken = walkinAvailability.occupiedNumsBySlot.get(walkinForm.timeSlot) || new Set<string>();
+                          const pool = Array.from({ length: walkinAvailability.maxCounters }, (_, i) => `${prefix}${i + 1}`);
+                          const nextFreeSeat =
+                            pool.find((s) => {
+                              const m = s.match(/(\d+)/);
+                              return !taken.has(m ? m[1] : s);
+                            }) || pool[0]!;
                           setWalkinForm({
                             ...walkinForm,
                             mode: nextMode,
-                            seatLabel: nextMode === "online" ? "V1" : "C1",
+                            seatLabel: nextFreeSeat,
                           });
                         }}
                         className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base font-semibold text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
@@ -1932,18 +2006,21 @@ export default function CscDashboardPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Counter Seat</label>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Counter Seat (Open Only)</label>
                       <select
                         value={walkinForm.seatLabel}
+                        disabled={walkinAvailability.availableSeats.length === 0}
                         onChange={(e) => setWalkinForm({ ...walkinForm, seatLabel: e.target.value })}
-                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base font-semibold text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base font-semibold text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15 disabled:bg-slate-100 disabled:text-slate-400"
                       >
-                        {(walkinForm.mode === "online" ? ["V1", "V2", "V3", "V4"] : ["C1", "C2", "C3", "C4"]).map(
-                          (seat) => (
+                        {walkinAvailability.availableSeats.length === 0 ? (
+                          <option value="">No free counters in this slot</option>
+                        ) : (
+                          walkinAvailability.availableSeats.map((seat) => (
                             <option key={seat} value={seat}>
                               {seat}
                             </option>
-                          )
+                          ))
                         )}
                       </select>
                     </div>
@@ -1951,23 +2028,87 @@ export default function CscDashboardPage() {
                       <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Date</label>
                       <input
                         type="date"
+                        min={todayString()}
                         value={walkinForm.bookingDate}
-                        onChange={(e) => setWalkinForm({ ...walkinForm, bookingDate: e.target.value })}
+                        onChange={(e) => {
+                          const nextDate = e.target.value;
+                          const effective = getEffectiveCenterSlotGroups(center).flatMap((g) => g.slots);
+                          const nowIst = getNowIST();
+                          const prefix = walkinForm.mode === "online" ? "V" : "C";
+                          const pool = Array.from({ length: walkinAvailability.maxCounters }, (_, i) => `${prefix}${i + 1}`);
+                          const takenMap = new Map<string, Set<string>>();
+                          for (const b of bookings) {
+                            if (
+                              b.bookingDate === nextDate &&
+                              b.status !== "cancelled" &&
+                              b.status !== "rejected" &&
+                              b.status !== "no_show"
+                            ) {
+                              const m = b.seatLabel?.match(/(\d+)/);
+                              const num = m ? m[1] : b.seatLabel;
+                              if (!takenMap.has(b.timeSlot)) takenMap.set(b.timeSlot, new Set());
+                              takenMap.get(b.timeSlot)!.add(num);
+                            }
+                          }
+                          const firstOpenSlot =
+                            effective.find((s) => {
+                              if (isTimeSlotPassedIST(nextDate, s, nowIst)) return false;
+                              const t = takenMap.get(s);
+                              return !t || t.size < walkinAvailability.maxCounters;
+                            }) || "";
+                          const takenForFirst = firstOpenSlot ? takenMap.get(firstOpenSlot) || new Set<string>() : new Set<string>();
+                          const firstSeat =
+                            pool.find((s) => {
+                              const m = s.match(/(\d+)/);
+                              return !takenForFirst.has(m ? m[1] : s);
+                            }) || pool[0]!;
+                          setWalkinForm({
+                            ...walkinForm,
+                            bookingDate: nextDate,
+                            timeSlot: firstOpenSlot,
+                            seatLabel: firstSeat,
+                          });
+                        }}
                         className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Time Slot</label>
+                      <label className="block text-sm font-bold text-[#172B4D] mb-1.5">Time Slot (Open Only)</label>
                       <select
                         value={walkinForm.timeSlot}
-                        onChange={(e) => setWalkinForm({ ...walkinForm, timeSlot: e.target.value })}
-                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
+                        disabled={walkinAvailability.availableSlots.length === 0}
+                        onChange={(e) => {
+                          const nextSlot = e.target.value;
+                          const taken = walkinAvailability.occupiedNumsBySlot.get(nextSlot) || new Set<string>();
+                          const prefix = walkinForm.mode === "online" ? "V" : "C";
+                          const pool = Array.from({ length: walkinAvailability.maxCounters }, (_, i) => `${prefix}${i + 1}`);
+                          const nextFreeSeat =
+                            pool.find((s) => {
+                              const m = s.match(/(\d+)/);
+                              return !taken.has(m ? m[1] : s);
+                            }) || "";
+                          setWalkinForm({
+                            ...walkinForm,
+                            timeSlot: nextSlot,
+                            seatLabel: nextFreeSeat,
+                          });
+                        }}
+                        className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-base text-[#172B4D] focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15 disabled:bg-slate-100 disabled:text-slate-400"
                       >
-                        {SLOT_TIME_GROUPS.flatMap((g) => g.slots).map((slot) => (
-                          <option key={slot} value={slot}>
-                            {slot}
-                          </option>
-                        ))}
+                        {walkinAvailability.availableSlots.length === 0 ? (
+                          <option value="">All slots booked/closed for this date</option>
+                        ) : (
+                          walkinAvailability.availableSlots.map((slot) => {
+                            const freeCount =
+                              walkinAvailability.maxCounters -
+                              (walkinAvailability.occupiedNumsBySlot.get(slot)?.size || 0);
+                            return (
+                              <option key={slot} value={slot}>
+                                {slot} ({freeCount} open)
+                              </option>
+                            );
+                          })
+                        )}
                       </select>
                     </div>
                   </div>
@@ -1989,7 +2130,11 @@ export default function CscDashboardPage() {
                 <Button type="button" variant="outline" onClick={() => setWalkinOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={walkinSubmitting} className="min-w-[260px]">
+                <Button
+                  type="submit"
+                  disabled={walkinSubmitting || !walkinForm.timeSlot || !walkinForm.seatLabel}
+                  className="min-w-[260px]"
+                >
                   {walkinSubmitting ? "Submitting & Issuing Receipt..." : "Submit Application & Generate Receipt →"}
                 </Button>
               </div>

@@ -84,7 +84,7 @@ export default function CscLoginPage() {
             {pendingNotice && (
               <div className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-sm text-amber-950 space-y-2.5">
                 <div className="flex items-start gap-2.5">
-                  <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5 animate-pulse" />
+                  <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   <div>
                     <div className="font-extrabold text-base">Waiting for Admin Approval (Dashboard Locked)</div>
                     <p className="mt-1">{pendingNotice}</p>
