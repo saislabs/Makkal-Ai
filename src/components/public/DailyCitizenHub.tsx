@@ -483,17 +483,23 @@ export const DailyCitizenHub: React.FC<DailyCitizenHubProps> = ({
       return (
         <div className="rounded-2xl bg-slate-900/5 lg:bg-white/10 border border-slate-200 lg:border-white/15 p-6 text-center space-y-3">
           <p className="text-sm font-bold text-slate-700 lg:text-blue-100">
-            {isTa
+            {updates.length === 0
+              ? isTa
+                ? "தற்போது வெளியிடப்பட்ட தினசரி அறிவிப்புகள் எதுவும் இல்லை."
+                : "No official daily updates published yet."
+              : isTa
               ? `தேர்ந்தெடுத்த பிரிவில் (${myDistrict}) தற்போதைக்கு அறிவிப்புகள் இல்லை.`
               : `No live announcements matched this filter in ${myDistrict}.`}
           </p>
-          <button
-            type="button"
-            onClick={() => setActiveTab("all")}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FFB800] text-[#07152D] text-xs font-extrabold"
-          >
-            {isTa ? "எல்லா அறிவிப்புகளையும் பார்க்க" : "View All Active Updates"}
-          </button>
+          {updates.length > 0 && activeTab !== "all" && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("all")}
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#FFB800] text-[#07152D] text-xs font-extrabold"
+            >
+              {isTa ? "எல்லா அறிவிப்புகளையும் பார்க்க" : "View All Active Updates"}
+            </button>
+          )}
         </div>
       );
     }

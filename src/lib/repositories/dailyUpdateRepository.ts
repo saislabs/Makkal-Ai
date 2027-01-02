@@ -18,87 +18,6 @@ import {
 const DATA_DIR = path.join(process.cwd(), ".makkal-data");
 const UPDATES_FILE = path.join(DATA_DIR, "daily-updates.json");
 
-const INITIAL_DAILY_UPDATES: DailyUpdateRecord[] = [
-  {
-    id: "upd-seed-001",
-    category: "daily_update",
-    title_en: "Kalaignar Magalir Urimai Thittam – Aadhaar & Bank Passbook Verification Open",
-    title_ta: "கலைஞர் மகளிர் உரிமைத் திட்டம் – ஆதார் & வங்கி கணக்கு சரிபார்ப்பு",
-    summary_en:
-      "Citizens awaiting monthly ₹1,000 benefit can verify Aadhaar-bank NPCI seeding status and submit appeal checks via nearby e-Sevai / CSC slots.",
-    summary_ta:
-      "மாதம் ₹1,000 உரிமைத் தொகை பெற ஆதார்-வங்கி NPCI இணைப்பு நிலையை சரிபார்த்து அருகிலுள்ள CSC மையம் வழியாக விண்ணப்பிக்கலாம்.",
-    district: "All Tamil Nadu",
-    actionLabel_en: "Check Eligibility & Book Slot",
-    actionLabel_ta: "தகுதி சரிபார்க்க & ஸ்லாட் முன்பதிவு",
-    actionUrl: "/schemes/kalaignar-magalir-urimai-thittam",
-    isPinned: true,
-    isPublished: true,
-    createdBy: "MAKKAL AI Admin",
-    createdAt: "2026-12-30T08:00:00.000Z",
-    updatedAt: "2026-12-30T08:00:00.000Z",
-  },
-  {
-    id: "upd-seed-002",
-    category: "opportunity_radar",
-    title_en: "TNPSC Group IV & VAO Combined Recruitment Alert",
-    title_ta: "TNPSC குரூப் 4 மற்றும் VAO தேர்வு அறிவிப்பு",
-    summary_en:
-      "Check SSLC/10th qualification requirements, age relaxation rules, and required community/nativity certificates before applying on tnpsc.gov.in.",
-    summary_ta:
-      "10-ஆம் வகுப்பு தகுதி, வயது வரம்பு மற்றும் தேவையான சாதி/இருப்பிட சான்றிதழ்களை முன்பே தயார் செய்யுங்கள்.",
-    district: "All Tamil Nadu",
-    deadlineDate: "2027-01-31",
-    actionLabel_en: "View Govt Jobs Portal",
-    actionLabel_ta: "அரசு வேலைகள் பார்க்க",
-    actionUrl: "/en/jobs",
-    isPinned: true,
-    isPublished: true,
-    createdBy: "MAKKAL AI Admin",
-    createdAt: "2026-12-30T07:30:00.000Z",
-    updatedAt: "2026-12-30T07:30:00.000Z",
-  },
-  {
-    id: "upd-seed-003",
-    category: "scam_alert",
-    title_en: "Safety Warning: Beware of Fake WhatsApp APK & Free Ration Update Links",
-    title_ta: "எச்சரிக்கை: போலி WhatsApp APK மற்றும் இலவச உதவித் தொகை லிங்குகளை நம்பாதீர்கள்",
-    summary_en:
-      "Government of Tamil Nadu portals always end in .tn.gov.in or .gov.in. Never share OTPs or install unknown APK files claiming instant welfare payouts.",
-    summary_ta:
-      "தமிழ்நாடு அரசு இணையதளங்கள் .tn.gov.in அல்லது .gov.in என முடியும். OTP பகிரவோ போலி APK கோப்புகளை நிறுவவோ வேண்டாம்.",
-    district: "All Tamil Nadu",
-    actionLabel_en: "Verify Official Portals",
-    actionLabel_ta: "அதிகாரப்பூர்வ தளங்களை அறிய",
-    actionUrl: "/services",
-    isPinned: true,
-    isPublished: true,
-    createdBy: "MAKKAL AI Admin",
-    createdAt: "2026-12-30T07:00:00.000Z",
-    updatedAt: "2026-12-30T07:00:00.000Z",
-  },
-  {
-    id: "upd-seed-004",
-    category: "smart_reminder",
-    title_en: "Post-Matric Scholarship & Income Certificate Renewal Window",
-    title_ta: "மாணவர் கல்வி உதவித்தொகை & வருமானச் சான்றிதழ் புதுப்பிப்பு கடைசி தேதி",
-    summary_en:
-      "College & school students applying for BC/MBC/SC/ST scholarships should ensure a valid recent Income Certificate is ready before deadline.",
-    summary_ta:
-      "கல்வி உதவித்தொகைக்கு விண்ணப்பிக்கும் மாணவர்கள் புதிய வருமானச் சான்றிதழை கடைசி தேதிக்குள் தயார் செய்யுங்கள்.",
-    district: "All Tamil Nadu",
-    deadlineDate: "2027-01-15",
-    actionLabel_en: "Prepare Income Certificate",
-    actionLabel_ta: "வருமானச் சான்றிதழ் ஆவணங்கள்",
-    actionUrl: "/services/income-certificate",
-    isPinned: true,
-    isPublished: true,
-    createdBy: "MAKKAL AI Admin",
-    createdAt: "2026-12-30T06:30:00.000Z",
-    updatedAt: "2026-12-30T06:30:00.000Z",
-  },
-];
-
 const globalForDaily = globalThis as unknown as {
   __makkalDailyUpdatesCache?: DailyUpdateRecord[];
   __makkalDailyUpdatesDbCache?: { docs: DailyUpdateRecord[]; expiresAt: number };
@@ -106,24 +25,23 @@ const globalForDaily = globalThis as unknown as {
 
 function readDiskUpdates(): DailyUpdateRecord[] {
   if (globalForDaily.__makkalDailyUpdatesCache) {
-    return globalForDaily.__makkalDailyUpdatesCache;
+    return globalForDaily.__makkalDailyUpdatesCache.filter((u) => !u.id?.startsWith("upd-seed-"));
   }
   try {
     if (fs.existsSync(UPDATES_FILE)) {
       const raw = fs.readFileSync(UPDATES_FILE, "utf8");
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        globalForDaily.__makkalDailyUpdatesCache = parsed as DailyUpdateRecord[];
-        return globalForDaily.__makkalDailyUpdatesCache;
+        const clean = (parsed as DailyUpdateRecord[]).filter((u) => !u.id?.startsWith("upd-seed-"));
+        globalForDaily.__makkalDailyUpdatesCache = clean;
+        return clean;
       }
     }
   } catch {
-    // Fallback to initial seed below
+    // Start clean with zero pre-seeded updates
   }
 
-  const seeded = INITIAL_DAILY_UPDATES.map((item) => ({ ...item }));
-  writeDiskUpdates(seeded);
-  return seeded;
+  return [];
 }
 
 function writeDiskUpdates(records: DailyUpdateRecord[]): void {
@@ -165,23 +83,18 @@ export class DailyUpdateRepository {
         "DailyUpdateRepository.loadAllFromDb"
       );
       if (!snap.empty) {
-        const docs = snap.docs.map((d) => d.data() as DailyUpdateRecord);
+        const docs = snap.docs
+          .map((d) => d.data() as DailyUpdateRecord)
+          .filter((item) => !item.id?.startsWith("upd-seed-"));
         globalForDaily.__makkalDailyUpdatesDbCache = { docs, expiresAt: Date.now() + 15_000 };
         return docs;
       }
       const initialized = await isCollectionInitialized("dailyUpdates");
-      if (initialized) {
-        globalForDaily.__makkalDailyUpdatesDbCache = { docs: [], expiresAt: Date.now() + 15_000 };
-        return [];
+      if (!initialized) {
+        await markCollectionInitialized("dailyUpdates");
       }
-
-      const batch = db.batch();
-      for (const item of INITIAL_DAILY_UPDATES) {
-        batch.set(db.collection("dailyUpdates").doc(item.id), stripUndefined(item));
-      }
-      await withDevFirestoreTimeout(batch.commit(), "DailyUpdateRepository.seed");
-      await markCollectionInitialized("dailyUpdates");
-      return INITIAL_DAILY_UPDATES.map((item) => ({ ...item }));
+      globalForDaily.__makkalDailyUpdatesDbCache = { docs: [], expiresAt: Date.now() + 15_000 };
+      return [];
     } catch (err) {
       handleFirestoreError("DailyUpdateRepository.loadAllFromDb", err);
       return null;
@@ -200,6 +113,7 @@ export class DailyUpdateRepository {
     }
 
     const filtered = items.filter((item) => {
+      if (item.id?.startsWith("upd-seed-")) return false;
       if (options?.onlyPublished && !item.isPublished) return false;
       if (options?.category && options.category !== "all" && item.category !== options.category) {
         return false;

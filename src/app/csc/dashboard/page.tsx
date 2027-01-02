@@ -1952,7 +1952,7 @@ export default function CscDashboardPage() {
                         value={walkinForm.customerPhone}
                         onChange={(e) => setWalkinForm({ ...walkinForm, customerPhone: e.target.value })}
                         className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
-                        placeholder="9876543210"
+                        placeholder="Enter 10-digit mobile number"
                       />
                     </div>
                   </div>

@@ -119,7 +119,7 @@ export const CitizenDetailsStep: React.FC<CitizenDetailsStepProps> = ({
               minLength={2}
               value={customerName}
               onChange={(e) => onChangeName(e.target.value)}
-              placeholder="e.g. Karthik Raja"
+              placeholder={isTa ? "உங்கள் முழுப் பெயரை உள்ளிடவும்" : "Enter your full name"}
             />
           </FormField>
 
@@ -143,7 +143,7 @@ export const CitizenDetailsStep: React.FC<CitizenDetailsStepProps> = ({
               maxLength={10}
               value={customerPhone}
               onChange={(e) => onChangePhone(e.target.value.replace(/\D/g, ""))}
-              placeholder="e.g. 9876543210"
+              placeholder={isTa ? "10 இலக்க மொபைல் எண்" : "Enter 10-digit mobile number"}
             />
           </FormField>
         </div>

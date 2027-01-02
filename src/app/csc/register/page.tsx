@@ -399,7 +399,7 @@ export default function CscRegisterPage() {
                         required
                         value={form.centerName}
                         onChange={(e) => setForm({ ...form, centerName: e.target.value })}
-                        placeholder="e.g. Velachery Citizen CSC Hub"
+                        placeholder="Enter your CSC / e-Sevai centre name"
                         className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 text-base rounded-xl border border-slate-300 bg-white text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
                       />
                     </div>
@@ -411,7 +411,7 @@ export default function CscRegisterPage() {
                         type="text"
                         value={form.centerName_ta}
                         onChange={(e) => setForm({ ...form, centerName_ta: e.target.value })}
-                        placeholder="வேளச்சேரி குடிமக்கள் CSC மையம்"
+                        placeholder="உங்கள் CSC / இ-சேவை மையத்தின் பெயர்"
                         className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 text-base rounded-xl border border-slate-300 bg-white text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
                       />
                     </div>
@@ -424,7 +424,7 @@ export default function CscRegisterPage() {
                         required
                         value={form.cscCode}
                         onChange={(e) => setForm({ ...form, cscCode: e.target.value })}
-                        placeholder="e.g. TN-CHN-8821"
+                        placeholder="Enter official CSC / e-Sevai ID"
                         className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 text-base rounded-xl border border-slate-300 bg-white text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
                       />
                     </div>
@@ -437,7 +437,7 @@ export default function CscRegisterPage() {
                         required
                         value={form.ownerName}
                         onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
-                        placeholder="e.g. Senthil Kumar"
+                        placeholder="Enter centre owner full name"
                         className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 text-base rounded-xl border border-slate-300 bg-white text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
                       />
                     </div>
@@ -483,7 +483,7 @@ export default function CscRegisterPage() {
                         pattern="[0-9]{6}"
                         value={form.pincode}
                         onChange={(e) => setForm({ ...form, pincode: e.target.value })}
-                        placeholder="600042"
+                        placeholder="6-digit pincode"
                         className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 text-base rounded-xl border border-slate-300 bg-white text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
                       />
                     </div>
@@ -510,7 +510,7 @@ export default function CscRegisterPage() {
                         type="text"
                         value={form.landmark}
                         onChange={(e) => setForm({ ...form, landmark: e.target.value })}
-                        placeholder="e.g. Opposite Taluk Office / Near Bus Stand"
+                        placeholder="Nearby landmark (optional)"
                         className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 text-base rounded-xl border border-slate-300 bg-white text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
                       />
                     </div>
@@ -753,7 +753,7 @@ export default function CscRegisterPage() {
                         pattern="[6-9][0-9]{9}"
                         value={form.phone}
                         onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                        placeholder="9876543210"
+                        placeholder="Enter 10-digit mobile number"
                         className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 text-base rounded-xl border border-slate-300 bg-white text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
                       />
                       <p className="text-[11px] text-slate-500 mt-1">
@@ -767,9 +767,11 @@ export default function CscRegisterPage() {
                       <input
                         type="email"
                         required
+                        autoComplete="off"
+                        spellCheck={false}
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
-                        placeholder="center@example.com"
+                        placeholder="Enter your CSC login email"
                         className="w-full min-h-[48px] sm:min-h-[52px] px-4 py-2.5 text-base rounded-xl border border-slate-300 bg-white text-[#172B4D] placeholder:text-slate-400 focus:outline-none focus:border-[#0066CC] focus:ring-4 focus:ring-[#0066CC]/15"
                       />
                       <p className="text-[11px] text-slate-500 mt-1">
@@ -786,6 +788,7 @@ export default function CscRegisterPage() {
                       <input
                         type={showPassword ? "text" : "password"}
                         required
+                        autoComplete="new-password"
                         minLength={8}
                         value={form.password}
                         onChange={(e) => setForm({ ...form, password: e.target.value })}

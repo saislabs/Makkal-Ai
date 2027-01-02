@@ -143,21 +143,11 @@ export class CscRepository {
           return docs;
         }
         const initialized = await isCollectionInitialized("cscCenters");
-        if (initialized) {
-          globalForCsc.__makkalCscCentersDbCache = { docs: [], expiresAt: Date.now() + CSC_CACHE_TTL_MS };
-          return [];
+        if (!initialized) {
+          await markCollectionInitialized("cscCenters");
         }
-
-        // Seed initial centers on first Firestore access
-        const batch = db.batch();
-        for (const center of INITIAL_CSC_CENTERS) {
-          batch.set(db.collection("cscCenters").doc(center.id), stripUndefined(center));
-        }
-        await withDevFirestoreTimeout(batch.commit(), "CscRepository.seedCenters");
-        await markCollectionInitialized("cscCenters");
-        const docs = INITIAL_CSC_CENTERS.map((c) => ({ ...c }));
-        globalForCsc.__makkalCscCentersDbCache = { docs, expiresAt: Date.now() + CSC_CACHE_TTL_MS };
-        return docs;
+        globalForCsc.__makkalCscCentersDbCache = { docs: [], expiresAt: Date.now() + CSC_CACHE_TTL_MS };
+        return [];
       } catch (err) {
         handleFirestoreError("CscRepository.loadCentersFromDb", err);
         return null;
@@ -190,20 +180,11 @@ export class CscRepository {
           return docs;
         }
         const initialized = await isCollectionInitialized("cscBookings");
-        if (initialized) {
-          globalForCsc.__makkalCscBookingsDbCache = { docs: [], expiresAt: Date.now() + CSC_CACHE_TTL_MS };
-          return [];
+        if (!initialized) {
+          await markCollectionInitialized("cscBookings");
         }
-
-        const seeded = buildInitialCscBookings();
-        const batch = db.batch();
-        for (const bkg of seeded) {
-          batch.set(db.collection("cscBookings").doc(bkg.id), stripUndefined(bkg));
-        }
-        await withDevFirestoreTimeout(batch.commit(), "CscRepository.seedBookings");
-        await markCollectionInitialized("cscBookings");
-        globalForCsc.__makkalCscBookingsDbCache = { docs: seeded, expiresAt: Date.now() + CSC_CACHE_TTL_MS };
-        return seeded;
+        globalForCsc.__makkalCscBookingsDbCache = { docs: [], expiresAt: Date.now() + CSC_CACHE_TTL_MS };
+        return [];
       } catch (err) {
         handleFirestoreError("CscRepository.loadBookingsFromDb", err);
         return null;
